@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siratic: Follow the Light</title>
+<meta name="claude:search" content="A gentle light-puzzle game for children aged 6 to 12. Kids tap mirrors to guide a glowing beam into crystals, guided by a friendly lantern companion, lighting up a night village as they go. Puzzle modes practice memory, planning and careful looking, and each finished world opens a Siratic story card with the episode question and a link to watch it with a grown-up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, encouraging, bedtime-calm — a child's lantern walk through a sleeping village
+   IDEA: a night village that wakes up window by window as light paths are solved
+   PICTURE: the village map at home; the glowing puzzle board while playing; Noor the lantern always near
+   COLOUR+TYPE: midnight blue, lantern gold, crystal cyan, soft rose; Fredoka, rounded and friendly
+   LAYOUT: one column, big buttons under the thumb, Noor's speech bubble above the board */
+:root{color-scheme:dark;--bg:#0f1533;--bg2:#182050;--card:#1d2660;--line:#2c3778;--ink:#fff8ea;--muted:#b9bde6;--gold:#ffc94a;--cry:#72f0ff;--rose:#ff9db0;--mir:#fff1d0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#243078,var(--bg) 60%) fixed;color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--cry);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 28px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}
+h1 small{display:block;font-size:15px;font-weight:500;color:var(--gold);letter-spacing:.02em}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px}
+.pill{background:var(--card);border-radius:999px;padding:10px 16px;min-height:44px;font-weight:600}
+.big{display:block;width:100%;min-height:56px;border-radius:18px;font-size:20px;font-weight:600;background:var(--gold);color:#2a1d00;box-shadow:0 4px 0 #c48f12}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 #c48f12}
+.soft{background:var(--card);color:var(--ink);box-shadow:0 4px 0 #111845}
+.muted{color:var(--muted)}
+.sample{display:inline-block;font-size:13px;color:var(--rose);border:1px solid var(--rose);border-radius:6px;padding:0 6px;margin-left:4px;vertical-align:middle}
+</style>
+<div class="wrap">
+
+<!-- ========== Age setup ========== -->
+<style>.setup{text-align:center;padding-top:6vh}.setup .row{display:grid;gap:12px;margin-top:22px}</style>
+<section id="vSetup" class="setup hide">
+  <svg viewBox="-60 -70 120 130" width="120" height="130" aria-hidden="true"><use href="#noorArt"/></svg>
+  <h2>Salam! I'm Noor.</h2>
+  <p class="muted">I'm a little lantern. Let's light up the village together! Grown-up, who is playing?</p>
+  <div class="row">
+    <button class="big" data-age="young">Ages 6 to 8</button>
+    <button class="big soft" data-age="older">Ages 9 to 12</button>
+  </div>
+</section>
+
+<!-- ========== Home map ========== -->
+<style>
+.village{margin:14px 0 12px;border-radius:22px;overflow:hidden;background:#0b1030;box-shadow:inset 0 0 0 2px var(--line)}
+.village svg{display:block;width:100%;height:auto}
+.win-on{fill:var(--gold);filter:drop-shadow(0 0 4px var(--gold))}
+.win-off{fill:#2a3168}
+.worlds{display:grid;gap:12px}
+.world{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:14px 16px;text-align:left;min-height:76px;box-shadow:0 4px 0 #111845}
+.world[disabled]{opacity:.5;cursor:default}
+.world .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;color:#2a1d00}
+.world b{display:block;font-size:19px}
+.dots{display:flex;gap:5px;margin-top:4px}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--gold)}
+.navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+</style>
+<section id="vHome" class="hide">
+  <div class="top">
+    <h1><small>Siratic</small>Follow the Light</h1>
+    <svg viewBox="-60 -70 120 130" width="62" height="66" aria-hidden="true"><use href="#noorArt"/></svg>
+  </div>
+  <div class="village"><svg id="villageSvg" viewBox="0 0 400 170" role="img" aria-label="A night village: windows light up for each puzzle, and a star shines for each story finished"></svg></div>
+  <div class="worlds" id="worldList"></div>
+  <div class="navrow">
+    <button class="big soft" id="bJournal">Light Journal</button>
+    <button class="big soft" id="bParents">Grown-ups</button>
+  </div>
+</section>
+
+<!-- ========== Play ========== -->
+<style>
+.noorbar{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;margin:8px 0 10px}
+.noorbar svg{width:64px;height:70px;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.bubble{background:var(--ink);color:#1b1640;border-radius:18px 18px 18px 4px;padding:10px 14px;font-weight:500;font-size:18px;line-height:1.3;min-height:48px}
+.ptop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mode{font-size:14px;font-weight:600;background:var(--bg2);border-radius:999px;padding:6px 12px;color:var(--gold)}
+.stage{position:relative;width:min(100%,58vh,520px);aspect-ratio:1;margin:0 auto}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.board{fill:var(--bg2)} .tile{fill:#222c6c} .wall{fill:#3a3f7a;stroke:#565ca8;stroke-width:.04}
+.cry{fill:#26306a;stroke:var(--cry);stroke-width:.06;transition:fill .25s}
+.cry.lit{fill:var(--cry);filter:drop-shadow(0 0 .15px var(--cry))}
+.beam{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.beam.glow{stroke:var(--gold);stroke-width:.34;opacity:.5}
+.beam.core{stroke:#fff6d8;stroke-width:.09}
+.mir .hit{fill:transparent} .mir line{stroke:var(--mir);stroke-width:.13;stroke-linecap:round}
+.mir .pivot{fill:var(--rose)} .rot{transition:transform .2s cubic-bezier(.3,1.5,.6,1)}
+.mir.hint .pivot{animation:pulse .45s ease-in-out 4 alternate}
+@keyframes pulse{to{transform:scale(2.2)}}
+.emit{fill:var(--gold)} .emit-ring{fill:none;stroke:var(--gold);stroke-width:.05;opacity:.7}
+.locked .mir{pointer-events:none}
+.ctrl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.ctrl button{min-height:54px;border-radius:16px;background:var(--card);font-weight:600;box-shadow:0 4px 0 #111845}
+.done{margin-top:14px;text-align:center}
+.done h2{font-size:30px;color:var(--gold)}
+</style>
+<section id="vPlay" class="hide">
+  <div class="ptop">
+    <button class="pill" id="bBack" aria-label="Back to the village">‹ Village</button>
+    <div class="dots" id="pDots" aria-label="Progress in this world"></div>
+    <span class="mode" id="pMode"></span>
+  </div>
+  <div class="noorbar">
+    <svg viewBox="-60 -70 120 130" aria-hidden="true"><use href="#noorArt"/></svg>
+    <div class="bubble" id="bubble" aria-live="polite"></div>
+  </div>
+  <div class="stage" id="stage"><svg id="svg" role="img" aria-label="Puzzle board"></svg></div>
+  <div class="ctrl" id="ctrl">
+    <button id="bHint">Help, Noor!</button>
+    <button id="bReset">Start over</button>
+    <button id="bSound" aria-pressed="true">Sound on</button>
+  </div>
+  <div class="done hide" id="done">
+    <h2 id="doneTitle">Path lit!</h2>
+    <button class="big" id="bNext">Next</button>
+  </div>
+</section>
+
+<!-- ========== Story card ========== -->
+<style>
+.card{background:linear-gradient(160deg,#2a3488,#1b2260);border-radius:24px;padding:20px;margin-top:12px;box-shadow:inset 0 0 0 2px #3a46a0}
+.card .lbl{font-size:14px;color:var(--gold);font-weight:600}
+.card p{margin:6px 0 14px;font-size:19px}
+.stack{display:grid;gap:10px;margin-top:14px}
+.storyart{display:block;width:100%;height:auto;border-radius:18px;margin-top:10px}
+.player{position:relative;aspect-ratio:16/9;margin-top:10px;border-radius:18px;overflow:hidden;background:#05071a;box-shadow:0 0 0 3px var(--gold),0 0 24px rgba(255,201,74,.35)}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.player .play{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,#3a3f9a,#0b0f2e);color:var(--ink);font-size:20px;font-weight:600}
+.player .play i{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:var(--gold);color:#2a1d00;font-style:normal;font-size:34px;margin:0 auto 8px;box-shadow:0 6px 0 #c48f12}
+.fallback{background:none;color:var(--muted);text-decoration:underline;font-size:15px;min-height:44px;margin-top:4px}
+</style>
+<section id="vStory" class="hide">
+  <div class="player" id="player"><button class="play" id="bPlay" aria-label="Play the story"><span><i>▶</i>Watch the story</span></button></div>
+  <button class="fallback" id="bWatch">Video not playing? Grown-ups can open it on YouTube</button>
+  <div class="card">
+    <div class="lbl" id="sWorld"></div>
+    <h2 id="sTitle"></h2>
+    <p id="sSub" class="muted" style="margin-top:0"></p>
+    <div class="lbl">Think about it</div>
+    <p id="sAsk"></p>
+  </div>
+  <div class="stack">
+    <button class="big" id="bStoryDone">I watched it! Add to my Light Journal</button>
+  </div>
+</section>
+
+<!-- ========== Rest ========== -->
+<section id="vRest" class="hide setup">
+  <svg viewBox="-60 -70 120 130" width="120" height="130" aria-hidden="true"><use href="#noorArt"/></svg>
+  <h2>Great work, little light!</h2>
+  <p class="muted">You lit a whole path today. Time to rest your eyes. Come back tomorrow and we'll light the next one together.</p>
+  <button class="big" id="bRestHome" style="margin-top:18px">Back to the village</button>
+</section>
+
+<!-- ========== Journal ========== -->
+<section id="vJournal" class="hide">
+  <div class="top"><h2>My Light Journal</h2><button class="pill" data-home>‹ Village</button></div>
+  <div id="jList" class="stack"></div>
+</section>
+
+<!-- ========== Grown-ups ========== -->
+<style>
+.skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.skill{background:var(--card);border-radius:16px;padding:12px}
+.skill b{display:block;font-size:26px;color:var(--gold)}
+.seg{display:flex;background:var(--card);border-radius:999px;padding:4px;margin:8px 0 16px}
+.seg button{flex:1;min-height:46px;border-radius:999px;background:none;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--line);color:var(--ink)}
+</style>
+<section id="vParents" class="hide">
+  <div class="top"><h2>For grown-ups</h2><button class="pill" data-home>‹ Village</button></div>
+  <p class="muted">What your child practised. Everything stays on this device: no account, no ads, no tracking.</p>
+  <div class="skills" id="skillGrid"></div>
+  <div class="lbl muted">Who is playing?</div>
+  <div class="seg" role="group" aria-label="Age group">
+    <button data-setage="young">Ages 6 to 8</button><button data-setage="older">Ages 9 to 12</button>
+  </div>
+  <p class="muted" style="font-size:15px">Puzzles practise planning, memory and careful looking. They are a gentle exercise, not a guarantee of school results. Each finished world ends with a story card and a question to talk about together.</p>
+  <button class="big soft" id="bWipe">Reset progress</button>
+</section>
+
+<!-- ========== Parent gate ========== -->
+<style>
+.gate{position:fixed;inset:0;background:rgba(6,8,26,.82);display:grid;place-items:center;padding:20px;z-index:9}
+.gbox{background:var(--bg2);border-radius:22px;padding:20px;width:min(100%,380px);box-shadow:0 0 0 2px var(--line)}
+.gbox input{width:100%;font:inherit;font-size:22px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin:10px 0 12px}
+</style>
+<div class="gate hide" id="gate" role="dialog" aria-modal="true" aria-labelledby="gQ">
+  <form class="gbox" id="gForm">
+    <div class="lbl muted">Grown-ups only</div>
+    <h2 id="gQ"></h2>
+    <input id="gIn" inputmode="numeric" autocomplete="off" aria-label="Answer">
+    <div class="ctrl" style="grid-template-columns:1fr 1fr;margin:0">
+      <button type="button" id="gCancel">Cancel</button>
+      <button type="submit" style="background:var(--gold);color:#2a1d00">Continue</button>
+    </div>
+    <p class="muted hide" id="gErr" style="margin:10px 0 0">Not quite. Please ask a grown-up.</p>
+  </form>
+</div>
+<p class="muted" style="text-align:center;font-size:13px;margin-top:22px">Prototype · Siratic: Follow the Light</p>
+</div>
+
+<!-- Noor the lantern, drawn once and reused -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="ng" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff6c9"/><stop offset=".6" stop-color="#ffcf4a"/><stop offset="1" stop-color="#f29a1d"/></radialGradient>
+  <g id="noorArt">
+    <circle r="54" cy="2" fill="#ffc94a" opacity=".16"/>
+    <path d="M-10 -48 Q0 -64 10 -48" fill="none" stroke="#e7b04a" stroke-width="5" stroke-linecap="round"/>
+    <rect x="-16" y="-48" width="32" height="10" rx="4" fill="#d18b25"/>
+    <path d="M-30 -36 Q-40 4 -26 34 Q0 46 26 34 Q40 4 30 -36 Q0 -46 -30 -36Z" fill="url(#ng)"/>
+    <rect x="-20" y="34" width="40" height="9" rx="4" fill="#d18b25"/>
+    <ellipse cx="-11" cy="-2" rx="4.5" ry="6" fill="#3a2410"/><ellipse cx="11" cy="-2" rx="4.5" ry="6" fill="#3a2410"/>
+    <circle cx="-9.5" cy="-4.5" r="1.6" fill="#fff"/><circle cx="12.5" cy="-4.5" r="1.6" fill="#fff"/>
+    <path d="M-8 12 Q0 19 8 12" fill="none" stroke="#3a2410" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="-20" cy="9" r="4" fill="#ff8a7a" opacity=".55"/><circle cx="20" cy="9" r="4" fill="#ff8a7a" opacity=".55"/>
+  </g>
+</defs></svg>
+
+<script>
+{
+/* ===== Episodes: Siratic · Stories of Heroes playlist (titles and links as published) ===== */
+const EPISODES=[
+  {ep:1,hook:'Why Learning Is a Superpower!',title:'The Prophet and the Two Gatherings',url:'https://www.youtube.com/watch?v=EN8lcdcf2rQ',color:'#ffc94a'},
+  {ep:2,hook:'Three Times, the Same Words',title:'A Man Seeking Assistance',url:'https://www.youtube.com/watch?v=n0FdCRRmKhM',color:'#ff9db0'},
+  {ep:3,hook:'Can a Prayer Make You Rich?',title:'A Plea for a Prayer',url:'https://www.youtube.com/watch?v=rywdoCaVJsA',color:'#72f0ff'},
+  {ep:4,hook:'Who Tied the Camel?',title:'Tethering the Camel',url:'https://www.youtube.com/watch?v=k6lNASI1Ch8',color:'#a8e06a'},
+  {ep:5,hook:'Who Was Better?',title:'A Worshipful Travelling Companion',url:'https://www.youtube.com/watch?v=5Mf0Z_efWok',color:'#c6a4ff'},
+  {ep:6,hook:'Who Gathered the Firewood?',title:'A Shared Meal',url:'https://www.youtube.com/watch?v=Zf8-Ki8l0_A',color:'#ffad66'},
+  {ep:7,hook:'Who Was the Kind Helper?',title:'A Caravan Journeying to Mecca',url:'https://www.youtube.com/watch?v=rwmDyfTI2ec',color:'#ffc94a'},
+  {ep:8,hook:'Why Did He Walk the Other Way?',title:'A Muslim and Non-Muslim Traveller',url:'https://www.youtube.com/watch?v=vrAQ3drBy_w',color:'#ff9db0'},
+  {ep:9,hook:'Why Were They Running?',title:'In the Company of the Caliph',url:'https://www.youtube.com/watch?v=NBcD4_6ilrk',color:'#72f0ff'},
+  {ep:10,hook:'A Mean Name, a Kind Answer',title:'Imam al-Baqir and the Christian Man',url:'https://www.youtube.com/watch?v=0zQHBcfvFOc',color:'#a8e06a'},
+  {ep:11,hook:'Rude Words, a Gentle Answer',title:'The Prophet and the Nomad',url:'https://www.youtube.com/watch?v=Q2axs2iIBiA',color:'#c6a4ff'},
+  {ep:12,hook:'Insults Answered with Kindness',title:'Imam al-Husayn and the Levantine',url:'https://www.youtube.com/watch?v=9wS7J397HgI',color:'#ffad66'},
+  {ep:13,hook:'Hold Back Your Anger',title:'The Man who Sought Advice',url:'https://www.youtube.com/watch?v=GMTeHs55W2c',color:'#ffc94a'},
+  {ep:14,hook:'Whose Armour?',title:"The Christian Man and Ali's Armour",url:'https://www.youtube.com/watch?v=X1oxtnzfgj0',color:'#ff9db0'},
+  {ep:15,hook:'Give It All Away?',title:'Imam al-Sadiq and a Group of Sufis',url:'https://www.youtube.com/watch?v=W1r8Uo8-oJM',color:'#72f0ff'},
+  {ep:16,hook:'Leave It All?',title:'Imam Ali and Asim',url:'https://www.youtube.com/watch?v=2LmYRj-tFVs',color:'#a8e06a'},
+  {ep:17,hook:'Why Move Away?',title:'The Needy and the Wealthy',url:'https://www.youtube.com/watch?v=r9ribiigVPA',color:'#c6a4ff'},
+  {ep:18,hook:'Who Was He?',title:'The Merchant and the Passer-by',url:'https://www.youtube.com/watch?v=SISZpcoXNgk',color:'#ffad66'},
+  {ep:19,hook:'Please, Not My Notes!',title:'Ghazali and the Bandits',url:'https://www.youtube.com/watch?v=i1qzCJzqCaw',color:'#ffc94a'},
+  {ep:20,hook:'Manners First!',title:'Avicenna and Ibn Miskawayh',url:'https://www.youtube.com/watch?v=_3Z8cqfq6jM',color:'#ff9db0'},
+  {ep:21,hook:'Is Work Worship?',title:"An Ascetic's Advice",url:'https://www.youtube.com/watch?v=2OZobg5PfIg',color:'#72f0ff'},
+  {ep:22,hook:'Words That Made Him Cry',title:'At the Banquet of the Caliph',url:'https://www.youtube.com/watch?v=RKi516zUHsc',color:'#a8e06a'}
+];
+const PER_WORLD=5;
+const MODES=['path','look','memory','plan','path'];
+const MODE_NAME={path:'Light path',look:'Spot the mirror',memory:'Remember',plan:'Think first'};
+
+const $=id=>document.getElementById(id);
+const DX=[1,0,-1,0],DY=[0,1,0,-1],SL=[3,2,1,0],BS=[1,0,3,2];
+const pop=m=>{let c=0;while(m){m&=m-1;c++}return c};
+const rand=k=>Math.floor(Math.random()*k);
+
+/* ===== Storage (this device only) ===== */
+const blank={age:'',prog:{},journal:[],skills:{path:0,look:0,memory:0,plan:0},sound:true};
+let S=JSON.parse(JSON.stringify(blank));
+try{const v=JSON.parse(localStorage.getItem('siratic.light.v1'));if(v)S={...S,...v,skills:{...S.skills,...(v.skills||{})}}}catch(e){}
+const save=()=>{try{localStorage.setItem('siratic.light.v1',JSON.stringify(S))}catch(e){}};
+
+/* ===== Sound: tiny synthesized chimes, started from a tap ===== */
+let AC=null;
+function tone(f,t0,dur,vol=.12,type='sine'){
+  if(!S.sound)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+t0;
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.05)}catch(e){}
+}
+const sTap=()=>tone(520,0,.08,.06,'triangle');
+const sLit=k=>{tone(784*Math.pow(1.122,k),0,.5,.1);tone(1568*Math.pow(1.122,k),.03,.35,.04)};
+const sWin=()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.09,.6,.1));
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+/* ===== Puzzle engine: generate, solve, rate ===== */
+function params(d){return{n:d<3?4:d<6?5:6,turns:Math.min(1+d,7),decoys:Math.min(Math.floor(d/2),4),cry:1+Math.min(Math.floor(d/2),3),walls:d<5?0:Math.min(d-4,3)}}
+function run(L,collect){
+  const n=L.n,C=L.cells;let {x,y,d}=L.src,steps=0;
+  const lit=new Set(),hit=new Set(),pts=collect?[[x+.5-DX[d]*.85,y+.5-DY[d]*.85]]:null;
+  while(x>=0&&y>=0&&x<n&&y<n&&steps++<n*n*4){
+    const i=y*n+x,c=C[i];
+    if(c.t==='w'){if(collect)pts.push([x+.5-DX[d]*.42,y+.5-DY[d]*.42]);return{pts,lit,hit}}
+    if(c.t==='c')lit.add(i);
+    if(c.t==='m'){hit.add(i);if(collect)pts.push([x+.5,y+.5]);d=c.s?BS[d]:SL[d]}
+    x+=DX[d];y+=DY[d];
+  }
+  if(collect)pts.push([x+.5-DX[d]*.5,y+.5-DY[d]*.5]);
+  return{pts,lit,hit};
+}
+const allLit=L=>{const r=run(L,false);return L.crys.every(i=>r.lit.has(i))};
+const setMask=(L,m)=>L.mirrors.forEach((i,j)=>L.cells[i].s=(m>>j)&1);
+const maskOf=L=>L.mirrors.reduce((m,i,j)=>m|(L.cells[i].s<<j),0);
+function solutions(L){const k=L.mirrors.length,save=maskOf(L),out=[];for(let m=0;m<(1<<k);m++){setMask(L,m);if(allLit(L))out.push(m)}setMask(L,save);return out}
+function tryGen(P){
+  const n=P.n,inb=(x,y)=>x>=0&&y>=0&&x<n&&y<n;
+  const cells=Array.from({length:n*n},()=>({t:'e',s:0,rot:0}));
+  const side=rand(4),k=rand(n);let x,y,d;
+  if(side===0){x=0;y=k;d=0}else if(side===1){x=k;y=0;d=1}else if(side===2){x=n-1;y=k;d=2}else{x=k;y=n-1;d=3}
+  const src={x,y,d},path=[],vis=new Set(),turnAt=[];let turns=0;
+  while(inb(x,y)){
+    const i=y*n+x;vis.add(i);path.push(i);
+    const sx=x+DX[d],sy=y+DY[d],ok=inb(sx,sy)&&!vis.has(sy*n+sx);
+    if(P.turns-turns>0&&Math.random()<(ok?.42:1)){
+      const opts=[(d+1)%4,(d+3)%4].filter(nd=>{const tx=x+DX[nd],ty=y+DY[nd];return inb(tx,ty)&&!vis.has(ty*n+tx)});
+      if(opts.length){const nd=opts[rand(opts.length)];cells[i].t='m';cells[i].s=SL[d]===nd?0:1;d=nd;turns++;turnAt.push(path.length-1)}
+    }
+    x+=DX[d];y+=DY[d];
+    if(inb(x,y)&&vis.has(y*n+x))return null;
+  }
+  if(turns<P.turns)return null;
+  const tail=path.filter((i,p)=>p>turnAt[turns-1]&&cells[i].t==='e');if(!tail.length)return null;
+  const crys=[tail[rand(tail.length)]];
+  const mid=path.filter((i,p)=>p>turnAt[0]&&cells[i].t==='e'&&!crys.includes(i));
+  while(crys.length<P.cry&&mid.length)crys.push(mid.splice(rand(mid.length),1)[0]);
+  crys.forEach(i=>cells[i].t='c');
+  const free=[];for(let i=0;i<n*n;i++)if(!vis.has(i))free.push(i);
+  for(let j=0;j<P.decoys&&free.length;j++){const i=free.splice(rand(free.length),1)[0];cells[i].t='m';cells[i].s=rand(2)}
+  for(let j=0;j<P.walls&&free.length;j++){const i=free.splice(rand(free.length),1)[0];cells[i].t='w'}
+  const L={n,cells,src,crys,mirrors:[]};cells.forEach((c,i)=>{if(c.t==='m')L.mirrors.push(i)});
+  L.sols=solutions(L);if(!L.sols.length)return null;
+  setMask(L,L.sols[0]);L.pathM=[...run(L,false).hit];
+  return L;
+}
+function makePuzzle(d,mode){
+  const P=params(d);
+  for(let a=0;a<3000;a++){
+    const L=tryGen(P);if(!L)continue;
+    const need=mode==='look'?1:Math.max(1,Math.ceil(P.turns/2));
+    for(let b=0;b<40;b++){
+      let m;
+      if(mode==='look'){const j=L.mirrors.indexOf(L.pathM[rand(L.pathM.length)]);m=L.sols[0]^(1<<j)}
+      else{m=0;L.mirrors.forEach((i,j)=>{if(rand(2))m|=1<<j})}
+      const par=Math.min(...L.sols.map(s=>pop(s^m)));
+      if(mode==='look'?par===1:par>=need){setMask(L,m);L.mirrors.forEach(i=>L.cells[i].rot=L.cells[i].s);L.start=m;L.par=par;return L}
+    }
+  }
+  return makePuzzle(Math.max(1,d-1),mode);
+}
+
+/* ===== Views ===== */
+const views=['vSetup','vHome','vPlay','vStory','vRest','vJournal','vParents'];
+function show(v){views.forEach(x=>$(x).classList.toggle('hide',x!==v));window.scrollTo(0,0)}
+const prog=w=>S.prog[w]||0;
+const unlocked=w=>w===0||prog(w-1)>=PER_WORLD;
+
+function home(){
+  // village: one row of houses per world, a window lights for each solved puzzle
+  let h=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1030"/><stop offset="1" stop-color="#28307a"/></linearGradient></defs><rect width="400" height="170" fill="url(#sky)"/>`;
+  for(let i=0;i<34;i++){const x=(i*97)%400,y=(i*53)%80+6;h+=`<circle cx="${x}" cy="${y}" r="${i%3?.9:1.6}" fill="#fff4d6" opacity="${.4+(i%4)*.15}"/>`}
+  h+=`<circle cx="340" cy="34" r="16" fill="#fff2c4"/><circle cx="348" cy="29" r="15" fill="#151c4c"/>`;
+  h+=`<path d="M0 132 Q80 104 160 122 T320 114 T400 120 V170 H0Z" fill="#141a48"/><path d="M0 150 Q120 128 230 146 T400 140 V170 H0Z" fill="#0d1236"/>`;
+  const cur=Math.max(0,EPISODES.findIndex((e,w)=>prog(w)<PER_WORLD));
+  EPISODES.forEach((ep,w)=>{const done=prog(w)>=PER_WORLD,x=20+(w%11)*24+(w>10?12:0),y=58+(w>10?18:0)+((w*7)%3)*5;
+    h+=`<circle cx="${x}" cy="${y}" r="${done?3.4:1.8}" fill="${done?'#ffc94a':'#5a63a8'}"${done?' style="filter:drop-shadow(0 0 3px #ffc94a)"':''}/>`});
+  for(let p=0;p<PER_WORLD;p++){
+    const x=110+p*40,y=116+(p%2)*8,on=p<prog(cur);
+    h+=`<g><polygon points="${x-3},${y} ${x+15},${y-16} ${x+33},${y}" fill="#3a2f6a"/><rect x="${x}" y="${y}" width="30" height="30" rx="2" fill="#2a2458"/><rect x="${x+9}" y="${y+8}" width="12" height="12" rx="2" class="${on?'win-on':'win-off'}"/></g>`;
+  }
+  $('villageSvg').innerHTML=h;
+  $('worldList').innerHTML=EPISODES.map((ep,w)=>{
+    const open=unlocked(w),p=Math.min(prog(w),PER_WORLD);
+    return `<button class="world" data-w="${w}" ${open?'':'disabled'}><span class="ic" style="background:${ep.color}">${w+1}</span><span><b>${esc(ep.hook)}</b><span class="muted" style="font-size:14px">World ${w+1}</span><span class="dots">${Array.from({length:PER_WORLD},(_,k)=>`<i class="${k<p?'on':''}"></i>`).join('')}</span></span><span class="muted">${open?(p>=PER_WORLD?'Play again':'Play'):'Locked'}</span></button>`}).join('');
+  show('vHome');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+/* ===== Play ===== */
+const G={w:0,p:0,L:null,taps:0,mode:'path',locked:false,solved:false,litPrev:new Set()};
+const svg=$('svg');
+const say=t=>{$('bubble').textContent=t};
+const CHEER=['Masha’Allah, you did it!','What a bright path!','Wonderful thinking!','The village is waking up!','You followed the light!'];
+const TIPS={path:'Tap a mirror to turn it. Can you light every crystal?',look:'One mirror is facing the wrong way. Can you find it?',memory:'Watch closely and remember the path!',plan:'Think first! You only have a few taps.'};
+
+function startWorld(w){G.w=w;G.p=prog(w)>=PER_WORLD?0:prog(w);startPuzzle()}
+function startPuzzle(){
+  const young=S.age!=='older';
+  G.mode=MODES[G.p];
+  const d=young?Math.min(1+Math.floor(G.w/2)+Math.floor(G.p/2),7):Math.min(3+G.w+Math.floor(G.p/2),9);
+  G.L=makePuzzle(d,G.mode);G.taps=0;G.solved=false;G.locked=false;G.litPrev=new Set();
+  $('pMode').textContent=MODE_NAME[G.mode];
+  $('pDots').innerHTML=Array.from({length:PER_WORLD},(_,k)=>`<i class="${k<G.p?'on':''}"></i>`).join('');
+  $('done').classList.add('hide');$('ctrl').classList.remove('hide');
+  show('vPlay');build();say(TIPS[G.mode]);
+  if(G.mode==='memory')preview();
+}
+function preview(){
+  const L=G.L;G.locked=true;$('stage').classList.add('locked');
+  L.mirrors.forEach((i,j)=>{const c=L.cells[i],s=(L.sols[0]>>j)&1;if(c.s!==s){c.s=s;c.rot++;$('m'+i).style.transform=`rotate(${c.rot*90}deg)`}});
+  update(true);
+  let n=S.age==='older'?3:4;say(`Remember this path! ${n}…`);
+  const t=setInterval(()=>{n--;if(n>0){say(`Remember this path! ${n}…`);return}
+    clearInterval(t);
+    L.mirrors.forEach((i,j)=>{const c=L.cells[i],s=(L.start>>j)&1;if(c.s!==s){c.s=s;c.rot++;$('m'+i).style.transform=`rotate(${c.rot*90}deg)`}});
+    G.locked=false;$('stage').classList.remove('locked');G.litPrev=new Set();update(true);say('Now rebuild it from memory!')},1000);
+}
+function build(){
+  const L=G.L,n=L.n;svg.setAttribute('viewBox',`-1 -1 ${n+2} ${n+2}`);
+  let h=`<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation=".1"/></filter></defs><rect x="-.15" y="-.15" width="${n+.3}" height="${n+.3}" rx=".45" class="board"/>`;
+  L.cells.forEach((c,i)=>{const x=i%n,y=Math.floor(i/n);h+=c.t==='w'?`<rect x="${x+.08}" y="${y+.08}" width=".84" height=".84" rx=".18" class="wall"/>`:`<rect x="${x+.06}" y="${y+.06}" width=".88" height=".88" rx=".2" class="tile"/>`});
+  L.crys.forEach(i=>{const cx=i%n+.5,cy=Math.floor(i/n)+.5;h+=`<polygon id="c${i}" class="cry" points="${cx},${cy-.32} ${cx+.24},${cy} ${cx},${cy+.32} ${cx-.24},${cy}"/>`});
+  h+=`<polyline id="bG" class="beam glow" filter="url(#glow)"/><polyline id="bC" class="beam core"/>`;
+  L.mirrors.forEach(i=>{const c=L.cells[i],cx=i%n+.5,cy=Math.floor(i/n)+.5;
+    h+=`<g class="mir" id="g${i}" data-i="${i}" transform="translate(${cx} ${cy})"><rect class="hit" x="-.5" y="-.5" width="1" height="1"/><g class="rot" id="m${i}" style="transform:rotate(${c.rot*90}deg)"><line x1="-.34" y1=".34" x2=".34" y2="-.34"/></g><circle class="pivot" r=".08"/></g>`});
+  const {x,y,d}=L.src;h+=`<g transform="translate(${x+.5-DX[d]*.85} ${y+.5-DY[d]*.85})"><circle class="emit-ring" r=".34"/><circle class="emit" r=".22"/></g><g id="fx"></g>`;
+  svg.innerHTML=h;update(true);
+}
+function burst(i){
+  const n=G.L.n,cx=i%n+.5,cy=Math.floor(i/n)+.5;let h='';
+  for(let k=0;k<10;k++){const a=k/10*Math.PI*2,tx=cx+Math.cos(a)*.75,ty=cy+Math.sin(a)*.75;
+    h+=`<circle cx="${cx}" cy="${cy}" r=".07" fill="${k%2?'#ffc94a':'#72f0ff'}"><animate attributeName="cx" to="${tx}" dur=".6s" begin="indefinite" fill="freeze"/><animate attributeName="cy" to="${ty}" dur=".6s" begin="indefinite" fill="freeze"/><animate attributeName="opacity" to="0" dur=".6s" begin="indefinite" fill="freeze"/></circle>`}
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=h;$('fx').appendChild(g);
+  g.querySelectorAll('animate').forEach(a=>{try{a.beginElement()}catch(e){}});
+  setTimeout(()=>g.remove(),800);
+}
+function update(quiet){
+  const L=G.L,r=run(L,true),p=r.pts.map(q=>q[0].toFixed(3)+','+q[1].toFixed(3)).join(' ');
+  $('bG').setAttribute('points',p);$('bC').setAttribute('points',p);
+  let k=0;
+  L.crys.forEach(i=>{const on=r.lit.has(i);$('c'+i).classList.toggle('lit',on);
+    if(on&&!G.litPrev.has(i)&&!quiet&&!G.locked){burst(i);sLit(k++);buzz(20)}});
+  G.litPrev=r.lit;
+  if(!G.locked&&!G.solved&&L.crys.every(i=>r.lit.has(i)))solved();
+}
+function solved(){
+  G.solved=true;sWin();buzz([30,40,30]);
+  S.skills[G.mode]=(S.skills[G.mode]||0)+1;
+  if(prog(G.w)<PER_WORLD&&G.p>=prog(G.w))S.prog[G.w]=G.p+1;save();
+  say(CHEER[rand(CHEER.length)]);
+  $('doneTitle').textContent=G.p+1>=PER_WORLD?'World complete!':'Path lit!';
+  $('bNext').textContent=G.p+1>=PER_WORLD?'Open the story':'Next path';
+  $('ctrl').classList.add('hide');$('done').classList.remove('hide');
+}
+svg.addEventListener('click',e=>{
+  const g=e.target.closest('.mir');if(!g||G.solved||G.locked)return;
+  const i=+g.dataset.i,c=G.L.cells[i];c.rot++;c.s=c.rot%2;$('m'+i).style.transform=`rotate(${c.rot*90}deg)`;
+  G.taps++;sTap();update(false);
+  if(G.mode==='plan'&&!G.solved){
+    const left=G.L.par+1-G.taps;
+    if(left>0)say(`${left} tap${left>1?'s':''} left. Look before you tap!`);
+    else{G.locked=true;say('Let’s think again! Look at where the light needs to go.');setTimeout(()=>{G.locked=false;resetBoard()},1400)}
+  }
+});
+function resetBoard(){
+  const L=G.L;L.mirrors.forEach((i,j)=>{const c=L.cells[i],s=(L.start>>j)&1;if(c.s!==s){c.s=s;c.rot++;$('m'+i).style.transform=`rotate(${c.rot*90}deg)`}});
+  G.taps=0;G.litPrev=new Set();update(true);
+}
+$('bReset').onclick=()=>{if(G.solved||G.locked)return;resetBoard();say(TIPS[G.mode])};
+$('bHint').onclick=()=>{
+  if(G.solved||G.locked)return;const L=G.L,cur=maskOf(L);
+  let best=L.sols[0];for(const s of L.sols)if(pop(s^cur)<pop(best^cur))best=s;
+  const diff=L.mirrors.filter((i,j)=>((best^cur)>>j)&1);if(!diff.length)return;
+  const g=$('g'+diff[0]);g.classList.remove('hint');void g.getBBox();g.classList.add('hint');setTimeout(()=>g.classList.remove('hint'),1900);
+  say('Try turning the mirror that is twinkling!');tone(660,0,.15,.06);
+};
+const soundLabel=()=>{$('bSound').textContent=S.sound?'Sound on':'Sound off';$('bSound').setAttribute('aria-pressed',S.sound)};
+$('bSound').onclick=()=>{S.sound=!S.sound;save();soundLabel();if(S.sound)tone(660,0,.15,.08)};
+$('bBack').onclick=home;
+$('bNext').onclick=()=>{if(G.p+1>=PER_WORLD)story(G.w);else{G.p++;startPuzzle()}};
+
+/* ===== Story, journal, rest ===== */
+function story(w){
+  const ep=EPISODES[w];G.w=w;
+  $('sWorld').textContent=`World ${w+1} · Siratic episode ${ep.ep}`;$('sTitle').textContent=ep.hook;
+  $('sSub').textContent=ep.title;$('sAsk').textContent=`${ep.hook} Watch the story above to find out, then talk about what you learned with your family.`;
+  $('player').innerHTML='<button class="play" id="bPlay" aria-label="Play the story"><span><i>\u25b6</i>Watch the story</span></button>';
+  $('bPlay').onclick=playStory;show('vStory');sWin();
+}
+function videoNote(t){$('player').innerHTML=`<div class="play" style="padding:18px;text-align:center;font-size:17px;font-weight:500">${esc(t)}</div>`}
+document.addEventListener('securitypolicyviolation',e=>{if(/youtube/.test(e.blockedURI||'')&&$('player').querySelector('iframe'))videoNote('This preview page blocks videos from other sites. On your own website the story plays right here. For now, grown-ups can use the YouTube link below.')});
+function vid(u){try{return new URL(u).searchParams.get('v')}catch(e){return ''}}
+function playStory(){
+  const id=vid(EPISODES[G.w].url);if(!id)return;
+  if(location.protocol==='file:'){videoNote('Videos can\u2019t play when the game is opened as a file on your computer. Put it on a website (or a local web server) and they will play here.');return}
+  const f=document.createElement('iframe');f.referrerPolicy='strict-origin-when-cross-origin';
+  f.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1`;
+  f.title=`Siratic episode ${EPISODES[G.w].ep}`;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;
+  $('player').innerHTML='';$('player').appendChild(f);say&&say('Enjoy the story!');
+}
+$('bWatch').onclick=()=>{const ep=EPISODES[G.w];if(!ep.url)return;gate(()=>{const a=document.createElement('a');a.href=ep.url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()})};
+$('bStoryDone').onclick=()=>{$('player').innerHTML='';if(!S.journal.includes(G.w))S.journal.push(G.w);save();show('vRest')};
+$('bRestHome').onclick=home;
+function journal(){
+  $('jList').innerHTML=S.journal.length?S.journal.map(w=>{const ep=EPISODES[w];return `<div class="card"><div class="lbl">Episode ${ep.ep}</div><h2>${esc(ep.hook)}</h2><p class="muted" style="margin:0">${esc(ep.title)}</p></div>`}).join('')
+    :`<p class="muted">Finish a world to collect your first story card.</p>`;
+  show('vJournal');
+}
+$('bJournal').onclick=journal;
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=home);
+
+/* ===== Grown-ups ===== */
+let gateNext=null,gateAns=0;
+function gate(fn){const a=4+rand(6),b=4+rand(6);gateAns=a*b;gateNext=fn;$('gQ').textContent=`What is ${a} × ${b}?`;$('gIn').value='';$('gErr').classList.add('hide');$('gate').classList.remove('hide');setTimeout(()=>$('gIn').focus(),50)}
+$('gForm').addEventListener('submit',e=>{e.preventDefault();if(+$('gIn').value===gateAns){$('gate').classList.add('hide');const f=gateNext;gateNext=null;f&&f()}else $('gErr').classList.remove('hide')});
+$('gCancel').onclick=()=>{$('gate').classList.add('hide');gateNext=null};
+function parents(){
+  const k=S.skills,rows=[['Light paths',k.path],['Careful looking',k.look],['Memory',k.memory],['Planning',k.plan]];
+  $('skillGrid').innerHTML=rows.map(([l,v])=>`<div class="skill"><b>${v||0}</b>${l}</div>`).join('')+`<div class="skill" style="grid-column:1/-1"><b>${S.journal.length} of ${EPISODES.length}</b>Stories unlocked</div>`;
+  document.querySelectorAll('[data-setage]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.setage===S.age));
+  $('bWipe').textContent='Reset progress';show('vParents');
+}
+$('bParents').onclick=()=>gate(parents);
+document.querySelectorAll('[data-setage]').forEach(b=>b.onclick=()=>{S.age=b.dataset.setage;save();parents()});
+let wipeArmed=false;
+$('bWipe').onclick=()=>{if(!wipeArmed){wipeArmed=true;$('bWipe').textContent='Tap again to erase all progress';setTimeout(()=>{wipeArmed=false;$('bWipe').textContent='Reset progress'},3000);return}
+  const age=S.age;S=JSON.parse(JSON.stringify(blank));S.age=age;save();wipeArmed=false;home()};
+$('worldList').addEventListener('click',e=>{const b=e.target.closest('.world');if(b&&!b.disabled)startWorld(+b.dataset.w)});
+document.querySelectorAll('[data-age]').forEach(b=>b.onclick=()=>{S.age=b.dataset.age;save();tone(660,0,.15,.08);home()});
+
+soundLabel();
+if(S.age)home();else show('vSetup');
+}
+</script>
+</body>
+</html>
