@@ -1,0 +1,35 @@
+name: Weekly playlist sync
+# Looks for new Siratic videos every Monday and opens a pull request that adds them as drafts.
+# Nothing is published: the owner reviews the pull request and approves each episode.
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check the playlist
+        run: node tools/sync-playlist.mjs
+      - name: Open a pull request for new episodes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- index.html; then echo "Nothing new."; exit 0; fi
+          BR="sync/new-episodes-$(date +%Y%m%d)"
+          if git ls-remote --exit-code --heads origin "$BR" >/dev/null; then echo "Branch $BR already exists."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BR"
+          git add index.html
+          git commit -m "Add new Siratic episodes as drafts"
+          git push origin "$BR"
+          gh pr create --draft --base "${{ github.event.repository.default_branch }}" --head "$BR" \
+            --title "New Siratic episodes found (drafts for approval)" --body-file sync-summary.md
