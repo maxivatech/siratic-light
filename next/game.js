@@ -7,10 +7,10 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=10'), lanOn: img('lantern_on.png?v=10') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=11'), lanOn: img('lantern_on.png?v=11') };
   // Each land: its painting (dark and fully lit), where the sand starts, and the lanterns painted on its poles.
   var LAND = [
-    { name: "The Travellers' Camp", bg: 'bg.jpg', lit: 'bg_lit.jpg?v=10', OY: 394, CH: 104, pole: { 1: [272, 228, 1], 3: [505, 286, 0.62] }, done: 'The whole camp is glowing!', map: [428, 502] },
+    { name: "The Travellers' Camp", bg: 'bg.jpg', lit: 'bg_lit.jpg?v=11', OY: 394, CH: 104, pole: { 1: [272, 228, 1], 3: [505, 286, 0.62] }, done: 'The whole camp is glowing!', map: [428, 502] },
     { name: 'The Oasis', bg: 'oasis.jpg', lit: 'oasis_lit.jpg', OY: 424, CH: 94, pole: { 1: [272, 230, 1], 7: [975, 210, 1] }, done: 'The whole oasis is glowing!', map: [454, 458] }
   ];
   LAND.forEach(function (l) { l.bgI = img(l.bg); l.litI = img(l.lit); });
@@ -38,11 +38,50 @@
   function targetAngle(o) { return o === 0 ? -Math.PI / 4 : Math.PI / 4; }
   function pathLen(pts) { var L = 0; for (var i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; }
 
+  // ---------- players: a first name or nickname and an age, kept only on this device (no accounts, nothing is sent anywhere) ----------
+  var KEY = 'carry-the-light-players-v1', PL = { players: [], last: -1 }, ME = null;
+  try { var raw = window.localStorage.getItem(KEY); if (raw) { var o = JSON.parse(raw); if (o && Array.isArray(o.players)) PL = o; } } catch (e) {}
+  function savePlayers() { try { window.localStorage.setItem(KEY, JSON.stringify(PL)); } catch (e) {} }
+  function tier() { var a = ME ? ME.age : 8; return a <= 7 ? 'easy' : a >= 10 ? 'hard' : 'normal'; }
+  function choosePlayer(p) {
+    ME = p; PL.last = PL.players.indexOf(p); if (!p.done) p.done = []; if (!p.stars) p.stars = {};
+    S.done = LAND.map(function (l, i) { return !!p.done[i]; }); savePlayers();
+    who.style.display = 'none'; S.screen = 'map'; S.mapT = S.t; sfxLit(0);
+  }
+  var who = document.createElement('div');
+  who.style.cssText = 'display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,460px);max-height:92vh;overflow:auto;box-sizing:border-box;padding:22px 24px;border-radius:22px;background:rgba(18,14,40,.94);border:2px solid rgba(255,214,120,.9);color:#fff3d6;font-family:Georgia,serif;text-align:center;box-shadow:0 0 50px rgba(255,190,90,.25)';
+  document.body.appendChild(who);
+  function el(tag, css, txt) { var e = document.createElement(tag); e.style.cssText = css; if (txt) e.textContent = txt; return e; }
+  var BTNCSS = 'font:bold 19px Georgia,serif;color:#2a1a05;background:linear-gradient(#ffe9a8,#e0a93a);border:0;border-radius:14px;padding:11px 16px;margin:5px;cursor:pointer;min-width:48px';
+  function showWho() {
+    S.screen = 'who'; who.innerHTML = ''; who.style.display = 'block';
+    who.appendChild(el('div', 'font:bold 28px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'Who is playing?'));
+    PL.players.forEach(function (p, i) { var b = el('button', BTNCSS + ';display:block;width:100%;margin:6px 0', p.name + '  ·  age ' + p.age); b.className = 'who-player'; b.onclick = function () { choosePlayer(p); }; who.appendChild(b); });
+    if (PL.players.length >= 6) { who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:10px', 'Saved only on this device.')); return; }
+    who.appendChild(el('div', 'font-size:17px;margin:14px 0 6px;opacity:.9', PL.players.length ? 'Or add a new player' : 'Tell Little Light your name'));
+    var name = el('input', 'font:20px Georgia,serif;width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:2px solid #e0a93a;background:#fffaf0;color:#2a1a05;text-align:center'); name.id = 'who-name'; name.maxLength = 14; name.placeholder = 'First name or nickname'; name.autocomplete = 'off'; who.appendChild(name);
+    who.appendChild(el('div', 'font-size:17px;margin:14px 0 4px;opacity:.9', 'How old are you?'));
+    var age = 0, row = el('div', ''), ageBtns = []; who.appendChild(row);
+    [6, 7, 8, 9, 10, 11, 12].forEach(function (a) { var b = el('button', BTNCSS + ';margin:3px;padding:11px 0;min-width:50px', String(a)); b.className = 'who-age'; b.setAttribute('data-a', a); ageBtns.push(b);
+      b.onclick = function () { age = a; ageBtns.forEach(function (x) { x.style.outline = x === b ? '4px solid #fff' : 'none'; }); check(); }; row.appendChild(b); });
+    var go = el('button', BTNCSS + ';display:block;width:100%;margin:16px 0 4px;font-size:22px', 'Start'); go.id = 'who-start'; who.appendChild(go);
+    function check() { var ok = name.value.trim().length > 0 && age > 0; go.disabled = !ok; go.style.opacity = ok ? 1 : 0.45; }
+    name.oninput = check; check();
+    go.onclick = function () { var n = name.value.trim().slice(0, 14); if (!n || !age) return; var p = { name: n, age: age, done: [], stars: {} }; PL.players.push(p); choosePlayer(p); };
+    who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:8px', 'Saved only on this device. No account needed.'));
+  }
+
   function loadLevel(i, land) {
     if (land !== undefined) S.land = land;
     S.L = LAND[S.land]; S.levels = LANDS[S.land].levels; OY = S.L.OY; CH = S.L.CH; POLE = S.L.pole;
     S.li = i; S.level = S.levels[i];
     S.orient = S.level.mirrors.map(function (m) { return m[2]; });
+    // the same puzzle, fitted to the child's age: younger players start closer to the answer, older players further from it
+    var T = tier(), base = S.orient.slice(), sol = solve(S.level, base).orient, tryO = null;
+    if (T === 'easy') { tryO = sol.slice(); var left = 2; base.forEach(function (o, k) { if (left > 0 && o !== sol[k]) { tryO[k] = o; left--; } }); }
+    if (T === 'hard') tryO = sol.map(function (o) { return 1 - o; });
+    if (tryO && !isSolved(S.level, tryO)) S.orient = tryO;
+    S.hintsLeft = T === 'hard' ? 1 : 99; S.lastMoveT = S.t;
     S.ang = S.orient.map(targetAngle);
     S.litAt = S.level.poles.map(function () { return false; });
     S.litGlow = S.level.poles.map(function () { return 0; });
@@ -115,8 +154,10 @@
   function pointer(e) {
     var r = cv.getBoundingClientRect(); var x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
     audio(); if (AC && AC.state === 'suspended') AC.resume();
-    if (S.screen === 'title') { if (x >= BEGIN[0] && x <= BEGIN[0] + BEGIN[2] && y >= BEGIN[1] && y <= BEGIN[1] + BEGIN[3]) { S.screen = 'map'; S.mapT = S.t; sfxLit(0); } return; }
+    if (S.screen === 'title') { if (x >= BEGIN[0] && x <= BEGIN[0] + BEGIN[2] && y >= BEGIN[1] && y <= BEGIN[1] + BEGIN[3]) { showWho(); } return; }
+    if (S.screen === 'who') return;
     if (S.screen === 'map') {
+      if (S.whoBtn && x >= S.whoBtn[0] && x <= S.whoBtn[0] + S.whoBtn[2] && y >= S.whoBtn[1] - 6 && y <= S.whoBtn[1] + S.whoBtn[3] + 6) { showWho(); return; }
       var pick = -1, pd = 46;
       LAND.forEach(function (l, i) { var open = i === 0 || S.done[i - 1], d = Math.hypot(x - l.map[0], y - l.map[1]); if (open && d < pd) { pd = d; pick = i; } });
       if (pick < 0) { var cur = S.done.indexOf(false); if (cur >= 0 && x > LAND[cur].map[0] && x < LAND[cur].map[0] + 300 && Math.abs(y - LAND[cur].map[1]) < 34) pick = cur; } // the label is tappable too
@@ -126,17 +167,17 @@
     if (inBtn(BTN.sound, x, y)) { S.sound = !S.sound; if (master) master.gain.value = S.sound ? 0.9 : 0; return; }
     if (inBtn(BTN.restart, x, y)) { loadLevel(S.li); sfxTurn(); return; }
     if (S.won) {
-      if (S.t - S.wonT > 3.2) { if (S.li + 1 < S.levels.length) loadLevel(S.li + 1); else { S.done[S.land] = true; S.screen = 'map'; S.mapT = S.t; sfxLit(4); } }
+      if (S.t - S.wonT > 3.2) { if (S.li + 1 < S.levels.length) loadLevel(S.li + 1); else { S.done[S.land] = true; if (ME) { ME.done[S.land] = true; savePlayers(); } S.screen = 'map'; S.mapT = S.t; sfxLit(4); } }
       return;
     }
-    if (inBtn(BTN.hint, x, y)) { var sol = solve(S.level, S.orient); for (var k = 0; k < sol.orient.length; k++) if (sol.orient[k] !== S.orient[k]) { S.hint = k; S.hintT = S.t; break; } say('Try the glowing mirror.'); tone(660, 0, 0.3, 0.1); return; }
+    if (inBtn(BTN.hint, x, y)) { if (S.hintsLeft <= 0) { say('No more hints here. You can do it!'); return; } S.hintsLeft--; var sol = solve(S.level, S.orient); for (var k = 0; k < sol.orient.length; k++) if (sol.orient[k] !== S.orient[k]) { S.hint = k; S.hintT = S.t; break; } say('Try the glowing mirror.'); tone(660, 0, 0.3, 0.1); return; }
     var best = -1, bd = 60;
     S.level.mirrors.forEach(function (m, i) { var p = cellXY(m[0], m[1]); var d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = i; } });
     if (best >= 0) {
       // keep the beam up to this mirror, regrow the rest
       var keep = S.reveal;
       S.tr.hits.forEach(function (h) { if (h.i === best) keep = Math.min(keep, hitDist(h)); });
-      S.orient[best] = 1 - S.orient[best]; S.moves++; if (S.hint === best) S.hint = -1;
+      S.orient[best] = 1 - S.orient[best]; S.moves++; S.lastMoveT = S.t; if (S.hint === best) S.hint = -1;
       retrace(false, keep); sfxTurn();
       var p = cellXY(S.level.mirrors[best][0], S.level.mirrors[best][1]); burst(p[0], p[1], 8, '255,230,170', 60);
     }
@@ -243,7 +284,7 @@
   var last = performance.now();
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
-    if (S.screen === 'title') { drawTitle(); requestAnimationFrame(frame); return; }
+    if (S.screen === 'title' || S.screen === 'who') { drawTitle(); requestAnimationFrame(frame); return; }
     if (S.screen === 'map') { drawMap(); requestAnimationFrame(frame); return; }
     if (S.L.bgI.ok) ctx.drawImage(S.L.bgI, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
     // the painted scene itself brightens: fade toward the fully lit painting as lanterns are lit
@@ -254,6 +295,8 @@
 
     S.level.poles.forEach(function (c, i) { if (!S.won || winE < 1) drawPoleLit(i); });
 
+    // younger players get a gentle hint by itself when they have been stuck for a while
+    if (tier() === 'easy' && !S.won && S.hint < 0 && S.t - S.lastMoveT > 20) { var hs = solve(S.level, S.orient); if (hs) for (var hk = 0; hk < hs.orient.length; hk++) if (hs.orient[hk] !== S.orient[hk]) { S.hint = hk; S.hintT = S.t; say('Try the glowing mirror.'); break; } S.lastMoveT = S.t; }
     // animate mirrors and beam
     S.ang.forEach(function (a, i) { var tg = targetAngle(S.orient[i]); S.ang[i] += (tg - a) * Math.min(1, dt * 14); });
     if (S.reveal < S.total) S.reveal = Math.min(S.total, S.reveal + dt * 1500);
@@ -268,7 +311,7 @@
       if (!on && S.litAt[i]) S.litAt[i] = false;
       S.litGlow[i] += ((S.litAt[i] ? 1 : 0) - S.litGlow[i]) * Math.min(1, dt * 5); if (S.litAt[i]) litCount++;
     });
-    if (!S.won && litCount === S.level.poles.length && S.reveal >= S.total) { S.won = true; S.wonT = S.t; sfxWin(); for (var q = 0; q < 5; q++) burst(200 + Math.random() * 880, 200 + Math.random() * 300, 30, q % 2 ? '255,230,150' : '160,230,255', 160); }
+    if (!S.won && litCount === S.level.poles.length && S.reveal >= S.total) { S.won = true; S.wonT = S.t; if (ME) { var sk = S.land + '-' + S.li; ME.stars[sk] = Math.max(ME.stars[sk] || 0, starsNow()); savePlayers(); } sfxWin(); for (var q = 0; q < 5; q++) burst(200 + Math.random() * 880, 200 + Math.random() * 300, 30, q % 2 ? '255,230,150' : '160,230,255', 160); }
 
     // darkness layer with real light holes
     var lightFrac = S.litGlow.reduce(function (a, b) { return a + b; }, 0) / S.level.poles.length;
@@ -340,7 +383,7 @@
     var a = Math.min(1, (S.t - S.wonT - 2.6) * 1.6); if (a <= 0) return; ctx.globalAlpha = a; ctx.save(); ctx.translate(0, 232);
     ctx.fillStyle = 'rgba(18,14,40,.82)'; roundRect(W / 2 - 250, 250, 500, 210, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
     text(S.li + 1 < S.levels.length ? (S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : S.L.done, W / 2, 296, 32, '#ffe2a0', 'center', true);
-    var stars = S.moves <= S.par ? 3 : S.moves <= S.par + 2 ? 2 : 1;
+    var stars = starsNow();
     for (var i = 0; i < 3; i++) { var x = W / 2 - 62 + i * 62, on = i < stars, sc = on ? 1 + 0.08 * Math.sin(S.t * 5 + i) : 1; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, 356, 34, '255,200,90', 0.6); ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.45)'; ctx.beginPath(); for (var k = 0; k < 10; k++) { var r = (k % 2 ? 9 : 21) * sc, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * r, 356 + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); }
     text(S.moves + (S.moves === 1 ? ' turn' : ' turns'), W / 2, 402, 19, 'rgba(255,240,215,.85)', 'center');
@@ -350,6 +393,7 @@
   function rays(x, y, n, len, a, spin) { ctx.save(); ctx.translate(x, y); ctx.rotate(spin);
     for (var k = 0; k < n; k++) { ctx.rotate(6.283 / n); var L = len * (0.75 + 0.25 * Math.sin(S.t * 1.3 + k * 2.1)); var g = ctx.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,236,170,' + a + ')'); g.addColorStop(1, 'rgba(255,220,140,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, -L * 0.035); ctx.lineTo(L, L * 0.035); ctx.closePath(); ctx.fill(); } ctx.restore(); }
+  function starsNow() { var T = tier(), a = T === 'easy' ? 2 : 0, b = T === 'easy' ? 5 : T === 'hard' ? 1 : 2; return S.moves <= S.par + a ? 3 : S.moves <= S.par + b ? 2 : 1; }
   function drawTitle() {
     if (IMG.opening.ok) ctx.drawImage(IMG.opening, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
     // The painting already holds the light. We only reveal it: night first, then the light spreads outward from its source.
@@ -373,7 +417,7 @@
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 10. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 11. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   function drawMap() {
     if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
@@ -411,8 +455,9 @@
     var g = ctx.createLinearGradient(0, 0, 0, 130); g.addColorStop(0, 'rgba(6,8,30,.85)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 130);
     text('The Journey of Light', W / 2, 46, 38, '#ffe2a0', 'center', true);
     text(cur < 0 ? 'Every place on this road is glowing. The light travels on. More lands are coming.' : nd > 0 ? 'One more place is glowing. Carry the light onward.' : 'The light has begun its journey. Carry it to the camp.', W / 2, 90, 20, '#fff3d6', 'center');
+    if (ME) { ctx.font = '17px Georgia, serif'; var pt = ME.name + '  ·  age ' + ME.age + '  ·  change player', pw = ctx.measureText(pt).width + 32; ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(22, H - 58, pw, 38, 19); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, 38, H - 39, 17, '#fff3d6', 'left'); S.whoBtn = [22, H - 58, pw, 38]; }
   }
   // test hooks
-  window.__game = { S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
+  window.__game = { tier: tier, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
   requestAnimationFrame(frame);
 })();
