@@ -5,7 +5,7 @@
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   var bg = new Image(), bgReady = false; bg.onload = function () { bgReady = true; }; bg.src = 'bg.jpg';
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=4'), lanOn: img('lantern_on.png?v=4'), bgLit: img('bg_lit.jpg?v=4') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=5'), lanOn: img('lantern_on.png?v=5'), bgLit: img('bg_lit.jpg?v=5') };
   var BEGIN = [W / 2 - 140, 596, 280, 68];
   var MAP = { mecca: [436, 556], camp: [424, 492], medina: [404, 424], more: [[350, 284], [256, 244], [616, 340], [780, 164]] };
 
@@ -157,7 +157,16 @@
 
   function drawLantern(i) {
     var l = S.level.lanterns[i], p = cellXY(l[0], l[1]), x = p[0], y = p[1], g = S.litGlow[i], fl = 0.92 + 0.08 * Math.sin(S.t * 11 + i * 2) * Math.sin(S.t * 4.3 + i);
-    shadow(x + 3, y + 38, 24, 7, 0.45);
+    // a small wooden post planted in the sand, with a hooked arm the lantern hangs from
+    shadow(x + 20, y + 46, 30, 7, 0.45);
+    var pg = ctx.createLinearGradient(x + 24, 0, x + 36, 0); pg.addColorStop(0, '#2e1b0d'); pg.addColorStop(0.45, '#8a5a2b'); pg.addColorStop(1, '#3a2110');
+    ctx.strokeStyle = pg; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(x + 31, y + 46); ctx.lineTo(x + 29, y - 66); ctx.stroke();
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x + 36, y - 60); ctx.quadraticCurveTo(x + 20, y - 92, x - 2, y - 80); ctx.stroke();
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 30, y - 40); ctx.lineTo(x + 12, y - 76); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,225,170,.25)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 27, y + 40); ctx.lineTo(x + 26, y - 60); ctx.stroke();
+    ctx.strokeStyle = '#3a2a10'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y - 80); ctx.lineTo(x, y - 62); ctx.stroke();
+    ctx.strokeStyle = '#c99a3e'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x, y - 80); ctx.lineTo(x, y - 62); ctx.stroke(); ctx.setLineDash([]);
     if (g > 0.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 150 * g * fl, '255,170,60', 0.30 * g); glow(ctx, x, y, 70 * g, '255,220,130', 0.55 * g); ctx.globalCompositeOperation = 'source-over'; }
     if (g < 0.9) { // unlit lanterns get a soft moonlit halo and a slow pulse so they are easy to find
       var pu = 0.5 + 0.5 * Math.sin(S.t * 2.4 + i * 1.3), ua = 1 - g; ctx.globalCompositeOperation = 'lighter';
