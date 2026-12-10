@@ -5,7 +5,7 @@
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   var bg = new Image(), bgReady = false; bg.onload = function () { bgReady = true; }; bg.src = 'bg.jpg';
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=5'), lanOn: img('lantern_on.png?v=5'), bgLit: img('bg_lit.jpg?v=5') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=6'), lanOn: img('lantern_on.png?v=6'), bgLit: img('bg_lit.jpg?v=6') };
   var BEGIN = [W / 2 - 140, 596, 280, 68];
   var MAP = { mecca: [436, 556], camp: [424, 492], medina: [404, 424], more: [[350, 284], [256, 244], [616, 340], [780, 164]] };
 
@@ -336,10 +336,10 @@
     // roads still waiting for light
     ctx.setLineDash([3, 10]); strokePath(ctx, [M.camp, M.medina, M.more[0], M.more[1]], 3, 'rgba(210,220,255,.35)'); strokePath(ctx, [M.medina, M.more[2], M.more[3]], 3, 'rgba(210,220,255,.35)'); ctx.setLineDash([]);
     ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, M.mecca[0], M.mecca[1], 150 + 12 * Math.sin(S.t * 2), '255,205,110', 0.5); glow(ctx, M.mecca[0], M.mecca[1], 46, '255,250,225', 0.7); rays(M.mecca[0], M.mecca[1], 12, 150, 0.16, S.t * 0.06);
-    ctx.filter = 'blur(6px)'; strokePath(ctx, vis, 16, 'rgba(255,180,70,.5)'); ctx.filter = 'none'; strokePath(ctx, vis, 4.5, 'rgba(255,240,190,.95)'); strokePath(ctx, vis, 1.8, '#fff');
-    var tip = vis[vis.length - 1]; glow(ctx, tip[0], tip[1], 20, '255,240,190', 0.8);
-    if (S.landDone) { glow(ctx, M.camp[0], M.camp[1], 70, '255,200,100', 0.55); if (age * 110 >= total) glow(ctx, M.medina[0], M.medina[1], 60 + 6 * Math.sin(S.t * 3), '255,214,130', 0.5); }
+    glow(ctx, M.mecca[0], M.mecca[1], 64 + 5 * Math.sin(S.t * 2), '255,205,110', 0.30); glow(ctx, M.mecca[0], M.mecca[1], 18, '255,250,225', 0.45); rays(M.mecca[0], M.mecca[1], 10, 70, 0.07, S.t * 0.06);
+    ctx.filter = 'blur(4px)'; strokePath(ctx, vis, 9, 'rgba(255,180,70,.32)'); ctx.filter = 'none'; strokePath(ctx, vis, 3.5, 'rgba(255,236,180,.8)'); strokePath(ctx, vis, 1.4, 'rgba(255,255,255,.9)');
+    var tip = vis[vis.length - 1]; glow(ctx, tip[0], tip[1], 12, '255,240,190', 0.5);
+    if (S.landDone) { glow(ctx, M.camp[0], M.camp[1], 34, '255,200,100', 0.28); if (age * 110 >= total) glow(ctx, M.medina[0], M.medina[1], 26 + 3 * Math.sin(S.t * 3), '255,214,130', 0.3); }
     motes.forEach(function (m) { m.x += 0.1 * m.s; m.y -= 0.06; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; glow(ctx, m.x, m.y, 2.2 * m.s + 1, '255,235,190', 0.2 + 0.15 * Math.sin(S.t * 2 + m.p)); });
     ctx.globalCompositeOperation = 'source-over';
     M.more.concat(S.landDone ? [] : [M.medina]).forEach(function (p) { ctx.fillStyle = 'rgba(24,26,60,.85)'; ctx.beginPath(); ctx.arc(p[0], p[1], 11, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.7)'; ctx.lineWidth = 2; ctx.stroke(); });
@@ -351,7 +351,7 @@
     ctx.font = 'bold 22px Georgia, serif'; var lab = "The Travellers' Camp", lw = ctx.measureText(lab).width + 40;
     ctx.fillStyle = 'rgba(20,18,46,.86)'; roundRect(c[0] + 40, c[1] - 30, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
     text(lab, c[0] + 60, c[1] - 9, 22, '#ffe2a0', 'left', true); text(S.landDone ? 'Glowing. Tap to play again' : 'Tap to play', c[0] + 60, c[1] + 15, 16, 'rgba(255,243,214,.9)', 'left');
-    drawLittleLight(c[0] - 62, c[1] - 6, S.landDone ? 'cheer' : '');
+    ctx.save(); ctx.translate(c[0] - 78, c[1] - 4); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, S.landDone ? 'cheer' : ''); ctx.restore();
     var g = ctx.createLinearGradient(0, 0, 0, 130); g.addColorStop(0, 'rgba(6,8,30,.85)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 130);
     text('The Journey of Light', W / 2, 46, 38, '#ffe2a0', 'center', true);
     text(S.landDone ? 'The camp is glowing. The light travels on. More lands are coming.' : 'The light has begun its journey. Carry it to the camp.', W / 2, 90, 20, '#fff3d6', 'center');
