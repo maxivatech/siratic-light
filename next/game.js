@@ -5,7 +5,7 @@
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   var bg = new Image(), bgReady = false; bg.onload = function () { bgReady = true; }; bg.src = 'bg.jpg';
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png'), lanOn: img('lantern_on.png') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png'), lanOn: img('lantern_on.png'), bgLit: img('bg_lit.jpg') };
   var BEGIN = [W / 2 - 140, 596, 280, 68];
   var MAP = { mecca: [436, 556], camp: [424, 492], medina: [404, 424], more: [[350, 284], [256, 244], [616, 340], [780, 164]] };
 
@@ -34,7 +34,7 @@
     S.ang = S.orient.map(targetAngle);
     S.litAt = S.level.lanterns.map(function () { return false; });
     S.litGlow = S.level.lanterns.map(function () { return 0; });
-    S.moves = 0; S.won = false; S.wonT = 0; S.hint = -1; S.parts = [];
+    S.moves = 0; S.won = false; S.wonT = 0; S.hint = -1; S.parts = []; S.mix = 0;
     S.par = solve(S.level, S.orient).flips;
     retrace(true);
     say(TIPS[i % TIPS.length]);
@@ -102,7 +102,7 @@
     if (inBtn(BTN.sound, x, y)) { S.sound = !S.sound; if (master) master.gain.value = S.sound ? 0.9 : 0; return; }
     if (inBtn(BTN.restart, x, y)) { loadLevel(S.li); sfxTurn(); return; }
     if (S.won) {
-      if (S.t - S.wonT > 1.2) { if (S.li + 1 < LEVELS.length) loadLevel(S.li + 1); else { S.landDone = true; S.screen = 'map'; S.mapT = S.t; sfxLit(4); } }
+      if (S.t - S.wonT > 3.2) { if (S.li + 1 < LEVELS.length) loadLevel(S.li + 1); else { S.landDone = true; S.screen = 'map'; S.mapT = S.t; sfxLit(4); } }
       return;
     }
     if (inBtn(BTN.hint, x, y)) { var sol = solve(S.level, S.orient); for (var k = 0; k < sol.orient.length; k++) if (sol.orient[k] !== S.orient[k]) { S.hint = k; S.hintT = S.t; break; } say('Try the glowing mirror.'); tone(660, 0, 0.3, 0.1); return; }
@@ -202,6 +202,11 @@
     if (S.screen === 'title') { drawTitle(); requestAnimationFrame(frame); return; }
     if (S.screen === 'map') { drawMap(); requestAnimationFrame(frame); return; }
     if (bgReady) ctx.drawImage(bg, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
+    // the painted scene itself brightens: fade toward the fully lit painting as lanterns are lit
+    var winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.6) : 0;
+    var lf0 = S.litGlow.length ? S.litGlow.reduce(function (a, b) { return a + b; }, 0) / S.litGlow.length : 0;
+    S.mix = (S.mix || 0) + ((S.won ? 1 : lf0 * 0.55) - (S.mix || 0)) * Math.min(1, dt * 2.5);
+    if (IMG.bgLit.ok && S.mix > 0.01) { ctx.globalAlpha = Math.min(1, S.mix); ctx.drawImage(IMG.bgLit, 0, 0, W, H); ctx.globalAlpha = 1; }
 
     // animate mirrors and beam
     S.ang.forEach(function (a, i) { var tg = targetAngle(S.orient[i]); S.ang[i] += (tg - a) * Math.min(1, dt * 14); });
@@ -220,7 +225,7 @@
 
     // darkness layer with real light holes
     var lightFrac = S.litGlow.reduce(function (a, b) { return a + b; }, 0) / S.level.lanterns.length;
-    dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H); dctx.fillStyle = 'rgba(6,8,30,' + (0.66 - 0.46 * lightFrac) + ')'; dctx.fillRect(0, 0, W, H);
+    dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H); dctx.fillStyle = 'rgba(6,8,30,' + (0.66 - 0.46 * lightFrac) * (1 - winE) + ')'; dctx.fillRect(0, 0, W, H);
     dctx.globalCompositeOperation = 'destination-out';
     var src = cellXY(-0.9, S.level.src); glow(dctx, src[0], src[1], 210, '0,0,0', 0.95);
     dctx.filter = 'blur(26px)'; strokePath(dctx, vis, 78, 'rgba(0,0,0,.75)'); dctx.filter = 'none';
@@ -261,6 +266,7 @@
     ctx.globalCompositeOperation = 'source-over';
     drawLittleLight(src[0], src[1], S.won ? 'cheer' : '');
 
+    if (winE > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,' + 0.10 * winE + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
     drawHud(litCount);
     if (S.won) drawWin();
     requestAnimationFrame(frame);
@@ -280,15 +286,15 @@
   }
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function drawWin() {
-    var a = Math.min(1, (S.t - S.wonT - 0.5) * 1.6); if (a <= 0) return; ctx.globalAlpha = a;
+    var a = Math.min(1, (S.t - S.wonT - 2.6) * 1.6); if (a <= 0) return; ctx.globalAlpha = a; ctx.save(); ctx.translate(0, 232);
     ctx.fillStyle = 'rgba(18,14,40,.82)'; roundRect(W / 2 - 250, 250, 500, 210, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
     text(S.li + 1 < LEVELS.length ? 'Every lantern is lit!' : 'The whole camp is glowing!', W / 2, 296, 32, '#ffe2a0', 'center', true);
     var stars = S.moves <= S.par ? 3 : S.moves <= S.par + 2 ? 2 : 1;
     for (var i = 0; i < 3; i++) { var x = W / 2 - 62 + i * 62, on = i < stars, sc = on ? 1 + 0.08 * Math.sin(S.t * 5 + i) : 1; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, 356, 34, '255,200,90', 0.6); ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.45)'; ctx.beginPath(); for (var k = 0; k < 10; k++) { var r = (k % 2 ? 9 : 21) * sc, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * r, 356 + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); }
     text(S.moves + (S.moves === 1 ? ' turn' : ' turns'), W / 2, 402, 19, 'rgba(255,240,215,.85)', 'center');
-    if (S.t - S.wonT > 1.2) text(S.li + 1 < LEVELS.length ? 'Tap to carry the light onward' : 'Tap to return', W / 2, 434, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center');
-    ctx.globalAlpha = 1;
+    if (S.t - S.wonT > 3.2) text(S.li + 1 < LEVELS.length ? 'Tap to carry the light onward' : 'Tap to return', W / 2, 434, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center');
+    ctx.restore(); ctx.globalAlpha = 1;
   }
   function rays(x, y, n, len, a, spin) { ctx.save(); ctx.translate(x, y); ctx.rotate(spin);
     for (var k = 0; k < n; k++) { ctx.rotate(6.283 / n); var L = len * (0.75 + 0.25 * Math.sin(S.t * 1.3 + k * 2.1)); var g = ctx.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,236,170,' + a + ')'); g.addColorStop(1, 'rgba(255,220,140,0)');
@@ -304,8 +310,8 @@
     ctx.globalCompositeOperation = 'source-over';
     var g = ctx.createLinearGradient(0, 0, 0, 240); g.addColorStop(0, 'rgba(6,8,30,.75)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 240);
     ctx.globalAlpha = Math.min(1, Math.max(0, (S.t - 1.2) / 1.5));
-    text('Follow the Light', W / 2, 96, 68, '#ffe2a0', 'center', true);
-    text('Carry the light to every corner of the world', W / 2, 156, 24, '#fff3d6', 'center');
+    text('Carry the Light', W / 2, 96, 68, '#ffe2a0', 'center', true);
+    text('To every corner of the world, one story at a time', W / 2, 156, 24, '#fff3d6', 'center');
     var pu = 0.5 + 0.5 * Math.sin(S.t * 3);
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, W / 2, BEGIN[1] + 34, 150 + 20 * pu, '255,200,100', 0.22); ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
