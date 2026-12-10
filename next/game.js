@@ -7,21 +7,28 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=16'), lanOn: img('lantern_on.png?v=16') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=17'), lanOn: img('lantern_on.png?v=17') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
+  var P3 = { 2: [381, 163, 1], 7: [960, 216, 1] };
   var LAND = [
     { ep: 1, hook: 'Why Learning Is a Superpower!', title: 'The Prophet and the Two Gatherings', yt: 'EN8lcdcf2rQ', name: 'Medina', bg: 'medina.jpg', lit: 'medina.jpg', puzzle: false, map: [404, 424] },
     { ep: 2, hook: 'Three Times, the Same Words', title: 'A Man Seeking Assistance', yt: 'n0FdCRRmKhM', name: 'The Wilderness', bg: 's2.jpg', lit: 's2_lit.jpg', OY: 400, SH: 306, pole: P2, done: 'The wilderness is glowing!', tip: 'Tap a mirror to turn it. Send the light up to the lantern.', map: [446, 407], puzzle: true, p: 0 },
     { ep: 3, hook: 'Can a Prayer Make You Rich?', title: 'A Plea for a Prayer', yt: 'rywdoCaVJsA', name: 'The Work Yard', bg: 's3.jpg', lit: 's3_lit.jpg', OY: 404, SH: 302, pole: P2, done: 'The work yard is glowing!', tip: 'Rocks stop the light. Find a way around them.', map: [489, 390], puzzle: true, p: 1 },
     { ep: 4, hook: 'Who Tied the Camel?', title: 'Tethering the Camel', yt: 'k6lNASI1Ch8', name: 'The Oasis', bg: 's4.jpg', lit: 's4_lit.jpg', OY: 424, SH: 282, pole: { 1: [272, 230, 1], 7: [975, 210, 1] }, done: 'The whole oasis is glowing!', tip: 'New: the crystal lets light through and turns it too.', map: [531, 374], puzzle: true, p: 2 },
     { ep: 5, hook: 'Who Was Better?', title: 'A Worshipful Travelling Companion', yt: '5Mf0Z_efWok', name: 'The Rest Stop', bg: 's5.jpg', lit: 's5_lit.jpg', OY: 400, SH: 306, pole: P2, done: 'The rest stop is glowing!', tip: 'New: mirrors with iron bolts cannot be turned.', map: [574, 357], puzzle: true, p: 3 },
-    { ep: 6, hook: 'Who Gathered the Firewood?', title: 'A Shared Meal', yt: 'Zf8-Ki8l0_A', name: "The Travellers' Camp", bg: 's6.jpg', lit: 's6_lit.jpg', OY: 394, SH: 312, pole: { 1: [272, 228, 1], 3: [505, 286, 0.62] }, done: 'The whole camp is glowing!', tip: 'Use everything you have learned.', map: [616, 340], puzzle: true, p: 4 }
+    { ep: 6, hook: 'Who Gathered the Firewood?', title: 'A Shared Meal', yt: 'Zf8-Ki8l0_A', name: "The Travellers' Camp", bg: 's6.jpg', lit: 's6_lit.jpg', OY: 394, SH: 312, pole: { 1: [272, 228, 1], 3: [505, 286, 0.62] }, done: 'The whole camp is glowing!', tip: 'Use everything you have learned.', map: [616, 340], puzzle: true, p: 4 },
+    { ep: 7, hook: 'Who Was the Kind Helper?', title: 'A Caravan Journeying to Mecca', yt: 'rwmDyfTI2ec', name: 'The Caravan Road', bg: 's7.jpg', lit: 's7_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The caravan road is glowing!', tip: 'A long road. Take it one turn at a time.', map: [643, 311], puzzle: true, p: 5 },
+    { ep: 8, hook: 'Why Did He Walk the Other Way?', title: 'A Muslim and Non-Muslim Traveller', yt: 'vrAQ3drBy_w', name: 'The Fork in the Road', bg: 's8.jpg', lit: 's8_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The fork in the road is glowing!', tip: 'Two ways to go. Which one lights the lantern?', map: [671, 281], puzzle: true, p: 6 },
+    { ep: 9, hook: 'Why Were They Running?', title: 'In the Company of the Caliph', yt: 'NBcD4_6ilrk', name: 'Anbar', bg: 's9.jpg', lit: 's9_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The town gate is glowing!', tip: 'No need to rush. Think, then turn.', map: [698, 252], puzzle: true, p: 7 },
+    { ep: 10, hook: 'A Mean Name, a Kind Answer', title: 'Imam al-Baqir and the Christian Man', yt: '0zQHBcfvFOc', name: 'The Quiet Lane', bg: 's10.jpg', lit: 's10_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The quiet lane is glowing!', tip: 'Stay calm and look at every piece.', map: [725, 223], puzzle: true, p: 8 },
+    { ep: 11, hook: 'Rude Words, a Gentle Answer', title: 'The Prophet and the Nomad', yt: 'Q2axs2iIBiA', name: 'Medina', bg: 'medina.jpg', lit: 'medina.jpg', puzzle: false, map: [753, 193] },
+    { ep: 12, hook: 'Insults Answered with Kindness', title: 'Imam al-Husayn and the Levantine', yt: '9wS7J397HgI', name: 'A Street in Medina', bg: 's12.jpg', lit: 's12_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The street is glowing!', tip: 'Kindness lights the way. So do mirrors.', map: [780, 164], puzzle: true, p: 9 }
   ];
   LAND.forEach(function (l) { l.bgI = img(l.bg); l.litI = img(l.lit); });
   var BEGIN = [W / 2 - 140, 596, 280, 68];
-  var MAP = { mecca: [436, 556], medina: [404, 424], more: [[350, 284], [256, 244], [780, 164]] };
+  var MAP = { mecca: [436, 556], medina: [404, 424], more: [[350, 284], [256, 244]] };
 
   // ---------- sizing ----------
   function fit() {
@@ -616,7 +623,7 @@
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 16. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 17. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   function drawMap() {
     if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
@@ -625,7 +632,7 @@
     var road = [M.mecca].concat(stops.slice(0, cur < 0 ? stops.length : cur + 1));
     var total = pathLen(road), prev = pathLen(road.slice(0, Math.max(1, road.length - 1))), vis = partial(road, Math.min(total, prev + age * 90));
     // roads still waiting for light
-    ctx.setLineDash([3, 10]); strokePath(ctx, [M.mecca].concat(stops, [M.more[2]]), 3, 'rgba(210,220,255,.35)'); strokePath(ctx, [M.medina, M.more[0], M.more[1]], 3, 'rgba(210,220,255,.35)'); ctx.setLineDash([]);
+    ctx.setLineDash([3, 10]); strokePath(ctx, [M.mecca].concat(stops), 3, 'rgba(210,220,255,.35)'); strokePath(ctx, [M.medina, M.more[0], M.more[1]], 3, 'rgba(210,220,255,.35)'); ctx.setLineDash([]);
     ctx.globalCompositeOperation = 'lighter';
     glow(ctx, M.mecca[0], M.mecca[1], 64 + 5 * Math.sin(S.t * 2), '255,205,110', 0.30); glow(ctx, M.mecca[0], M.mecca[1], 18, '255,250,225', 0.45); rays(M.mecca[0], M.mecca[1], 10, 70, 0.07, S.t * 0.06);
     ctx.filter = 'blur(4px)'; strokePath(ctx, vis, 9, 'rgba(255,180,70,.32)'); ctx.filter = 'none'; strokePath(ctx, vis, 3.5, 'rgba(255,236,180,.8)'); strokePath(ctx, vis, 1.4, 'rgba(255,255,255,.9)');
@@ -645,16 +652,16 @@
       text(String(l.ep), c[0], c[1] + 1, isCur ? 20 : 15, S.done[i] ? '#5a3605' : '#ffe2a0', 'center', true);
       if (watched(l.ep) && quizDone(l.ep)) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0] + r * 0.8, c[1] - r * 0.9, 12, '255,240,170', 0.8); ctx.globalCompositeOperation = 'source-over'; text('\u2605', c[0] + r * 0.8, c[1] - r * 0.9, 15, '#fff6cf', 'center', true); }
       if (isCur) {
-        ctx.font = 'bold 22px Georgia, serif'; var lw = Math.max(ctx.measureText(l.name).width, 190) + 40, bx = c[0] + 44, by = c[1] + 6;
+        ctx.font = 'bold 22px Georgia, serif'; var lw = Math.max(ctx.measureText(l.hook).width, 190) + 40, bx = c[0] + 44, by = c[1] + 6; if (bx + lw > W - 16) bx = c[0] - 44 - lw;
         ctx.fillStyle = 'rgba(20,18,46,.9)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
-        text(l.name, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.ep + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
+        text(l.hook, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.ep + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
         ctx.save(); ctx.translate(c[0] - 6, c[1] - 62); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, ''); ctx.restore();
       }
     });
     if (cur < 0) { var lastS = stops[stops.length - 1]; ctx.save(); ctx.translate(lastS[0] + 60, lastS[1] - 30); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, 'cheer'); ctx.restore(); }
     var g = ctx.createLinearGradient(0, 0, 0, 130); g.addColorStop(0, 'rgba(6,8,30,.85)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 130);
     text('The Journey of Light', W / 2, 46, 38, '#ffe2a0', 'center', true);
-    text(cur < 0 ? 'Six stories are glowing. The light travels on. More stories are coming.' : nd > 0 ? nd + ' of ' + LAND.length + ' stories are glowing. Carry the light onward.' : 'The light has begun its journey. Follow it, one story at a time.', W / 2, 90, 20, '#fff3d6', 'center');
+    text(cur < 0 ? 'Every story so far is glowing. The light travels on. More stories are coming.' : nd > 0 ? nd + ' of ' + LAND.length + ' stories are glowing. Carry the light onward.' : 'The light has begun its journey. Follow it, one story at a time.', W / 2, 90, 20, '#fff3d6', 'center');
     if (ME) { ctx.font = '17px Georgia, serif'; var pt = ME.name + '  \u00b7  \u2605 ' + totalStars() + '  \u00b7  change player', pw = ctx.measureText(pt).width + 32; ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(22, H - 58, pw, 38, 19); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, 38, H - 39, 17, '#fff3d6', 'left'); S.whoBtn = [22, H - 58, pw, 38]; }
   }
   // test hooks
