@@ -1,16 +1,21 @@
 (function () {
   'use strict';
-  var W = 1280, H = 720, CELL = 117, CH = 104, OX = 96.5, OY = 394;
+  var W = 1280, H = 720, CELL = 117, CH = 104, OX = 96.5, OY = 394; // CH and OY are set by each land
   // the lanterns painted on the camp poles: [x, y, glow size]. Light sent up a column lights the lantern above it.
-  var POLE = { 1: [272, 228, 1], 3: [505, 286, 0.62] };
+  var POLE = {};
   var patch = document.createElement('canvas'); patch.width = 420; patch.height = 420; var pctx = patch.getContext('2d');
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
-  var bg = new Image(), bgReady = false; bg.onload = function () { bgReady = true; }; bg.src = 'bg.jpg';
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=9'), lanOn: img('lantern_on.png?v=9'), bgLit: img('bg_lit.jpg?v=9') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=10'), lanOn: img('lantern_on.png?v=10') };
+  // Each land: its painting (dark and fully lit), where the sand starts, and the lanterns painted on its poles.
+  var LAND = [
+    { name: "The Travellers' Camp", bg: 'bg.jpg', lit: 'bg_lit.jpg?v=10', OY: 394, CH: 104, pole: { 1: [272, 228, 1], 3: [505, 286, 0.62] }, done: 'The whole camp is glowing!', map: [428, 502] },
+    { name: 'The Oasis', bg: 'oasis.jpg', lit: 'oasis_lit.jpg', OY: 424, CH: 94, pole: { 1: [272, 230, 1], 7: [975, 210, 1] }, done: 'The whole oasis is glowing!', map: [454, 458] }
+  ];
+  LAND.forEach(function (l) { l.bgI = img(l.bg); l.litI = img(l.lit); });
   var BEGIN = [W / 2 - 140, 596, 280, 68];
-  var MAP = { mecca: [436, 556], camp: [424, 492], medina: [404, 424], more: [[350, 284], [256, 244], [616, 340], [780, 164]] };
+  var MAP = { mecca: [436, 556], medina: [404, 424], more: [[350, 284], [256, 244], [616, 340], [780, 164]] };
 
   // ---------- sizing ----------
   function fit() {
@@ -24,7 +29,7 @@
 
   // ---------- state ----------
   var S = { li: 0, level: null, orient: [], ang: [], tr: null, reveal: 0, total: 0, litAt: [], litGlow: [], moves: 0, par: 0,
-    won: false, wonT: 0, hint: -1, hintT: 0, screen: 'title', t: 0, sound: true, parts: [], msg: '', msgT: 0, landDone: false };
+    won: false, wonT: 0, hint: -1, hintT: 0, screen: 'title', t: 0, sound: true, parts: [], msg: '', msgT: 0, land: 0, L: null, levels: [], done: LAND.map(function () { return false; }) };
   var TIPS = ['Tap a mirror to turn it. Send the light up to the lantern.', 'The crystal lets light through and turns it too.', 'Think first: where should the light turn?'];
 
   function cellXY(cx, cy) { return [OX + (cx + 0.5) * CELL, OY + (cy + 0.5) * CH]; }
@@ -33,8 +38,10 @@
   function targetAngle(o) { return o === 0 ? -Math.PI / 4 : Math.PI / 4; }
   function pathLen(pts) { var L = 0; for (var i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; }
 
-  function loadLevel(i) {
-    S.li = i; S.level = LEVELS[i];
+  function loadLevel(i, land) {
+    if (land !== undefined) S.land = land;
+    S.L = LAND[S.land]; S.levels = LANDS[S.land].levels; OY = S.L.OY; CH = S.L.CH; POLE = S.L.pole;
+    S.li = i; S.level = S.levels[i];
     S.orient = S.level.mirrors.map(function (m) { return m[2]; });
     S.ang = S.orient.map(targetAngle);
     S.litAt = S.level.poles.map(function () { return false; });
@@ -42,7 +49,7 @@
     S.moves = 0; S.won = false; S.wonT = 0; S.hint = -1; S.parts = []; S.mix = 0;
     S.par = solve(S.level, S.orient).flips;
     retrace(true);
-    say(TIPS[i % TIPS.length]);
+    say(S.land === 0 ? TIPS[i % TIPS.length] : TIPS[2]);
   }
   function retrace(fresh, keepFrom) {
     S.tr = trace(S.level, S.orient);
@@ -109,11 +116,17 @@
     var r = cv.getBoundingClientRect(); var x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
     audio(); if (AC && AC.state === 'suspended') AC.resume();
     if (S.screen === 'title') { if (x >= BEGIN[0] && x <= BEGIN[0] + BEGIN[2] && y >= BEGIN[1] && y <= BEGIN[1] + BEGIN[3]) { S.screen = 'map'; S.mapT = S.t; sfxLit(0); } return; }
-    if (S.screen === 'map') { if (Math.hypot(x - MAP.camp[0], y - MAP.camp[1]) < 70) { S.screen = 'play'; loadLevel(0); sfxLit(2); } return; }
+    if (S.screen === 'map') {
+      var pick = -1, pd = 46;
+      LAND.forEach(function (l, i) { var open = i === 0 || S.done[i - 1], d = Math.hypot(x - l.map[0], y - l.map[1]); if (open && d < pd) { pd = d; pick = i; } });
+      if (pick < 0) { var cur = S.done.indexOf(false); if (cur >= 0 && x > LAND[cur].map[0] && x < LAND[cur].map[0] + 300 && Math.abs(y - LAND[cur].map[1]) < 34) pick = cur; } // the label is tappable too
+      if (pick >= 0) { S.screen = 'play'; loadLevel(0, pick); sfxLit(2); }
+      return;
+    }
     if (inBtn(BTN.sound, x, y)) { S.sound = !S.sound; if (master) master.gain.value = S.sound ? 0.9 : 0; return; }
     if (inBtn(BTN.restart, x, y)) { loadLevel(S.li); sfxTurn(); return; }
     if (S.won) {
-      if (S.t - S.wonT > 3.2) { if (S.li + 1 < LEVELS.length) loadLevel(S.li + 1); else { S.landDone = true; S.screen = 'map'; S.mapT = S.t; sfxLit(4); } }
+      if (S.t - S.wonT > 3.2) { if (S.li + 1 < S.levels.length) loadLevel(S.li + 1); else { S.done[S.land] = true; S.screen = 'map'; S.mapT = S.t; sfxLit(4); } }
       return;
     }
     if (inBtn(BTN.hint, x, y)) { var sol = solve(S.level, S.orient); for (var k = 0; k < sol.orient.length; k++) if (sol.orient[k] !== S.orient[k]) { S.hint = k; S.hintT = S.t; break; } say('Try the glowing mirror.'); tone(660, 0, 0.3, 0.1); return; }
@@ -185,10 +198,10 @@
   }
   // the painting itself lights up around a pole lantern (a soft round piece of the lit painting)
   function drawPoleLit(i) {
-    var P = POLE[S.level.poles[i]], g = S.litGlow[i]; if (g < 0.01 || !IMG.bgLit.ok) return;
-    var R = 210 * P[2], sx = IMG.bgLit.naturalWidth / W, sy = IMG.bgLit.naturalHeight / H;
+    var P = POLE[S.level.poles[i]], g = S.litGlow[i]; if (g < 0.01 || !S.L.litI.ok) return;
+    var R = 210 * P[2], sx = S.L.litI.naturalWidth / W, sy = S.L.litI.naturalHeight / H;
     pctx.globalCompositeOperation = 'source-over'; pctx.clearRect(0, 0, 420, 420);
-    pctx.drawImage(IMG.bgLit, (P[0] - R) * sx, (P[1] - R) * sy, 2 * R * sx, 2 * R * sy, 0, 0, 420, 420);
+    pctx.drawImage(S.L.litI, (P[0] - R) * sx, (P[1] - R) * sy, 2 * R * sx, 2 * R * sy, 0, 0, 420, 420);
     pctx.globalCompositeOperation = 'destination-in'; var mg = pctx.createRadialGradient(210, 210, 0, 210, 210, 210); mg.addColorStop(0, 'rgba(0,0,0,1)'); mg.addColorStop(0.45, 'rgba(0,0,0,1)'); mg.addColorStop(1, 'rgba(0,0,0,0)'); pctx.fillStyle = mg; pctx.fillRect(0, 0, 420, 420);
     ctx.globalAlpha = Math.min(1, g); ctx.drawImage(patch, P[0] - R, P[1] - R, 2 * R, 2 * R); ctx.globalAlpha = 1;
   }
@@ -232,12 +245,12 @@
     var dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
     if (S.screen === 'title') { drawTitle(); requestAnimationFrame(frame); return; }
     if (S.screen === 'map') { drawMap(); requestAnimationFrame(frame); return; }
-    if (bgReady) ctx.drawImage(bg, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
+    if (S.L.bgI.ok) ctx.drawImage(S.L.bgI, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
     // the painted scene itself brightens: fade toward the fully lit painting as lanterns are lit
     var winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.6) : 0;
     var lf0 = S.litGlow.length ? S.litGlow.reduce(function (a, b) { return a + b; }, 0) / S.litGlow.length : 0;
-    S.mix = (S.mix || 0) + ((S.won ? 1 : lf0 * 0.55) - (S.mix || 0)) * Math.min(1, dt * 2.5);
-    if (IMG.bgLit.ok && S.mix > 0.01) { ctx.globalAlpha = Math.min(1, S.mix); ctx.drawImage(IMG.bgLit, 0, 0, W, H); ctx.globalAlpha = 1; }
+    S.mix = (S.mix || 0) + ((S.won ? 1 : lf0 * 0.3) - (S.mix || 0)) * Math.min(1, dt * 2.5);
+    if (S.L.litI.ok && S.mix > 0.01) { ctx.globalAlpha = Math.min(1, S.mix); ctx.drawImage(S.L.litI, 0, 0, W, H); ctx.globalAlpha = 1; }
 
     S.level.poles.forEach(function (c, i) { if (!S.won || winE < 1) drawPoleLit(i); });
 
@@ -312,7 +325,7 @@
 
   function drawHud(litCount) {
     var g = ctx.createLinearGradient(0, 0, 0, 96); g.addColorStop(0, 'rgba(8,8,28,.92)'); g.addColorStop(1, 'rgba(8,8,28,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 96);
-    text("The Travellers' Camp", 34, 30, 26, '#ffe2a0', 'left', true); text((S.li + 1) + ' of ' + LEVELS.length + '  ·  ' + S.level.name, 34, 60, 18, 'rgba(255,240,215,.85)');
+    text(S.L.name, 34, 30, 26, '#ffe2a0', 'left', true); text((S.li + 1) + ' of ' + S.levels.length + '  ·  ' + S.level.name, 34, 60, 18, 'rgba(255,240,215,.85)');
     // lantern counter
     var n = S.level.poles.length, x0 = W / 2 - (n - 1) * 22;
     for (var i = 0; i < n; i++) { var on = i < litCount, x = x0 + i * 44; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, 36, 26, '255,190,80', 0.6); ctx.globalCompositeOperation = 'source-over'; }
@@ -326,12 +339,12 @@
   function drawWin() {
     var a = Math.min(1, (S.t - S.wonT - 2.6) * 1.6); if (a <= 0) return; ctx.globalAlpha = a; ctx.save(); ctx.translate(0, 232);
     ctx.fillStyle = 'rgba(18,14,40,.82)'; roundRect(W / 2 - 250, 250, 500, 210, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
-    text(S.li + 1 < LEVELS.length ? (S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : 'The whole camp is glowing!', W / 2, 296, 32, '#ffe2a0', 'center', true);
+    text(S.li + 1 < S.levels.length ? (S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : S.L.done, W / 2, 296, 32, '#ffe2a0', 'center', true);
     var stars = S.moves <= S.par ? 3 : S.moves <= S.par + 2 ? 2 : 1;
     for (var i = 0; i < 3; i++) { var x = W / 2 - 62 + i * 62, on = i < stars, sc = on ? 1 + 0.08 * Math.sin(S.t * 5 + i) : 1; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, 356, 34, '255,200,90', 0.6); ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.45)'; ctx.beginPath(); for (var k = 0; k < 10; k++) { var r = (k % 2 ? 9 : 21) * sc, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * r, 356 + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); }
     text(S.moves + (S.moves === 1 ? ' turn' : ' turns'), W / 2, 402, 19, 'rgba(255,240,215,.85)', 'center');
-    if (S.t - S.wonT > 3.2) text(S.li + 1 < LEVELS.length ? 'Tap to carry the light onward' : 'Tap to return', W / 2, 434, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center');
+    if (S.t - S.wonT > 3.2) text(S.li + 1 < S.levels.length ? 'Tap to carry the light onward' : 'Tap to return', W / 2, 434, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center');
     ctx.restore(); ctx.globalAlpha = 1;
   }
   function rays(x, y, n, len, a, spin) { ctx.save(); ctx.translate(x, y); ctx.rotate(spin);
@@ -360,37 +373,46 @@
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 9. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 10. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   function drawMap() {
     if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
     ctx.fillStyle = 'rgba(6,8,30,.38)'; ctx.fillRect(0, 0, W, H);
-    var age = S.t - (S.mapT || 0), M = MAP, road = [M.mecca, M.camp].concat(S.landDone ? [M.medina] : []);
+    var age = S.t - (S.mapT || 0), M = MAP, stops = LAND.map(function (l) { return l.map; }), cur = S.done.indexOf(false), nd = S.done.filter(Boolean).length;
+    var road = [M.mecca].concat(stops.slice(0, cur < 0 ? stops.length : cur + 1)).concat(cur < 0 ? [M.medina] : []);
     var total = pathLen(road), vis = partial(road, Math.min(total, age * 110));
     // roads still waiting for light
-    ctx.setLineDash([3, 10]); strokePath(ctx, [M.camp, M.medina, M.more[0], M.more[1]], 3, 'rgba(210,220,255,.35)'); strokePath(ctx, [M.medina, M.more[2], M.more[3]], 3, 'rgba(210,220,255,.35)'); ctx.setLineDash([]);
+    ctx.setLineDash([3, 10]); strokePath(ctx, [M.mecca].concat(stops, [M.medina, M.more[0], M.more[1]]), 3, 'rgba(210,220,255,.35)'); strokePath(ctx, [M.medina, M.more[2], M.more[3]], 3, 'rgba(210,220,255,.35)'); ctx.setLineDash([]);
     ctx.globalCompositeOperation = 'lighter';
     glow(ctx, M.mecca[0], M.mecca[1], 64 + 5 * Math.sin(S.t * 2), '255,205,110', 0.30); glow(ctx, M.mecca[0], M.mecca[1], 18, '255,250,225', 0.45); rays(M.mecca[0], M.mecca[1], 10, 70, 0.07, S.t * 0.06);
     ctx.filter = 'blur(4px)'; strokePath(ctx, vis, 9, 'rgba(255,180,70,.32)'); ctx.filter = 'none'; strokePath(ctx, vis, 3.5, 'rgba(255,236,180,.8)'); strokePath(ctx, vis, 1.4, 'rgba(255,255,255,.9)');
     var tip = vis[vis.length - 1]; glow(ctx, tip[0], tip[1], 12, '255,240,190', 0.5);
-    if (S.landDone) { glow(ctx, M.camp[0], M.camp[1], 34, '255,200,100', 0.28); if (age * 110 >= total) glow(ctx, M.medina[0], M.medina[1], 26 + 3 * Math.sin(S.t * 3), '255,214,130', 0.3); }
+    LAND.forEach(function (l, i) { if (S.done[i]) glow(ctx, l.map[0], l.map[1], 34, '255,200,100', 0.28); });
+    if (cur < 0 && age * 110 >= total) glow(ctx, M.medina[0], M.medina[1], 26 + 3 * Math.sin(S.t * 3), '255,214,130', 0.3);
     motes.forEach(function (m) { m.x += 0.1 * m.s; m.y -= 0.06; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; glow(ctx, m.x, m.y, 2.2 * m.s + 1, '255,235,190', 0.2 + 0.15 * Math.sin(S.t * 2 + m.p)); });
     ctx.globalCompositeOperation = 'source-over';
-    M.more.concat(S.landDone ? [] : [M.medina]).forEach(function (p) { ctx.fillStyle = 'rgba(24,26,60,.85)'; ctx.beginPath(); ctx.arc(p[0], p[1], 11, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.7)'; ctx.lineWidth = 2; ctx.stroke(); });
-    // the playable stop
-    var c = M.camp, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4);
-    ctx.strokeStyle = 'rgba(255,224,150,' + (0.9 - 0.6 * pu) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c[0], c[1], 24 + 16 * pu, 0, 6.283); ctx.stroke();
-    ctx.fillStyle = S.landDone ? '#ffd66e' : 'rgba(30,24,56,.95)'; ctx.beginPath(); ctx.arc(c[0], c[1], 20, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.stroke();
-    if (IMG.lanOn.ok) ctx.drawImage(S.landDone ? IMG.lanOn : IMG.lanOff, c[0] - 9, c[1] - 17, 18, 34);
-    ctx.font = 'bold 22px Georgia, serif'; var lab = "The Travellers' Camp", lw = ctx.measureText(lab).width + 40;
-    ctx.fillStyle = 'rgba(20,18,46,.86)'; roundRect(c[0] + 40, c[1] - 30, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
-    text(lab, c[0] + 60, c[1] - 9, 22, '#ffe2a0', 'left', true); text(S.landDone ? 'Glowing. Tap to play again' : 'Tap to play', c[0] + 60, c[1] + 15, 16, 'rgba(255,243,214,.9)', 'left');
-    ctx.save(); ctx.translate(c[0] - 78, c[1] - 4); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, S.landDone ? 'cheer' : ''); ctx.restore();
+    M.more.concat(cur < 0 ? [] : [M.medina]).forEach(function (p) { ctx.fillStyle = 'rgba(24,26,60,.85)'; ctx.beginPath(); ctx.arc(p[0], p[1], 11, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.7)'; ctx.lineWidth = 2; ctx.stroke(); });
+    // the stops: glowing when finished, pulsing when it is the next one to play, dark while still waiting
+    LAND.forEach(function (l, i) {
+      var c = l.map, open = i === 0 || S.done[i - 1], isCur = i === cur, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4);
+      if (!open) { ctx.fillStyle = 'rgba(24,26,60,.85)'; ctx.beginPath(); ctx.arc(c[0], c[1], 11, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.7)'; ctx.lineWidth = 2; ctx.stroke(); return; }
+      if (isCur) { ctx.strokeStyle = 'rgba(255,224,150,' + (0.9 - 0.6 * pu) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c[0], c[1], 24 + 16 * pu, 0, 6.283); ctx.stroke(); }
+      var r = isCur ? 20 : 15;
+      ctx.fillStyle = S.done[i] ? '#ffd66e' : 'rgba(30,24,56,.95)'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.stroke();
+      if (IMG.lanOn.ok) ctx.drawImage(S.done[i] ? IMG.lanOn : IMG.lanOff, c[0] - r * 0.45, c[1] - r * 0.85, r * 0.9, r * 1.7);
+      if (isCur) {
+        ctx.font = 'bold 22px Georgia, serif'; var lw = ctx.measureText(l.name).width + 40;
+        ctx.fillStyle = 'rgba(20,18,46,.86)'; roundRect(c[0] + 40, c[1] - 30, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
+        text(l.name, c[0] + 60, c[1] - 9, 22, '#ffe2a0', 'left', true); text('Tap to play', c[0] + 60, c[1] + 15, 16, 'rgba(255,243,214,.9)', 'left');
+        ctx.save(); ctx.translate(c[0] - 78, c[1] - 4); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, ''); ctx.restore();
+      }
+    });
+    if (cur < 0) { ctx.save(); ctx.translate(M.medina[0] - 70, M.medina[1] - 4); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, 'cheer'); ctx.restore(); }
     var g = ctx.createLinearGradient(0, 0, 0, 130); g.addColorStop(0, 'rgba(6,8,30,.85)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 130);
     text('The Journey of Light', W / 2, 46, 38, '#ffe2a0', 'center', true);
-    text(S.landDone ? 'The camp is glowing. The light travels on. More lands are coming.' : 'The light has begun its journey. Carry it to the camp.', W / 2, 90, 20, '#fff3d6', 'center');
+    text(cur < 0 ? 'Every place on this road is glowing. The light travels on. More lands are coming.' : nd > 0 ? 'One more place is glowing. Carry the light onward.' : 'The light has begun its journey. Carry it to the camp.', W / 2, 90, 20, '#fff3d6', 'center');
   }
   // test hooks
-  window.__game = { S: S, loadLevel: loadLevel, cellXY: cellXY };
+  window.__game = { S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
   requestAnimationFrame(frame);
 })();

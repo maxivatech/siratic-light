@@ -9,7 +9,9 @@ var REFLECT = [
 ];
 // Pieces: [col, row, startOrientation, type]  type 'm' = brass mirror, 'c' = crystal (lets light pass AND turns it)
 // poles: columns that have a painted lantern hanging above them; light leaving the top of that column lights it.
-var LEVELS = [
+// Lands: each land is one painted scene from a story of the book, with its own puzzles.
+var LANDS = [
+  { id: 'camp', levels: [
   { name: 'First Lantern', src: 2,
     mirrors: [[4, 2, 1, 'm'], [4, 0, 0, 'm'], [1, 0, 0, 'm']],
     poles: [1], rocks: [[6, 1]] },
@@ -19,7 +21,20 @@ var LEVELS = [
   { name: 'The Long Way Round', src: 0,
     mirrors: [[0, 0, 1, 'm'], [0, 2, 0, 'm'], [3, 2, 1, 'c'], [5, 2, 1, 'm'], [5, 0, 1, 'm'], [1, 0, 0, 'm']],
     poles: [1, 3], rocks: [[1, 1], [7, 1]] }
+] },
+  { id: 'oasis', levels: [
+  { name: 'By the Water', src: 2,
+    mirrors: [[4, 2, 1, 'm'], [4, 0, 1, 'm'], [7, 0, 1, 'm'], [5, 1, 0, 'm']],
+    poles: [7], rocks: [[6, 2]] },
+  { name: 'Both Sides', src: 1,
+    mirrors: [[4, 1, 0, 'c'], [7, 1, 1, 'm'], [4, 2, 1, 'm'], [1, 2, 0, 'm'], [6, 0, 0, 'm']],
+    poles: [1, 7], rocks: [[5, 2]] },
+  { name: 'Step by Step', src: 2,
+    mirrors: [[1, 2, 1, 'c'], [3, 2, 1, 'm'], [3, 1, 0, 'm'], [6, 1, 0, 'm'], [6, 2, 1, 'm'], [7, 2, 1, 'm']],
+    poles: [1, 7], rocks: [[4, 2], [5, 0]] }
+  ] }
 ];
+var LEVELS = LANDS[0].levels.concat(LANDS[1].levels);
 function buildGrid(level, orient) {
   var g = {};
   level.mirrors.forEach(function (m, i) { g[m[0] + ',' + m[1]] = { t: m[3] || 'm', i: i, o: orient[i] }; });
@@ -65,4 +80,4 @@ function solve(level, orient) {
   }
   return best ? { orient: best, flips: bestD } : null;
 }
-if (typeof module !== 'undefined') module.exports = { LEVELS: LEVELS, trace: trace, isSolved: isSolved, solve: solve };
+if (typeof module !== 'undefined') module.exports = { LANDS: LANDS, LEVELS: LEVELS, trace: trace, isSolved: isSolved, solve: solve };
