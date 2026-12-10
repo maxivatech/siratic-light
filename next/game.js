@@ -5,7 +5,7 @@
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   var bg = new Image(), bgReady = false; bg.onload = function () { bgReady = true; }; bg.src = 'bg.jpg';
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=6'), lanOn: img('lantern_on.png?v=6'), bgLit: img('bg_lit.jpg?v=6') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=7'), lanOn: img('lantern_on.png?v=7'), bgLit: img('bg_lit.jpg?v=7') };
   var BEGIN = [W / 2 - 140, 596, 280, 68];
   var MAP = { mecca: [436, 556], camp: [424, 492], medina: [404, 424], more: [[350, 284], [256, 244], [616, 340], [780, 164]] };
 
@@ -310,23 +310,28 @@
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, -L * 0.035); ctx.lineTo(L, L * 0.035); ctx.closePath(); ctx.fill(); } ctx.restore(); }
   function drawTitle() {
     if (IMG.opening.ok) ctx.drawImage(IMG.opening, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
-    var rise = Math.min(1, S.t / 3.5), e = rise * rise * (3 - 2 * rise), lx = 850, ly = 400;
-    ctx.fillStyle = 'rgba(6,8,30,' + 0.72 * (1 - e) + ')'; ctx.fillRect(0, 0, W, H);
+    // The painting already holds the light. We only reveal it: night first, then the light spreads outward from its source.
+    var rise = Math.min(1, S.t / 5), e = rise * rise * (3 - 2 * rise), lx = 842, ly = 405;
+    dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H); dctx.fillStyle = 'rgba(5,7,26,' + (0.88 - 0.88 * e * e) + ')'; dctx.fillRect(0, 0, W, H);
+    dctx.globalCompositeOperation = 'destination-out'; var R = 40 + 1500 * e, hg = dctx.createRadialGradient(lx, ly, 0, lx, ly, R);
+    hg.addColorStop(0, 'rgba(0,0,0,1)'); hg.addColorStop(0.45, 'rgba(0,0,0,.8)'); hg.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = hg; dctx.fillRect(0, 0, W, H);
+    ctx.drawImage(dark, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, lx, ly, 120 + 360 * e + 14 * Math.sin(S.t * 2), '255,214,130', 0.10 + 0.30 * e); glow(ctx, lx, ly, 60 + 70 * e, '255,250,225', 0.35 + 0.4 * e);
-    rays(lx, ly, 14, 250 + 520 * e, 0.16 * e + 0.05, S.t * 0.05); rays(lx, ly, 9, 180 + 360 * e, 0.12 * e, -S.t * 0.08);
-    motes.forEach(function (m) { m.x += 0.12 * m.s; m.y -= 0.10 * m.s; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; glow(ctx, m.x, m.y, 2.5 * m.s + 1, '255,235,190', (0.25 + 0.2 * Math.sin(S.t * 2 + m.p)) * e); });
+    var br = 0.5 + 0.5 * Math.sin(S.t * 1.1); // slow breathing, very gentle
+    glow(ctx, lx, ly, 230 + 30 * br, '255,222,150', 0.05 + 0.04 * br * e);
+    rays(lx, ly, 11, 520, 0.022 + 0.018 * br * e, S.t * 0.02);
+    motes.forEach(function (m) { m.x += 0.10 * m.s; m.y -= 0.09 * m.s; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; var near = Math.max(0, 1 - Math.hypot(m.x - lx, m.y - ly) / 620); glow(ctx, m.x, m.y, 1.8 * m.s + 0.8, '255,238,200', (0.10 + 0.30 * near) * (0.6 + 0.4 * Math.sin(S.t * 2 + m.p)) * e); });
     ctx.globalCompositeOperation = 'source-over';
     var g = ctx.createLinearGradient(0, 0, 0, 240); g.addColorStop(0, 'rgba(6,8,30,.75)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 240);
-    ctx.globalAlpha = Math.min(1, Math.max(0, (S.t - 1.2) / 1.5));
+    ctx.globalAlpha = Math.min(1, Math.max(0, (S.t - 2.2) / 1.8));
     text('Carry the Light', W / 2, 96, 68, '#ffe2a0', 'center', true);
     text('To every corner of the world, one story at a time', W / 2, 156, 24, '#fff3d6', 'center');
     var pu = 0.5 + 0.5 * Math.sin(S.t * 3);
-    ctx.globalCompositeOperation = 'lighter'; glow(ctx, W / 2, BEGIN[1] + 34, 150 + 20 * pu, '255,200,100', 0.22); ctx.globalCompositeOperation = 'source-over';
+    
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Prototype. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 7. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   function drawMap() {
     if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
