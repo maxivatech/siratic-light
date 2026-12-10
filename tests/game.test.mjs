@@ -44,30 +44,42 @@ async function playWorld(p,w){
   ok(r.bad.length===0,`${r.n} generated puzzles all solvable with valid par (bad: ${JSON.stringify(r.bad.slice(0,5))})`);
   await p.context().close();
 }
-// ---------- 2. default (no approvals): same flow as today ----------
+// ---------- 2. children's view: approved content, all book stories, feedback ----------
 {
   const p=await newPage();
   await p.click('[data-age=young]');
-  ok(await p.locator('.world').count()===22,'22 published worlds listed (episode 23 waits for approval)');
-  ok(await p.locator('.soon').count()===103,'103 coming-soon story numbers');
+  ok(await p.locator('.world').count()===110,'110 worlds: 23 with videos + 87 book stories (15 unsuitable stories left out)');
+  ok(await p.locator('.world .muted:text("Video coming soon")').count()===87,'book-only worlds say video coming soon');
+  ok(!(await p.locator('#worldList').innerText()).match(/Prophet|Imam|Allah|God\b/),'no sacred names on world buttons');
   ok(await p.locator('#villageSvg circle').count()>=125,'sky has 125 story stars');
   ok(await p.locator('.world[data-w="1"]').isDisabled(),'world 2 locked at start');
   await playWorld(p,0);
-  ok(await p.isVisible('#bStoryDone'),'no approved content: story done button shown right away');
-  ok(await p.isHidden('#watchGate')&&await p.isHidden('#quizBox'),'no drafts shown to children');
+  ok(await p.isVisible('#watchGate')&&await p.isHidden('#bStoryDone'),'approved questions wait until the video is watched');
+  ok((await p.locator('#quizBox .sample').count())===0,'no draft badges on approved content');
   await p.click('#bPlay');await p.waitForSelector('#mockyt');
   ok((await p.textContent('#mockyt')).includes('EN8lcdcf2rQ host https://www.youtube-nocookie.com'),'player uses nocookie host and episode 1 video');
-  await p.waitForTimeout(1500);
-  ok(await p.evaluate(()=>window.__siratic.S().watch[0]>0),'watch progress saved on device');
+  await p.waitForSelector('#quizBox:not(.hide)',{timeout:25000});
+  const nq=await p.evaluate(()=>window.__siratic.C(0).quiz.items.length);
+  for(let i=0;i<nq;i++){await p.click('.ans[data-k="0"]');await p.click('#bQNext')}
+  await p.click('#bThought');
+  ok((await p.textContent('#lessonBox')).includes('Love of learning'),'virtue lamp earned without preview');
   await p.click('#bStoryDone');await p.click('#bRestHome');
   ok(!(await p.locator('.world[data-w="1"]').isDisabled()),'world 2 unlocks after world 1');
-  ok(!(await p.innerText('body')).includes('Masha'),'faith cheer hidden until approved');
-  await p.click('#bJournal');ok((await p.locator('#jList .card').count())===1,'journal has story card');
-  ok((await p.textContent('#treeNote')).includes('0 of 22'),'tree lamps stay dark without approved virtues');
+  await p.click('#bJournal');ok((await p.textContent('#treeNote')).includes('1 of 110'),'tree lamp lit');
+  // feedback from the journal screen
+  await p.click('#bFeedback');await gatePass(p);
+  ok((await p.textContent('#fbCtx')).includes('Light Journal'),'feedback knows the screen');
+  await p.fill('#fbIn','Test note: tree looks good');await p.click('#fbForm button[type=submit]');
   await p.click('section:not(.hide) [data-home]');
-  await p.click('#bParents');await gatePass(p);
-  ok((await p.textContent('#pApproved')).includes('0 of 132'),'owner review counter shows 0 approved');
-  ok((await p.textContent('#pStories')).includes('Watched'),'parent view lists story watching');
+  // book-only story world
+  await p.click('#bParents');await gatePass(p);await p.click('#bOpenAll');
+  ok((await p.textContent('#fbList')).includes('Test note'),'feedback listed for grown-ups');
+  ok((await p.textContent('#pApproved')).includes('138 of 138'),'all 138 story items approved');
+  await p.click('section:not(.hide) [data-home]');
+  await playWorld(p,23);
+  ok((await p.textContent('#player')).includes('coming soon')&&await p.isVisible('#bStoryDone')&&await p.isHidden('#bWatch'),'book story 24 plays its puzzles and shows video coming soon');
+  ok((await p.textContent('#sSub')).length>3,'book title shown on the story page');
+  await p.click('#bStoryDone');
   await p.context().close();
 }
 // ---------- 3. owner preview: watch, questions, replay, reflection, lesson, virtue, tree, print ----------
@@ -82,7 +94,6 @@ async function playWorld(p,w){
   await p.click('#bPlay');
   await p.waitForSelector('#quizBox:not(.hide)',{timeout:25000});
   const pct=await p.evaluate(()=>window.__siratic.S().watch[0]);ok(pct>=0.8,`questions unlocked at ${pct*100}% watched`);
-  ok((await p.locator('#quizBox .sample').count())>0,'draft badge shown in preview');
   ok((await p.locator('.ans .pic').count())===3,'picture answers for ages 6-8');
   // answer wrong first
   const wrong=p.locator('.ans:not([data-k="0"])').first();await wrong.click();
@@ -98,10 +109,10 @@ async function playWorld(p,w){
   await p.click('#bStoryDone');
   const q=await p.evaluate(()=>window.__siratic.S().quiz[0]);ok(q.first===nq-1&&q.total===nq,`first-try score saved (${q.first}/${q.total})`);
   await p.click('#bRestHome');await p.click('#bJournal');
-  ok((await p.textContent('#treeNote')).includes('1 of 22'),'one virtue lamp lit on the tree');
+  ok((await p.textContent('#treeNote')).includes('1 of 110'),'one virtue lamp lit on the tree');
   await p.click('section:not(.hide) [data-home]');await p.click('#bParents');await gatePass(p);
   ok((await p.textContent('#pStories')).includes('right first time'),'parent view shows questions');
-  await p.click('#bPrint');ok(await p.evaluate(()=>window.__printed===1&&document.querySelectorAll('#printArea .tcard').length===22),'print talk cards (22 in preview)');
+  await p.click('#bPrint');ok(await p.evaluate(()=>window.__printed===1&&document.querySelectorAll('#printArea .tcard').length===23),'print talk cards (23)');
   // echo world with icons, then ages 9-12 master plan
   await p.click('section:not(.hide) [data-home]');
   await p.evaluate(()=>{const S=window.__siratic.S();S.prog[1]=4;});
@@ -123,17 +134,17 @@ async function playWorld(p,w){
 // ---------- 6. every published world: last puzzle and story page, both ages, preview on ----------
 for(const age of ['young','older']){
   const p=await newPage();await p.click(`[data-age=${age}]`);
-  await p.evaluate(()=>{const S=window.__siratic.S();S.preview=true;for(let w=0;w<22;w++)S.prog[w]=4});
+  await p.evaluate(()=>{const S=window.__siratic.S();S.preview=true;S.openAll=true;for(let w=0;w<125;w++)S.prog[w]=4});
   let n=0;
-  for(let w=0;w<22;w++){await p.evaluate(()=>document.querySelector('#bBack').click()).catch(()=>{});
+  for(const w of [...Array(23).keys(),23,60,124]){await p.evaluate(()=>document.querySelector('#bBack').click()).catch(()=>{});
     await p.evaluate(()=>window.__siratic.S().prog);await p.evaluate(()=>{document.querySelectorAll('section').forEach(s=>s.classList.add('hide'))});
     await p.evaluate(()=>{});await p.evaluate(()=>{const b=document.querySelector('#bJournal');});
     await p.evaluate(()=>{const e=document.querySelector('[data-home]');e.click()});
     await p.click(`.world[data-w="${w}"]`);await solveCurrent(p);await p.click('#bNext');await p.waitForSelector('#vStory:not(.hide)');
     if(await p.isVisible('#watchGate'))n++;
-    if(w===21&&age==='young')await p.screenshot({path:'./story.png',fullPage:true});
+    if(w===22&&age==='young')await p.screenshot({path:'./story.png',fullPage:true});
   }
-  ok(n===22,`${age}: all 22 worlds solvable to the end and open their story with questions waiting`);
+  ok(n===23,`${age}: all 23 video worlds plus book worlds 24, 61, 125 solvable to the end and open their story with questions waiting`);
   if(age==='older'){await p.evaluate(()=>document.querySelector('[data-home]').click());await p.screenshot({path:'./home.png',fullPage:true});
     await p.click('#bJournal');await p.screenshot({path:'./journal.png',fullPage:true})}
   await p.context().close();
@@ -142,13 +153,13 @@ for(const age of ['young','older']){
 {
   const p=await newPage();
   const r=await p.evaluate(()=>{const {C,LIVE}=window.__siratic;const bad=[];const sacred=/\b(Prophet|Imam|Allah|God|Muhammad|Ali|Husayn|Hasan|Fatima|Bismillah|pbuh|peace be upon)\b/i;
-    LIVE.forEach(e=>{const c=C(e.ep-1);if(!c.quiz)return bad.push(e.ep+' no quiz');
+    LIVE.filter(e=>!e.book).forEach(e=>{const c=C(e.ep-1);if(!c.quiz)return bad.push(e.ep+' no quiz');
       c.quiz.items.forEach((it,i)=>{if(it.a.length!==3)bad.push(e.ep+'/'+i+' answers');if(!(it.t[1]>it.t[0]))bad.push(e.ep+'/'+i+' time');
         it.a.forEach(a=>{if(sacred.test(a))bad.push(e.ep+'/'+i+' sacred in answer: '+a)})});
       if(sacred.test(c.virtue.name))bad.push(e.ep+' sacred virtue');
-      ['virtue','lesson','reflect','talk','echo','quiz'].forEach(k=>{if(c[k].ok!==false)bad.push(e.ep+' '+k+' not draft')})});
+      ['virtue','lesson','reflect','talk','echo','quiz'].forEach(k=>{if(c[k].ok!==true)bad.push(e.ep+' '+k+' not approved')})});
     return bad});
-  ok(r.length===0,'content: 3 answers each, times valid, no sacred names on answer buttons, all drafts (ok:false) '+JSON.stringify(r));
+  ok(r.length===0,'content: 3 answers each, times valid, no sacred names on answer buttons, all approved '+JSON.stringify(r));
   await p.context().close();
 }
 // ---------- 5. fallback when the YouTube API cannot load ----------
