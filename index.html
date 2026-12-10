@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Siratic: Follow the Light</title>
-<meta name="claude:search" content="A gentle light-puzzle game for children aged 6 to 12. Kids tap mirrors to guide a glowing beam into crystals, guided by a friendly lantern companion, lighting up a night village as they go. Puzzle modes practice memory, planning and careful looking, and each finished world opens the Siratic story video, followed by questions from the story, a reflection and a virtue lamp for a Light of Character tree.">
+<meta name="claude:search" content="A gentle light-puzzle game for children aged 6 to 12. Kids tap mirrors to guide a glowing beam into crystals, guided by a friendly lantern companion called Little Light, lighting up a night village as they go. Puzzle modes practice memory, planning and careful looking, and each finished world opens the Siratic story video, followed by questions from the story, a reflection and a virtue lamp for a Light of Character tree.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm, encouraging, bedtime-calm — a child's lantern walk through a sleeping village
    IDEA: a night village that wakes up window by window as light paths are solved
-   PICTURE: the village map at home; the glowing puzzle board while playing; Noor the lantern always near
+   PICTURE: the village map at home; the glowing puzzle board while playing; Little Light the lantern always near
    COLOUR+TYPE: midnight blue, lantern gold, crystal cyan, soft rose; Fredoka, rounded and friendly
-   LAYOUT: one column, big buttons under the thumb, Noor's speech bubble above the board */
+   LAYOUT: one column, big buttons under the thumb, Little Light's speech bubble above the board */
 :root{color-scheme:dark;--bg:#0f1533;--bg2:#182050;--card:#1d2660;--line:#2c3778;--ink:#fff8ea;--muted:#b9bde6;--gold:#ffc94a;--cry:#72f0ff;--rose:#ff9db0;--mir:#fff1d0}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#243078,var(--bg) 60%) fixed;color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -42,7 +42,7 @@ h2{font-size:26px;line-height:1.15;margin:0 0 6px}
 <style>.setup{text-align:center;padding-top:6vh}.setup .row{display:grid;gap:12px;margin-top:22px}</style>
 <section id="vSetup" class="setup hide">
   <svg viewBox="-60 -70 120 130" width="120" height="130" aria-hidden="true"><use href="#noorArt"/></svg>
-  <h2>Salam! I'm Noor.</h2>
+  <h2>Salam! I'm Little Light.</h2>
   <p class="muted">I'm a little lantern. Let's light up the village together! Grown-up, who is playing?</p>
   <div class="row">
     <button class="big" data-age="young">Ages 6 to 8</button>
@@ -126,7 +126,7 @@ h2{font-size:26px;line-height:1.15;margin:0 0 6px}
   </div>
   <div class="stage" id="stage"><svg id="svg" role="img" aria-label="Puzzle board"></svg></div>
   <div class="ctrl" id="ctrl">
-    <button id="bHint">Help, Noor!</button>
+    <button id="bHint">Help, Little Light!</button>
     <button id="bReset">Start over</button>
     <button id="bSound" aria-pressed="true">Sound on</button>
   </div>
@@ -174,7 +174,7 @@ h2{font-size:26px;line-height:1.15;margin:0 0 6px}
   <div class="card hide" id="watchGate">
     <div class="lbl">Watched <span id="wPct">0%</span></div>
     <div class="meter"><i id="wBar"></i></div>
-    <p class="muted" id="wNote" style="font-size:16px;margin:8px 0 6px">Watch the story to open Noor’s questions.</p>
+    <p class="muted" id="wNote" style="font-size:16px;margin:8px 0 6px">Watch the story to open Little Light’s questions.</p>
     <button class="fallback" id="bOpenQ" style="margin:0">Grown-ups: open the questions now</button>
   </div>
   <div class="card hide" id="quizBox" aria-live="polite"></div>
@@ -272,7 +272,7 @@ h2{font-size:26px;line-height:1.15;margin:0 0 6px}
   </form>
 </div>
 
-<!-- Noor the lantern, drawn once and reused -->
+<!-- Little Light the lantern, drawn once and reused -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <radialGradient id="ng" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff6c9"/><stop offset=".6" stop-color="#ffcf4a"/><stop offset="1" stop-color="#f29a1d"/></radialGradient>
   <g id="lampArt">
@@ -337,7 +337,7 @@ const NOT_FOR_KIDS=[49, 50, 59, 84, 88, 104, 105, 108, 109, 112, 113, 120, 121, 
 const PER_WORLD=5;
 const MODES=['path','look','memory','plan','echo'];
 const MODE_NAME={path:'Light path',look:'Spot the mirror',memory:'Remember',plan:'Think first'};
-/* Noor's faith phrases are shown only after the owner approves them (set ok:true). */
+/* Little Light's faith phrases are shown only after the owner approves them (set ok:true). */
 const NOOR_FAITH={ok:true,cheer:'Masha’Allah, you did it!'};
 
 const $=id=>document.getElementById(id);
@@ -657,7 +657,7 @@ function story(w){
   $('bStoryDone').textContent=ep.book?'Add to my Light Journal':'I watched it! Add to my Light Journal';
   if(ep.book){videoNote('The video for this story is coming soon. Come back to watch it when it is ready!');
     $('sWorld').textContent=`World ${ep.ep} · From the Siratic storybook`;$('sAsk').textContent='You lit the whole path! The video for this story is coming soon.'}
-  $('bStoryDone').classList.add('hide');$('wNote').textContent='Watch the story to open Noor’s questions.';
+  $('bStoryDone').classList.add('hide');$('wNote').textContent='Watch the story to open Little Light’s questions.';
   $('quizBox').innerHTML='';$('quizBox').classList.add('hide');$('lessonBox').innerHTML='';$('lessonBox').classList.add('hide');
   show('vStory');sWin();storyStep();
 }
@@ -729,7 +729,7 @@ function askQuestion(){
     G.phase=shown(C(w).reflect)?'reflect':'lesson';box.classList.add('hide');storyStep();return}
   const it=items[G.q.i],ans=shuffle(it.a.map((a,k)=>({a,k,pic:(it.pic||[])[k]||''})));G.q.wrong=false;
   box.classList.remove('hide');
-  box.innerHTML=`<div class="lbl">Noor’s question ${G.q.i+1} of ${items.length}${badge(q)}</div><h2 class="qtext">${esc(it.q)}</h2>
+  box.innerHTML=`<div class="lbl">Little Light’s question ${G.q.i+1} of ${items.length}${badge(q)}</div><h2 class="qtext">${esc(it.q)}</h2>
     <button class="pill say" id="bSay">🔊 Read to me</button>
     <div class="answers${young?' pics':''}">${ans.map(o=>`<button class="ans" data-k="${o.k}">${young&&o.pic?`<span class="pic" aria-hidden="true">${o.pic}</span>`:''}<span>${esc(o.a)}</span></button>`).join('')}</div>
     <div id="qMore"></div>`;

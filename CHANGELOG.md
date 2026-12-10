@@ -3,6 +3,9 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## v2.1 · 2026-12-10 · Companion renamed
+- The lantern companion is now called Little Light instead of Noor, to keep the focus on light
+
 ## v2 · 2026-12-10 · All stories, questions and feedback
 - All 125 book stories on the map: 23 with videos, 87 more as puzzle worlds with "video coming soon"; 15 stories unsuitable for ages 6-12 left out
 - Questions from the book after each video (open at 80% watched), replay on a wrong answer, a "what would you do?" reflection
