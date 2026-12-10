@@ -7,7 +7,7 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=14'), lanOn: img('lantern_on.png?v=14') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=15'), lanOn: img('lantern_on.png?v=15') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
@@ -63,11 +63,43 @@
   document.body.appendChild(who);
   function el(tag, css, txt) { var e = document.createElement(tag); e.style.cssText = css; if (txt) e.textContent = txt; return e; }
   var BTNCSS = 'font:bold 19px Georgia,serif;color:#2a1a05;background:linear-gradient(#ffe9a8,#e0a93a);border:0;border-radius:14px;padding:11px 16px;margin:5px;cursor:pointer;min-width:48px';
+  // removing a player is for grown-ups: a small sum first, then a clear yes or no
+  function showManage() {
+    who.innerHTML = '';
+    who.appendChild(el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0;margin-bottom:8px', 'For grown-ups'));
+    var a = 6 + Math.floor(Math.random() * 4), b = 7 + Math.floor(Math.random() * 3);
+    who.appendChild(el('div', 'font-size:18px;margin-bottom:8px', 'To manage players, please answer: ' + a + ' + ' + b + ' = ?'));
+    var inp = el('input', 'font:20px Georgia,serif;width:120px;padding:9px;border-radius:12px;border:2px solid #e0a93a;background:#fffaf0;color:#2a1a05;text-align:center'); inp.id = 'gate-answer'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; who.appendChild(inp);
+    var go = el('button', BTNCSS, 'OK'); go.id = 'gate-ok'; who.appendChild(go);
+    var msg = el('div', 'font-size:15px;min-height:20px;margin-top:6px;color:#ffb3a0', ''); who.appendChild(msg);
+    var back = el('button', 'font:15px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;margin-top:8px;cursor:pointer', 'Back'); back.onclick = showWho; who.appendChild(back);
+    go.onclick = function () { if (parseInt(inp.value, 10) === a + b) listRemove(); else { msg.textContent = 'That is not right. Please ask a grown-up.'; inp.value = ''; } };
+  }
+  function listRemove() {
+    who.innerHTML = '';
+    who.appendChild(el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'Manage players'));
+    if (!PL.players.length) who.appendChild(el('div', 'font-size:17px;margin-bottom:8px', 'There are no players on this device.'));
+    PL.players.forEach(function (p) {
+      var row = el('div', 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(255,214,120,.1)');
+      var stars = 0; for (var k in (p.stars || {})) stars += p.stars[k];
+      row.appendChild(el('div', 'font-size:18px;text-align:left', p.name + '  \u00b7  age ' + p.age + '  \u00b7  \u2605 ' + stars));
+      var rm = el('button', BTNCSS + ';font-size:16px;padding:8px 12px;background:linear-gradient(#ffd0c0,#e07a5a)', 'Remove'); rm.className = 'player-remove';
+      rm.onclick = function () {
+        row.innerHTML = ''; row.appendChild(el('div', 'font-size:16px;text-align:left', 'Remove ' + p.name + ' and all their stars? This cannot be undone.'));
+        var yes = el('button', BTNCSS + ';font-size:16px;padding:8px 12px;background:linear-gradient(#ffd0c0,#e07a5a)', 'Yes, remove'); yes.className = 'player-remove-yes'; var no = el('button', BTNCSS + ';font-size:16px;padding:8px 12px', 'Keep');
+        yes.onclick = function () { var i = PL.players.indexOf(p); if (i >= 0) PL.players.splice(i, 1); if (ME === p) ME = null; PL.last = -1; savePlayers(); listRemove(); };
+        no.onclick = listRemove; row.appendChild(yes); row.appendChild(no);
+      };
+      row.appendChild(rm); who.appendChild(row);
+    });
+    var done = el('button', BTNCSS + ';display:block;width:100%;margin-top:12px', 'Done'); done.id = 'manage-done'; done.onclick = showWho; who.appendChild(done);
+  }
   function showWho() {
     S.screen = 'who'; who.innerHTML = ''; who.style.display = 'block';
     who.appendChild(el('div', 'font:bold 28px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'Who is playing?'));
     PL.players.forEach(function (p, i) { var b = el('button', BTNCSS + ';display:block;width:100%;margin:6px 0', p.name + '  ·  age ' + p.age); b.className = 'who-player'; b.onclick = function () { choosePlayer(p); }; who.appendChild(b); });
-    if (PL.players.length >= 6) { who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:10px', 'Saved only on this device.')); return; }
+    function manageLink() { if (!PL.players.length) return; var m = el('button', 'font:14px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;margin-top:8px;cursor:pointer;opacity:.8', 'Grown-ups: manage or remove players'); m.id = 'who-manage'; m.onclick = showManage; who.appendChild(m); }
+    if (PL.players.length >= 6) { who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:10px', 'Saved only on this device.')); manageLink(); return; }
     who.appendChild(el('div', 'font-size:17px;margin:14px 0 6px;opacity:.9', PL.players.length ? 'Or add a new player' : 'Tell Little Light your name'));
     var name = el('input', 'font:20px Georgia,serif;width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:2px solid #e0a93a;background:#fffaf0;color:#2a1a05;text-align:center'); name.id = 'who-name'; name.maxLength = 14; name.placeholder = 'First name or nickname'; name.autocomplete = 'off'; who.appendChild(name);
     who.appendChild(el('div', 'font-size:17px;margin:14px 0 4px;opacity:.9', 'How old are you?'));
@@ -79,6 +111,7 @@
     name.oninput = check; check();
     go.onclick = function () { var n = name.value.trim().slice(0, 14); if (!n || !age) return; var p = { name: n, age: age, done: [], stars: {} }; PL.players.push(p); choosePlayer(p); };
     who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:8px', 'Saved only on this device. No account needed.'));
+    manageLink();
   }
 
   function loadLevel(i, land) {
@@ -183,7 +216,9 @@
     if (master) master.gain.value = 0;
     vid.innerHTML = ''; vid.style.display = 'flex';
     var box = el('div', 'width:min(94vw,150vh);aspect-ratio:16/9;max-height:78vh;border:2px solid rgba(255,214,120,.9);border-radius:14px;background:#000;overflow:hidden'); box.id = 'story-video';
-    var holder = el('div', 'width:100%;height:100%'); box.appendChild(holder);
+    var holder = el('div', 'width:100%;height:100%'); box.appendChild(holder); box.style.position = 'relative';
+    var card = el('div', 'display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 40%,#2a2350,#0b0c22);pointer-events:none'), cardT = el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0', '');
+    card.appendChild(el('div', 'font-size:64px;line-height:1;margin-bottom:10px;filter:drop-shadow(0 0 18px rgba(255,200,90,.8))', '\u2600')); card.appendChild(cardT); box.appendChild(card);
     var bar = el('div', 'font:17px Georgia,serif;color:#fff3d6;margin-top:10px;min-height:22px', watched(l.ep) ? 'You have watched this story.' : 'Watch the story to light its lantern.');
     var c = el('button', BTNCSS + ';margin-top:10px;font-size:20px', 'Back to the game'); c.id = 'video-close';
     var st = { secs: 0, dur: 0, api: false, player: null, timer: 0, open: true }; VT = st;
@@ -192,12 +227,21 @@
       if (!st.api) markWatched(l); // if YouTube's player script could not load, we cannot measure, so we do not lock the child out
       vid.style.display = 'none'; vid.innerHTML = ''; if (master) master.gain.value = S.sound ? 0.9 : 0; S.cardT = S.t - 9;
     };
-    vid.appendChild(box); vid.appendChild(bar); vid.appendChild(c);
+    // our own play button, so the story looks like part of the game (YouTube's control bar is switched off)
+    var pp = el('button', BTNCSS + ';margin-top:10px;font-size:20px;display:none;min-width:210px', '\u25b6  Play the story'); pp.id = 'video-play';
+    pp.onclick = function () { try { if (st.player.getPlayerState() === 1) st.player.pauseVideo(); else st.player.playVideo(); } catch (e) {} };
+    var rowB = el('div', ''); rowB.appendChild(pp); rowB.appendChild(c);
+    vid.appendChild(box); vid.appendChild(bar); vid.appendChild(rowB);
     ytApi().then(function (ok) {
       if (!st.open) return;
       if (!ok) { var f = document.createElement('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + l.yt + '?rel=0&playsinline=1'; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.style.cssText = 'width:100%;height:100%;border:0'; holder.appendChild(f); return; }
-      st.player = new window.YT.Player(holder, { videoId: l.yt, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
-        events: { onReady: function () { st.api = true; } } });
+      st.player = new window.YT.Player(holder, { videoId: l.yt, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, controls: 0, fs: 0, disablekb: 1, iv_load_policy: 3, cc_load_policy: 1 },
+        events: { onReady: function () { st.api = true; pp.style.display = 'inline-block'; }, onStateChange: function (e) {
+            pp.textContent = e.data === 1 ? '\u275a\u275a  Pause' : e.data === 0 ? '\u21bb  Watch again' : '\u25b6  Play the story';
+            // while the story is paused or finished we put YouTube's player away and show our own card, so no "more videos" appear
+            var away = e.data === 2 || e.data === 0, fr = box.querySelector('iframe'); if (fr) fr.style.visibility = away ? 'hidden' : 'visible';
+            card.style.display = away ? 'flex' : 'none'; cardT.textContent = e.data === 0 ? 'The story is finished.' : 'Paused. Tap Play to go on.';
+          } } });
       st.timer = setInterval(function () {
         try { if (!st.api) return; st.dur = st.player.getDuration() || st.dur; if (st.player.getPlayerState() === 1) st.secs += 0.5; } catch (e) { return; }
         if (st.dur > 0) { var pc = Math.min(100, Math.round(100 * st.secs / (0.8 * st.dur)));
@@ -572,7 +616,7 @@
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 14. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 15. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   function drawMap() {
     if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
