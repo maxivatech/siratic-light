@@ -7,7 +7,7 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=12'), lanOn: img('lantern_on.png?v=12') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=13'), lanOn: img('lantern_on.png?v=13') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
@@ -157,20 +157,84 @@
 
   // ---------- input ----------
   var BTN = { sound: [W - 64, 34, 26], restart: [W - 128, 34, 26], hint: [W - 192, 34, 26] };
-  var UI = { back: [24, 20, 130, 46], watch: [W / 2 - 300, 470, 290, 70], play: [W / 2 + 10, 470, 290, 70] };
+  var UI = { back: [24, 20, 130, 46], watch: [W / 2 - 345, 478, 220, 66], quiz: [W / 2 - 110, 478, 220, 66], play: [W / 2 + 125, 478, 220, 66] };
   function inBox(b, x, y) { return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]; }
   // the story's own video, shown inside the game (no link out)
   var vid = document.createElement('div');
   vid.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(4,5,18,.94);z-index:5;align-items:center;justify-content:center;flex-direction:column';
   document.body.appendChild(vid);
+  function watched(ep) { return !!(ME && ME.watched && ME.watched[ep]); }
+  function quizDone(ep) { return !!(ME && ME.quiz && ME.quiz[ep]); }
+  function markWatched(l) { if (!ME) return; if (!ME.watched) ME.watched = {}; if (!ME.watched[l.ep]) { ME.watched[l.ep] = true; S.cardNews = 'You watched the story! The story lantern is lit.'; S.cardNewsT = S.t; ME.stars['w' + l.ep] = 1; savePlayers(); } }
+  var ytWait = null, VT = null;
+  function ytApi() { // YouTube's own player script, so the game can tell how much of the story was watched
+    if (ytWait) return ytWait;
+    ytWait = new Promise(function (res) {
+      if (window.YT && window.YT.Player) { res(true); return; }
+      var done = false, fin = function (v) { if (!done) { done = true; res(v); } };
+      var prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = function () { if (prev) try { prev(); } catch (e) {} fin(true); };
+      var sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true; sc.onerror = function () { fin(false); }; document.head.appendChild(sc);
+      setTimeout(function () { fin(!!(window.YT && window.YT.Player)); }, 5000);
+    });
+    return ytWait;
+  }
   function showVideo(l) {
     if (master) master.gain.value = 0;
     vid.innerHTML = ''; vid.style.display = 'flex';
-    var f = document.createElement('iframe'); f.id = 'story-video'; f.src = 'https://www.youtube-nocookie.com/embed/' + l.yt + '?rel=0&playsinline=1&modestbranding=1'; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
-    f.style.cssText = 'width:min(94vw,150vh);aspect-ratio:16/9;max-height:80vh;border:2px solid rgba(255,214,120,.9);border-radius:14px;background:#000';
-    var c = el('button', BTNCSS + ';margin-top:14px;font-size:20px', 'Back to the game'); c.id = 'video-close';
-    c.onclick = function () { vid.style.display = 'none'; vid.innerHTML = ''; if (master) master.gain.value = S.sound ? 0.9 : 0; };
-    vid.appendChild(f); vid.appendChild(c);
+    var box = el('div', 'width:min(94vw,150vh);aspect-ratio:16/9;max-height:78vh;border:2px solid rgba(255,214,120,.9);border-radius:14px;background:#000;overflow:hidden'); box.id = 'story-video';
+    var holder = el('div', 'width:100%;height:100%'); box.appendChild(holder);
+    var bar = el('div', 'font:17px Georgia,serif;color:#fff3d6;margin-top:10px;min-height:22px', watched(l.ep) ? 'You have watched this story.' : 'Watch the story to light its lantern.');
+    var c = el('button', BTNCSS + ';margin-top:10px;font-size:20px', 'Back to the game'); c.id = 'video-close';
+    var st = { secs: 0, dur: 0, api: false, player: null, timer: 0, open: true }; VT = st;
+    c.onclick = function () {
+      st.open = false; clearInterval(st.timer); try { if (st.player && st.player.destroy) st.player.destroy(); } catch (e) {}
+      if (!st.api) markWatched(l); // if YouTube's player script could not load, we cannot measure, so we do not lock the child out
+      vid.style.display = 'none'; vid.innerHTML = ''; if (master) master.gain.value = S.sound ? 0.9 : 0; S.cardT = S.t - 9;
+    };
+    vid.appendChild(box); vid.appendChild(bar); vid.appendChild(c);
+    ytApi().then(function (ok) {
+      if (!st.open) return;
+      if (!ok) { var f = document.createElement('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + l.yt + '?rel=0&playsinline=1'; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.style.cssText = 'width:100%;height:100%;border:0'; holder.appendChild(f); return; }
+      st.player = new window.YT.Player(holder, { videoId: l.yt, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
+        events: { onReady: function () { st.api = true; } } });
+      st.timer = setInterval(function () {
+        try { if (!st.api) return; st.dur = st.player.getDuration() || st.dur; if (st.player.getPlayerState() === 1) st.secs += 0.5; } catch (e) { return; }
+        if (st.dur > 0) { var pc = Math.min(100, Math.round(100 * st.secs / (0.8 * st.dur)));
+          if (st.secs >= 0.8 * st.dur) { markWatched(l); bar.textContent = 'Story watched! Its lantern is lit.'; } else if (!watched(l.ep)) bar.textContent = 'Story lantern: ' + pc + '%'; }
+      }, 500);
+    });
+  }
+  // the questions after the story (approved wording). A wrong answer gets the line from the story and another try, never a lock.
+  var quiz = document.createElement('div');
+  quiz.style.cssText = who.style.cssText + ';width:min(94vw,620px);z-index:6'; quiz.style.display = 'none'; document.body.appendChild(quiz);
+  function showQuiz(l) {
+    var items = (window.QUIZ && window.QUIZ[l.ep]) || [], qi = 0, firstTry = 0;
+    if (!items.length) return;
+    function draw() {
+      quiz.innerHTML = ''; quiz.style.display = 'block';
+      if (qi >= items.length) {
+        if (ME) { if (!ME.quiz) ME.quiz = {}; ME.quiz[l.ep] = true; ME.stars['q' + l.ep] = Math.max(ME.stars['q' + l.ep] || 0, firstTry === items.length ? 3 : 2); savePlayers(); }
+        quiz.appendChild(el('div', 'font:bold 28px Georgia,serif;color:#ffe2a0;margin-bottom:8px', 'Well done!'));
+        quiz.appendChild(el('div', 'font-size:19px;margin-bottom:14px', 'You answered every question. ' + (firstTry === items.length ? 'Three' : 'Two') + ' bonus stars for you!'));
+        var ok = el('button', BTNCSS + ';font-size:20px', 'Back to the story'); ok.id = 'quiz-done'; ok.onclick = function () { quiz.style.display = 'none'; S.cardNews = 'Questions answered! Bonus stars added.'; S.cardNewsT = S.t; sfxWin(); }; quiz.appendChild(ok); return;
+      }
+      var it = items[qi], tried = false;
+      quiz.appendChild(el('div', 'font-size:15px;opacity:.75;margin-bottom:6px', 'Question ' + (qi + 1) + ' of ' + items.length));
+      quiz.appendChild(el('div', 'font:bold 23px Georgia,serif;color:#ffe2a0;margin-bottom:12px;line-height:1.3', it.q));
+      var hint = el('div', 'display:none;font-size:17px;font-style:italic;line-height:1.4;background:rgba(255,214,120,.12);border-radius:12px;padding:10px 12px;margin:8px 0');
+      var order = it.a.map(function (a, k) { return k; }).sort(function () { return Math.random() - 0.5; });
+      order.forEach(function (k) {
+        var b = el('button', BTNCSS + ';display:block;width:100%;margin:7px 0;font-size:18px;text-align:left', (it.pic && it.pic[k] ? it.pic[k] + '  ' : '') + it.a[k]); b.className = 'quiz-opt'; b.setAttribute('data-right', k === 0 ? '1' : '0');
+        b.onclick = function () {
+          if (k === 0) { if (!tried) firstTry++; if (audio()) { bell(SCALE[3], 0, 0.2); bell(SCALE[5], 0.12, 0.16); } qi++; draw(); }
+          else { tried = true; b.disabled = true; b.style.opacity = 0.4; hint.style.display = 'block'; hint.textContent = 'Listen again to the story: ' + it.src; if (audio()) tone(220, 0, 0.2, 0.12, 'triangle'); }
+        };
+        quiz.appendChild(b);
+      });
+      quiz.appendChild(hint);
+      var later = el('button', 'font:15px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;margin-top:8px;cursor:pointer', 'Come back later'); later.onclick = function () { quiz.style.display = 'none'; }; quiz.appendChild(later);
+    }
+    draw();
   }
   function inBtn(b, x, y) { return Math.hypot(x - b[0], y - b[1]) <= b[2] + 6; }
   function pointer(e) {
@@ -182,8 +246,12 @@
       var cl = LAND[S.card];
       if (inBox(UI.back, x, y)) { S.screen = 'map'; S.mapT = S.t - 99; return; }
       if (inBox(UI.watch, x, y)) { showVideo(cl); return; }
+      if (inBox(UI.quiz, x, y)) { if (watched(cl.ep)) showQuiz(cl); else { S.cardNews = 'Watch the story first, then the questions open.'; S.cardNewsT = S.t; tone(300, 0, 0.15, 0.1); } return; }
       if (inBox(UI.play, x, y)) {
-        if (cl.puzzle) { S.screen = 'play'; loadLevel(0, S.card); sfxLit(3); }
+        if (cl.puzzle) {
+          var st0 = (S.resume && S.resume.land === S.card) ? S.resume.li : 0, lastI = LANDS[cl.p].tiers[0].length - 1;
+          if (st0 >= lastI && !watched(cl.ep)) { S.cardNews = 'Watch the story to open the last puzzle.'; S.cardNewsT = S.t; tone(300, 0, 0.15, 0.1); return; }
+          S.resume = null; S.screen = 'play'; loadLevel(st0, S.card); sfxLit(3); }
         else { S.done[S.card] = true; if (ME) { ME.done[S.card] = true; savePlayers(); } S.screen = 'map'; S.mapT = S.t; sfxWin(); }
       }
       return;
@@ -200,7 +268,11 @@
     if (inBtn(BTN.restart, x, y)) { var keepD = S.d; loadLevel(S.li); sfxTurn(); return; }
     if (inBox(UI.back, x, y) && !S.won) { S.screen = 'map'; S.mapT = S.t - 99; return; }
     if (S.won) {
-      if (S.t - S.wonT > 3.2) { if (S.li + 1 < S.levels.length) loadLevel(S.li + 1); else { S.landWin = S.t; S.done[S.land] = true; if (ME) { ME.done[S.land] = true; savePlayers(); } S.screen = 'map'; S.mapT = S.t; sfxLit(4); } }
+      if (S.t - S.wonT > 3.2) { if (S.li + 1 < S.levels.length) {
+          // one soft gate: the last puzzle of a story opens once its video has been watched
+          if (S.li + 1 === S.levels.length - 1 && !watched(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; S.cardNews = 'One puzzle left! Watch the story to open it.'; S.cardNewsT = S.t; }
+          else loadLevel(S.li + 1);
+        } else { S.landWin = S.t; S.done[S.land] = true; if (ME) { ME.done[S.land] = true; savePlayers(); } S.screen = 'map'; S.mapT = S.t; sfxLit(4); } }
       return;
     }
     if (inBtn(BTN.hint, x, y)) { if (S.hintsLeft <= 0) { say('No more hints here. You can do it!'); return; } S.hintsLeft--; S.hintsUsed++; var sol = solve(S.level, S.orient); for (var k = 0; k < sol.orient.length; k++) if (sol.orient[k] !== S.orient[k]) { S.hint = k; S.hintT = S.t; break; } say('Try the glowing mirror.'); tone(660, 0, 0.3, 0.1); return; }
@@ -465,8 +537,13 @@
     text('Story ' + l.ep + '  \u00b7  ' + l.name, W / 2, 246, 22, 'rgba(255,240,215,.9)', 'center');
     text(l.hook, W / 2, 304, 40, '#ffe2a0', 'center', true);
     text(l.title, W / 2, 356, 22, 'rgba(255,243,214,.85)', 'center');
-    text(l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Watch the story, then carry the light here.') : 'Watch the story. Then the light travels on.', W / 2, 420, 20, '#fff3d6', 'center');
-    pill(UI.watch, '\u25b6  Watch the story', true); pill(UI.play, l.puzzle ? 'Play the puzzles' : 'Carry the light on', true);
+    var wd = watched(l.ep), qd = quizDone(l.ep), news = S.cardNews && S.t - S.cardNewsT < 6;
+    text(news ? S.cardNews : !wd ? 'First, watch the story.' : !qd ? 'Now answer the questions for bonus stars.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Now carry the light here.') : 'The light travels on.', W / 2, 416, 21, news ? '#ffd66e' : '#fff3d6', 'center', news);
+    text((wd ? '\u2713 Story watched' : '\u25cb Story') + '     ' + (qd ? '\u2713 Questions answered' : '\u25cb Questions'), W / 2, 450, 16, 'rgba(255,243,214,.75)', 'center');
+    var pu = 0.5 + 0.5 * Math.sin(S.t * 4), next = !wd ? UI.watch : !qd ? UI.quiz : UI.play;
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, next[0] + next[2] / 2, next[1] + next[3] / 2, 150, '255,190,80', 0.18 + 0.14 * pu); ctx.globalCompositeOperation = 'source-over';
+    pill(UI.watch, wd ? '\u25b6 Watch again' : '\u25b6 Watch the story'); ctx.globalAlpha = a * (wd ? 1 : 0.5); pill(UI.quiz, qd ? 'Questions \u2713' : 'Questions'); ctx.globalAlpha = a; pill(UI.play, l.puzzle ? 'Play the puzzles' : 'Carry the light on');
+    ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + 0.5 * pu) + ')'; ctx.lineWidth = 3.5; roundRect(next[0] - 4, next[1] - 4, next[2] + 8, next[3] + 8, 28); ctx.stroke();
     ctx.save(); ctx.translate(W / 2 - 420, 300); drawLittleLight(0, 0, done ? 'cheer' : ''); ctx.restore();
     ctx.globalAlpha = 1;
   }
@@ -493,7 +570,7 @@
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 12. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 13. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   function drawMap() {
     if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
@@ -520,6 +597,7 @@
       var r = isCur ? 20 : 15;
       ctx.fillStyle = S.done[i] ? '#ffd66e' : 'rgba(30,24,56,.95)'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.stroke();
       text(String(l.ep), c[0], c[1] + 1, isCur ? 20 : 15, S.done[i] ? '#5a3605' : '#ffe2a0', 'center', true);
+      if (watched(l.ep) && quizDone(l.ep)) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0] + r * 0.8, c[1] - r * 0.9, 12, '255,240,170', 0.8); ctx.globalCompositeOperation = 'source-over'; text('\u2605', c[0] + r * 0.8, c[1] - r * 0.9, 15, '#fff6cf', 'center', true); }
       if (isCur) {
         ctx.font = 'bold 22px Georgia, serif'; var lw = Math.max(ctx.measureText(l.name).width, 190) + 40, bx = c[0] + 44, by = c[1] + 6;
         ctx.fillStyle = 'rgba(20,18,46,.9)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
@@ -534,6 +612,6 @@
     if (ME) { ctx.font = '17px Georgia, serif'; var pt = ME.name + '  \u00b7  \u2605 ' + totalStars() + '  \u00b7  change player', pw = ctx.measureText(pt).width + 32; ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(22, H - 58, pw, 38, 19); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, 38, H - 39, 17, '#fff3d6', 'left'); S.whoBtn = [22, H - 58, pw, 38]; }
   }
   // test hooks
-  window.__game = { diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
+  window.__game = { watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
   requestAnimationFrame(frame);
 })();
