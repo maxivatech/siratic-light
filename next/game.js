@@ -7,7 +7,7 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=17'), lanOn: img('lantern_on.png?v=17') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=19'), lanOn: img('lantern_on.png?v=19') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
@@ -24,9 +24,30 @@
     { ep: 9, hook: 'Why Were They Running?', title: 'In the Company of the Caliph', yt: 'NBcD4_6ilrk', name: 'Anbar', bg: 's9.jpg', lit: 's9_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The town gate is glowing!', tip: 'No need to rush. Think, then turn.', map: [698, 252], puzzle: true, p: 7 },
     { ep: 10, hook: 'A Mean Name, a Kind Answer', title: 'Imam al-Baqir and the Christian Man', yt: '0zQHBcfvFOc', name: 'The Quiet Lane', bg: 's10.jpg', lit: 's10_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The quiet lane is glowing!', tip: 'Stay calm and look at every piece.', map: [725, 223], puzzle: true, p: 8 },
     { ep: 11, hook: 'Rude Words, a Gentle Answer', title: 'The Prophet and the Nomad', yt: 'Q2axs2iIBiA', name: 'Medina', bg: 'medina.jpg', lit: 'medina.jpg', puzzle: false, map: [753, 193] },
-    { ep: 12, hook: 'Insults Answered with Kindness', title: 'Imam al-Husayn and the Levantine', yt: '9wS7J397HgI', name: 'A Street in Medina', bg: 's12.jpg', lit: 's12_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The street is glowing!', tip: 'Kindness lights the way. So do mirrors.', map: [780, 164], puzzle: true, p: 9 }
+    { ep: 12, hook: 'Insults Answered with Kindness', title: 'Imam al-Husayn and the Levantine', yt: '9wS7J397HgI', name: 'A Street in Medina', bg: 's12.jpg', lit: 's12_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The street is glowing!', tip: 'Kindness lights the way. So do mirrors.', map: [780, 164], puzzle: true, p: 9 },
+    { ep: 13, hook: 'Hold Back Your Anger', title: 'The Man who Sought Advice', yt: 'GMTeHs55W2c', name: 'The Desert Tents', bg: 's13.jpg', lit: 's13_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The desert tents are glowing!', tip: 'Stay calm. One turn at a time.', map: [822, 142], puzzle: true, p: 10 },
+    { ep: 14, hook: 'Whose Armour?', title: "The Christian Man and Ali's Armour", yt: 'X1oxtnzfgj0', name: 'Kufa', bg: 's14.jpg', lit: 's14_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The courtyard is glowing!', tip: 'Be fair to every mirror. Check each one.', map: [864, 138], puzzle: true, p: 11 },
+    { ep: 15, hook: 'Give It All Away?', title: 'Imam al-Sadiq and a Group of Sufis', yt: 'W1r8Uo8-oJM', name: 'A Garden Lane in Medina', bg: 's15.jpg', lit: 's15_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The garden lane is glowing!', tip: 'Not too far, not too short. Find the middle way.', map: [905, 150], puzzle: true, p: 12 },
+    { ep: 16, hook: 'Leave It All?', title: 'Imam Ali and Asim', yt: '2LmYRj-tFVs', name: 'Basra', bg: 's16.jpg', lit: 's16_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The grand house is glowing!', tip: 'A big yard needs a careful plan.', map: [944, 168], puzzle: true, p: 13 },
+    { ep: 17, hook: 'Why Move Away?', title: 'The Needy and the Wealthy', yt: 'r9ribiigVPA', name: 'Medina', bg: 'medina.jpg', lit: 'medina.jpg', puzzle: false, map: [984, 180] },
+    { ep: 18, hook: 'Who Was He?', title: 'The Merchant and the Passer-by', yt: 'SISZpcoXNgk', name: 'The Market in Kufa', bg: 's18.jpg', lit: 's18_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The market is glowing!', tip: 'Look twice before you turn.', map: [1024, 170], puzzle: true, p: 14 },
+    { ep: 19, hook: 'Please, Not My Notes!', title: 'Ghazali and the Bandits', yt: 'i1qzCJzqCaw', name: 'The Road to Tus', bg: 's19.jpg', lit: 's19_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The mountain road is glowing!', tip: 'Keep the plan in your head, not only in your fingers.', map: [1062, 152], puzzle: true, p: 15 },
+    { ep: 20, hook: 'Manners First!', title: 'Avicenna and Ibn Miskawayh', yt: '_3Z8cqfq6jM', name: 'The Lecture Hall', bg: 's20.jpg', lit: 's20_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The lecture hall is glowing!', tip: 'Clever is good. Careful is better.', map: [1102, 160], puzzle: true, p: 16 },
+    { ep: 21, hook: 'Is Work Worship?', title: "An Ascetic's Advice", yt: '2OZobg5PfIg', name: 'The Fields outside Medina', bg: 's21.jpg', lit: 's21_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The fields are glowing!', tip: 'Good work takes effort. Keep going.', map: [1140, 178], puzzle: true, p: 17 },
+    { ep: 22, hook: 'Words That Made Him Cry', title: 'At the Banquet of the Caliph', yt: 'RKi516zUHsc', name: 'The Sleeping City', bg: 's22.jpg', lit: 's22_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The sleeping city is glowing!', tip: 'It is very dark here. Let the light in.', map: [1178, 196], puzzle: true, p: 18 },
+    { ep: 23, hook: 'A City in Tears', title: 'A Splendid Eid Prayer', yt: 'NLqFpmB8DWA', name: 'The Streets of Marw', bg: 's23.jpg', lit: 's23_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The streets of Marw are glowing!', tip: 'The last one. Use everything you have learned.', map: [1214, 216], puzzle: true, p: 19 }
   ];
-  LAND.forEach(function (l) { l.bgI = img(l.bg); l.litI = img(l.lit); });
+  // Stories whose video is longer than five minutes are left out for now (2, 15, 22, 23),
+  // and so are the stories whose place is not painted yet (13 and later).
+  var IN_GAME = { 1: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1 };
+  LAND = LAND.filter(function (l) { return IN_GAME[l.ep]; });
+  var FIRST_PUZZLE = 0; LAND.some(function (l, i) { if (l.puzzle) { FIRST_PUZZLE = i; return true; } return false; });
+  // paintings load only when their story is first opened, so the game starts fast
+  LAND.forEach(function (l) {
+    var b = null, t = null;
+    Object.defineProperty(l, 'bgI', { get: function () { return b || (b = img(l.bg)); } });
+    Object.defineProperty(l, 'litI', { get: function () { return l.lit === l.bg ? l.bgI : (t || (t = img(l.lit))); } });
+  });
   var BEGIN = [W / 2 - 140, 596, 280, 68];
   var MAP = { mecca: [436, 556], medina: [404, 424], more: [[350, 284], [256, 244]] };
 
@@ -53,17 +74,31 @@
   function pathLen(pts) { var L = 0; for (var i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; }
 
   // ---------- players: a first name or nickname and an age, kept only on this device (no accounts, nothing is sent anywhere) ----------
-  var KEY = 'carry-the-light-players-v2', PL = { players: [], last: -1 }, ME = null;
-  try { var raw = window.localStorage.getItem(KEY); if (raw) { var o = JSON.parse(raw); if (o && Array.isArray(o.players)) PL = o; } } catch (e) {}
+  var KEY = 'carry-the-light-players-v3', PL = { players: [], last: -1 }, ME = null;
+  try {
+    var raw = window.localStorage.getItem(KEY);
+    if (raw) { var o = JSON.parse(raw); if (o && Array.isArray(o.players)) PL = o; }
+    else { // players from the earlier preview keep their name, age, watched stories and answered questions
+      var old = JSON.parse(window.localStorage.getItem('carry-the-light-players-v2') || 'null');
+      if (old && Array.isArray(old.players)) PL.players = old.players.map(function (p) {
+        var d = {}, st = {}; (p.done || []).forEach(function (v, i) { if (v) d[i + 1] = true; });
+        for (var k in (p.stars || {})) if (k.indexOf('-') < 0) st[k] = p.stars[k];
+        return { name: p.name, age: p.age, done: d, stars: st, watched: p.watched || {}, quiz: p.quiz || {} }; });
+    }
+  } catch (e) {}
   function savePlayers() { try { window.localStorage.setItem(KEY, JSON.stringify(PL)); } catch (e) {} }
-  // difficulty 0..4: starts from the age, then moves one step up or down with how the child is really doing
-  var AGE_D = { 6: 0, 7: 1, 8: 2, 9: 2, 10: 3, 11: 4, 12: 4 };
-  function diff() { var b = ME ? AGE_D[ME.age] : 2; if (b === undefined) b = 2; return Math.max(0, Math.min(4, b + (ME ? (ME.adj || 0) : 0))); }
+  // difficulty 0..4 = age group (6-7, 8-9, 10-12) plus the level the child picks (Easy, Medium, Hard)
+  var MODES = ['Easy', 'Medium', 'Hard'];
+  function group() { var a = ME ? ME.age : 8; return a <= 7 ? 0 : a <= 9 ? 1 : 2; }
+  function diff() { return Math.max(0, Math.min(4, group() + (S.mode || 0))); }
+  function hardOpen(ep) { return !!(ME && ME.clear && ME.clear[ep + '-1']); }
+  function lanterns() { var n = 0; if (ME && ME.lan) for (var k in ME.lan) n++; return n; }
   function totalStars() { var n = 0; if (ME) for (var k in ME.stars) n += ME.stars[k]; return n; }
   function choosePlayer(p) {
-    ME = p; PL.last = PL.players.indexOf(p); if (!p.done) p.done = []; if (!p.stars) p.stars = {};
-    S.done = LAND.map(function (l, i) { return !!p.done[i]; }); savePlayers();
+    ME = p; PL.last = PL.players.indexOf(p); if (!p.done || Array.isArray(p.done)) p.done = {}; if (!p.stars) p.stars = {}; if (!p.clear) p.clear = {}; if (!p.lan) p.lan = {}; if (!p.mode) p.mode = {};
+    S.done = LAND.map(function (l) { return !!p.done[l.ep]; }); savePlayers();
     who.style.display = 'none'; S.screen = 'map'; S.mapT = S.t; sfxLit(0);
+    speak(S.done.some(Boolean) ? 'Welcome back, ' + p.name + '. Tap the glowing story.' : 'Hello ' + p.name + '. A lamp was lit at dawn, and I am its little flame. Tap the glowing story to begin.');
   }
   var who = document.createElement('div');
   who.style.cssText = 'display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,460px);max-height:92vh;overflow:auto;box-sizing:border-box;padding:22px 24px;border-radius:22px;background:rgba(18,14,40,.94);border:2px solid rgba(255,214,120,.9);color:#fff3d6;font-family:Georgia,serif;text-align:center;box-shadow:0 0 50px rgba(255,190,90,.25)';
@@ -116,7 +151,7 @@
     var go = el('button', BTNCSS + ';display:block;width:100%;margin:16px 0 4px;font-size:22px', 'Start'); go.id = 'who-start'; who.appendChild(go);
     function check() { var ok = name.value.trim().length > 0 && age > 0; go.disabled = !ok; go.style.opacity = ok ? 1 : 0.45; }
     name.oninput = check; check();
-    go.onclick = function () { var n = name.value.trim().slice(0, 14); if (!n || !age) return; var p = { name: n, age: age, done: [], stars: {} }; PL.players.push(p); choosePlayer(p); };
+    go.onclick = function () { var n = name.value.trim().slice(0, 14); if (!n || !age) return; var p = { name: n, age: age, done: {}, stars: {} }; PL.players.push(p); choosePlayer(p); };
     who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:8px', 'Saved only on this device. No account needed.'));
     manageLink();
   }
@@ -127,6 +162,7 @@
     S.levels = LANDS[S.L.p].tiers[S.d]; S.li = i; S.level = S.levels[i];
     NR = S.level.rows || 3; PS = NR === 4 ? 0.8 : 1; OY = S.L.OY; CH = S.L.SH / NR; POLE = S.L.pole;
     S.orient = S.level.mirrors.map(function (m) { return m[2]; });
+    startMusic();
     S.hintsLeft = S.d >= 3 ? 1 : 99; S.hintsUsed = 0; S.lastMoveT = S.t;
     S.ang = S.orient.map(targetAngle);
     S.litAt = S.level.poles.map(function () { return false; });
@@ -134,8 +170,9 @@
     S.gemAt = (S.level.gems || []).map(function () { return false; }); S.gemGlow = S.gemAt.map(function () { return 0; });
     S.moves = 0; S.won = false; S.wonT = 0; S.hint = -1; S.parts = []; S.mix = 0;
     S.par = S.level.par;
+    S.budget = S.flames = Math.max(3, Math.ceil(S.par * 1.6)); S.refills = 0; S.chimeN = 0; S.outT = 0;
     retrace(true);
-    say(S.stepMsg ? S.stepMsg : i === 0 ? S.L.tip : (i === 1 && S.gemAt.length) ? 'Pass the light through the gems to collect them.' : 'Think first: where should the light turn?'); S.stepMsg = '';
+    say(S.stepMsg ? S.stepMsg : i === 0 ? (S.land === FIRST_PUZZLE ? 'Tap a mirror to turn it. Send the light up to the lantern. Each turn uses one flame.' : S.L.tip) : (i === 1 && S.gemAt.length) ? 'Pass the light through the gems to collect them.' : 'Think first: where should the light turn?'); S.stepMsg = '';
   }
   function retrace(fresh, keepFrom) {
     S.tr = trace(S.level, S.orient);
@@ -149,7 +186,18 @@
     S.reveal = fresh ? 0 : Math.min(keepFrom || 0, S.total);
   }
   function hitDist(h) { var b = S.br[h.b]; return b.start + pathLen(b.px.slice(0, h.k + 1)); }
-  function say(m) { S.msg = m; S.msgT = S.t; }
+  function say(m) { S.msg = m; S.msgT = S.t; speak(m); }
+  // every instruction is also said out loud with the device's own voice (nothing is sent anywhere)
+  var VOICE = null;
+  function pickVoice() { try { var vs = window.speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); }); VOICE = vs.filter(function (v) { return /samantha|female|zira|google us|karen|moira/i.test(v.name); })[0] || vs[0] || null; } catch (e) {} }
+  try { if (window.speechSynthesis) { pickVoice(); window.speechSynthesis.onvoiceschanged = pickVoice; } } catch (e) {}
+  function hush() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
+  function speak(m, again) {
+    if (!m || vid.style.display === 'flex') return; if (!again) S.lastSaid = m; S.saidN = (S.saidN || 0) + 1;
+    try { if (!S.sound || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return; hush();
+      var u = new window.SpeechSynthesisUtterance(String(m).replace(/[\u2713\u25cb\u25b6\u2605\u00b7]/g, ' ')); if (VOICE) u.voice = VOICE; u.lang = 'en-US'; u.rate = 0.92; u.pitch = 1.15; window.speechSynthesis.speak(u); } catch (e) {}
+  }
+  function news(m) { S.cardNews = m; S.cardNewsT = S.t; speak(m); }
 
   // ---------- sound (WebAudio, made in the page; starts on first tap) ----------
   var AC = null, master = null;
@@ -173,6 +221,24 @@
   var SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
   function sfxLit(n) { if (!audio()) return; bell(SCALE[Math.min(n, 5)], 0, 0.22); tone(SCALE[Math.min(n, 5)] * 2, 0.08, 0.6, 0.06, 'sine'); }
   function sfxWin() { if (!audio()) return; [0, 2, 3, 5, 3, 5].forEach(function (k, i) { bell(SCALE[k], 0.25 + i * 0.16, 0.16); }); tone(261.6, 0.25, 2.4, 0.10, 'sine'); tone(392, 0.25, 2.4, 0.07, 'sine'); }
+  function sfxChime(n) { if (!audio()) return; var f = SCALE[n % 6] * (n >= 6 ? 2 : 1); tone(f, 0, 0.5, 0.09, 'sine'); tone(f * 2, 0.02, 0.3, 0.035, 'sine'); }
+  function sfxGiggle() { if (!audio()) return; [880, 1175, 988, 1319, 1568].forEach(function (f, i) { tone(f, i * 0.07, 0.12, 0.09, 'triangle', f * 1.12); }); }
+  function sfxFlame() { if (!audio()) return; [659, 784, 988].forEach(function (f, i) { bell(f, i * 0.12, 0.14); }); }
+  // a small tune for each land: a soft plucked pattern in that land's own key and speed
+  var MUS = { timer: 0, step: 0, land: -1 };
+  var KEYS = [[220, [0, 3, 5, 7, 10]], [196, [0, 2, 4, 7, 9]], [246.9, [0, 3, 5, 7, 10]], [174.6, [0, 2, 5, 7, 9]], [207.7, [0, 1, 5, 7, 8]], [233.1, [0, 2, 4, 7, 9]]];
+  function startMusic() {
+    if (MUS.land === S.land && MUS.timer) return; stopMusic(); MUS.land = S.land; MUS.step = 0;
+    var k = KEYS[S.land % KEYS.length], beat = 420 + (S.land % 3) * 70, motif = []; var r = S.land * 7 + 3;
+    for (var i = 0; i < 8; i++) { r = (r * 73 + 11) % 97; motif.push(r % 6 === 5 ? -1 : r % 5); }
+    MUS.timer = setInterval(function () {
+      if (!AC || S.screen !== 'play' || !S.sound || vid.style.display === 'flex') return;
+      var n = motif[MUS.step % 8], bar = Math.floor(MUS.step / 8) % 4; MUS.step++;
+      if (n < 0) return; var f = k[0] * Math.pow(2, (k[1][n] + (bar === 3 ? 12 : 0)) / 12) * 2;
+      tone(f, 0, 0.9, 0.04, 'triangle'); tone(f * 2, 0, 0.4, 0.012, 'sine'); if (MUS.step % 8 === 1) tone(k[0], 0, 1.8, 0.04, 'sine');
+    }, beat);
+  }
+  function stopMusic() { if (MUS.timer) clearInterval(MUS.timer); MUS.timer = 0; MUS.land = -1; }
   function ambient() {
     // soft night drone + faint desert wind
     [110, 164.8, 220.5].forEach(function (f, i) {
@@ -196,8 +262,9 @@
   var motes = []; for (var i = 0; i < 46; i++) motes.push({ x: Math.random() * W, y: Math.random() * H, s: 0.3 + Math.random() * 0.9, p: Math.random() * 6.28 });
 
   // ---------- input ----------
-  var BTN = { sound: [W - 64, 34, 26], restart: [W - 128, 34, 26], hint: [W - 192, 34, 26] };
-  var UI = { back: [24, 20, 130, 46], watch: [W / 2 - 345, 478, 220, 66], quiz: [W / 2 - 110, 478, 220, 66], play: [W / 2 + 125, 478, 220, 66] };
+  var BTN = { sound: [W - 64, 34, 26], restart: [W - 128, 34, 26], hint: [W - 192, 34, 26], say: [W - 256, 34, 26] };
+  var UI = { back: [24, 20, 130, 46], watch: [W / 2 - 345, 478, 220, 66], quiz: [W / 2 - 110, 478, 220, 66], play: [W / 2 + 125, 478, 220, 66],
+    modes: [[W / 2 - 150, 566, 124, 44], [W / 2 - 12, 566, 124, 44], [W / 2 + 126, 566, 124, 44]], skip: [W - 180, H - 70, 150, 46] };
   function inBox(b, x, y) { return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]; }
   // the story's own video, shown inside the game (no link out)
   var vid = document.createElement('div');
@@ -206,7 +273,7 @@
   function watched(ep) { return !!(ME && ME.watched && ME.watched[ep]); }
   function ready(ep) { return watched(ep) && (quizDone(ep) || !(window.QUIZ && window.QUIZ[ep] && window.QUIZ[ep].length)); } // story watched and its questions answered
   function quizDone(ep) { return !!(ME && ME.quiz && ME.quiz[ep]); }
-  function markWatched(l) { if (!ME) return; if (!ME.watched) ME.watched = {}; if (!ME.watched[l.ep]) { ME.watched[l.ep] = true; S.cardNews = 'You watched the story! The story lantern is lit.'; S.cardNewsT = S.t; ME.stars['w' + l.ep] = 1; savePlayers(); } }
+  function markWatched(l) { if (!ME) return; if (!ME.watched) ME.watched = {}; if (!ME.watched[l.ep]) { ME.watched[l.ep] = true; news('You watched the story! The story lantern is lit.'); ME.stars['w' + l.ep] = 1; savePlayers(); } }
   var ytWait = null, VT = null;
   function ytApi() { // YouTube's own player script, so the game can tell how much of the story was watched
     if (ytWait) return ytWait;
@@ -220,7 +287,7 @@
     return ytWait;
   }
   function showVideo(l) {
-    if (master) master.gain.value = 0;
+    if (master) master.gain.value = 0; hush();
     vid.innerHTML = ''; vid.style.display = 'flex';
     var box = el('div', 'width:min(94vw,150vh);aspect-ratio:16/9;max-height:78vh;border:2px solid rgba(255,214,120,.9);border-radius:14px;background:#000;overflow:hidden'); box.id = 'story-video';
     var holder = el('div', 'width:100%;height:100%'); box.appendChild(holder); box.style.position = 'relative';
@@ -266,11 +333,11 @@
       quiz.innerHTML = ''; quiz.style.display = 'block';
       if (qi >= items.length) {
         if (ME) { if (!ME.quiz) ME.quiz = {}; ME.quiz[l.ep] = true; ME.stars['q' + l.ep] = Math.max(ME.stars['q' + l.ep] || 0, firstTry === items.length ? 3 : 2); savePlayers(); }
-        quiz.appendChild(el('div', 'font:bold 28px Georgia,serif;color:#ffe2a0;margin-bottom:8px', 'Well done!'));
+        quiz.appendChild(el('div', 'font:bold 28px Georgia,serif;color:#ffe2a0;margin-bottom:8px', 'Well done!')); speak('Well done! You answered every question.');
         quiz.appendChild(el('div', 'font-size:19px;margin-bottom:14px', 'You answered every question. ' + (firstTry === items.length ? 'Three' : 'Two') + ' bonus stars for you!'));
-        var ok = el('button', BTNCSS + ';font-size:20px', 'Back to the story'); ok.id = 'quiz-done'; ok.onclick = function () { quiz.style.display = 'none'; S.cardNews = 'Questions answered! Bonus stars added.'; S.cardNewsT = S.t; sfxWin(); }; quiz.appendChild(ok); return;
+        var ok = el('button', BTNCSS + ';font-size:20px', 'Back to the story'); ok.id = 'quiz-done'; ok.onclick = function () { quiz.style.display = 'none'; news('Questions answered! Bonus stars added.'); sfxWin(); }; quiz.appendChild(ok); return;
       }
-      var it = items[qi], tried = false;
+      var it = items[qi], tried = false; speak(it.q);
       quiz.appendChild(el('div', 'font-size:15px;opacity:.75;margin-bottom:6px', 'Question ' + (qi + 1) + ' of ' + items.length));
       quiz.appendChild(el('div', 'font:bold 23px Georgia,serif;color:#ffe2a0;margin-bottom:12px;line-height:1.3', it.q));
       var hint = el('div', 'display:none;font-size:17px;font-style:italic;line-height:1.4;background:rgba(255,214,120,.12);border-radius:12px;padding:10px 12px;margin:8px 0');
@@ -288,6 +355,67 @@
     }
     draw();
   }
+  // out of flames: never a fail. Little Light offers a number question for the child's age (or listening, when a recording is there) to earn three more.
+  var earn = document.createElement('div');
+  earn.style.cssText = who.style.cssText + ';width:min(94vw,560px);z-index:6'; earn.style.display = 'none'; document.body.appendChild(earn);
+  var SAL = null; try { SAL = new window.Audio(); SAL.preload = 'auto'; SAL.ok = false; SAL.addEventListener('canplaythrough', function () { SAL.ok = true; }); SAL.addEventListener('error', function () { SAL.ok = false; }); SAL.src = 'salawat.mp3'; } catch (e) { SAL = null; }
+  function mathQ() {
+    var g = group(), r = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }, a, b, q, ans, sp;
+    var kind = g === 0 ? r(0, 1) : g === 1 ? r(0, 2) : r(1, 3);
+    if (kind === 0) { a = g === 0 ? r(1, 9) : r(11, 49); b = g === 0 ? r(1, 10 - a > 0 ? 10 - a : 1) : r(5, 40); ans = a + b; q = a + ' + ' + b; sp = a + ' plus ' + b; }
+    else if (kind === 1) { a = g === 0 ? r(3, 10) : g === 1 ? r(20, 60) : r(40, 150); b = g === 0 ? r(1, a - 1) : r(5, 19); ans = a - b; q = a + ' \u2212 ' + b; sp = a + ' minus ' + b; }
+    else if (kind === 2) { a = g === 1 ? r(2, 5) : r(3, 12); b = g === 1 ? r(2, 10) : r(3, 12); ans = a * b; q = a + ' \u00d7 ' + b; sp = a + ' times ' + b; }
+    else { b = r(2, 9); ans = r(2, 12); a = b * ans; q = a + ' \u00f7 ' + b; sp = a + ' divided by ' + b; }
+    var opts = [ans], tries = 0; while (opts.length < 3 && tries++ < 50) { var w = ans + [-10, -3, -2, -1, 1, 2, 3, 10][r(0, 7)]; if (w >= 0 && opts.indexOf(w) < 0) opts.push(w); }
+    return { q: q, sp: sp, ans: ans, opts: opts.sort(function () { return Math.random() - 0.5; }) };
+  }
+  function giveFlames() { S.flames += 3; S.refills++; S.earnOpen = false; S.outT = 0; S.lastMoveT = S.t; earn.style.display = 'none'; sfxFlame(); say('Three more flames! Keep going.'); if (master) master.gain.value = S.sound ? 0.9 : 0; }
+  function showEarn() {
+    S.earnOpen = true; earn.innerHTML = ''; earn.style.display = 'block';
+    earn.appendChild(el('div', 'font:bold 27px Georgia,serif;color:#ffe2a0;margin-bottom:6px', 'Little Light needs more flames'));
+    var m = mathQ();
+    earn.appendChild(el('div', 'font-size:18px;margin-bottom:10px', 'Answer this to earn 3 flames:'));
+    earn.appendChild(el('div', 'font:bold 44px Georgia,serif;color:#fff3d6;margin:6px 0 12px', m.q + ' = ?'));
+    speak('I need more flames. What is ' + m.sp + '?');
+    var msg = el('div', 'font-size:16px;min-height:22px;color:#ffd0a0;margin-top:4px', '');
+    m.opts.forEach(function (v) { var b = el('button', BTNCSS + ';font-size:26px;min-width:96px;padding:14px 10px', String(v)); b.className = 'earn-opt'; b.setAttribute('data-right', v === m.ans ? '1' : '0');
+      b.onclick = function () { if (v === m.ans) giveFlames(); else { b.disabled = true; b.style.opacity = 0.35; msg.textContent = 'Not that one. Try again.'; speak('Not that one. Try again.', true); if (audio()) tone(220, 0, 0.2, 0.12, 'triangle'); } };
+      earn.appendChild(b); });
+    earn.appendChild(msg);
+    if (SAL && SAL.ok) { // the listening choice appears only when the recording is in the game
+      earn.appendChild(el('div', 'font-size:16px;opacity:.8;margin:10px 0 4px', 'or'));
+      var lb = el('button', BTNCSS + ';font-size:19px', '\u266b  Listen and earn 3 flames'); lb.id = 'earn-listen'; lb.onclick = showListen; earn.appendChild(lb);
+    }
+    var again = el('button', 'display:block;margin:12px auto 0;font:15px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;cursor:pointer', 'Start this puzzle again instead'); again.id = 'earn-restart';
+    again.onclick = function () { S.earnOpen = false; earn.style.display = 'none'; loadLevel(S.li); }; earn.appendChild(again);
+  }
+  function showListen() {
+    earn.innerHTML = ''; hush(); if (master) master.gain.value = 0;
+    earn.appendChild(el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'Listen to the salawat'));
+    earn.appendChild(el('div', 'width:74px;height:74px;border-radius:50%;margin:8px auto 14px;background:radial-gradient(circle at 40% 35%,#fffdf0,#ffe08a 55%,#f5a83a);box-shadow:0 0 44px 14px rgba(255,200,90,.5)', ''));
+    var note = el('div', 'font-size:18px;min-height:24px', 'Listen quietly to the end. Then the flames come.'); earn.appendChild(note);
+    var fin = false, done = function () { if (fin) return; fin = true; SAL.removeEventListener('ended', done); giveFlames(); };
+    SAL.addEventListener('ended', done);
+    try { SAL.currentTime = 0; var pr = SAL.play(); if (pr && pr.catch) pr.catch(function () { note.textContent = 'The recording could not play. Try the number question.'; }); } catch (e) {}
+    var back = el('button', 'display:block;margin:14px auto 0;font:15px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;cursor:pointer', 'Back'); back.onclick = function () { fin = true; SAL.removeEventListener('ended', done); try { SAL.pause(); } catch (e) {} if (master) master.gain.value = S.sound ? 0.9 : 0; showEarn(); }; earn.appendChild(back);
+  }
+  // when a land is finished: it glows on the map, its level is marked, and its lantern joins the collection
+  function finishLand() {
+    var ep = S.L.ep, first = !(ME && ME.lan && ME.lan[ep]); S.done[S.land] = true;
+    if (ME) { ME.done[ep] = true; ME.clear[ep + '-' + (S.mode || 0)] = true; ME.lan[ep] = true; savePlayers(); }
+    return first;
+  }
+  // the lantern game after a land: watch the lanterns light up in order, then tap them in the same order (practises memory)
+  var MEMX = [W / 2 - 300, W / 2 - 100, W / 2 + 100, W / 2 + 300], MEMY = 360;
+  function startMemory() {
+    var n = 3 + group() + (S.mode || 0), seq = [], prev = -1; for (var i = 0; i < n; i++) { var k; do { k = Math.floor(Math.random() * 4); } while (k === prev); seq.push(k); prev = k; }
+    S.mem = { seq: seq, phase: 'show', t0: S.t + 1.2, at: 0, flash: -1, flashT: 0, done: false, tries: 0 }; S.screen = 'memory';
+    speak('The lantern game! Watch the lanterns, then tap them in the same order.');
+  }
+  function endMemory(won) {
+    if (won && ME) { ME.stars['m' + S.L.ep] = Math.max(ME.stars['m' + S.L.ep] || 0, S.mem.tries === 0 ? 3 : 2); savePlayers(); }
+    S.landWin = S.t; S.screen = 'map'; S.mapT = S.t; sfxLit(4); stopMusic();
+  }
   function inBtn(b, x, y) { return Math.hypot(x - b[0], y - b[1]) <= b[2] + 6; }
   function pointer(e) {
     var r = cv.getBoundingClientRect(); var x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
@@ -296,16 +424,21 @@
     if (S.screen === 'who') return;
     if (S.screen === 'story') {
       var cl = LAND[S.card];
-      if (inBox(UI.back, x, y)) { S.screen = 'map'; S.mapT = S.t - 99; return; }
+      if (inBox(UI.back, x, y)) { S.screen = 'map'; S.mapT = S.t - 99; hush(); return; }
+      if (inBtn(BTN.sound, x, y)) { speak(S.lastSaid, true); return; }
+      if (cl.puzzle) for (var mi = 0; mi < 3; mi++) if (inBox(UI.modes[mi], x, y)) {
+        if (mi === 2 && !hardOpen(cl.ep)) { news('Finish Medium here to open Hard.'); tone(300, 0, 0.15, 0.1); return; }
+        if (S.mode !== mi) { S.mode = mi; if (ME) { ME.mode[cl.ep] = mi; savePlayers(); } if (S.resume && S.resume.land === S.card) S.resume = null; sfxLit(mi); speak(MODES[mi]); }
+        return; }
       if (inBox(UI.watch, x, y)) { showVideo(cl); return; }
-      if (inBox(UI.quiz, x, y)) { if (watched(cl.ep)) showQuiz(cl); else { S.cardNews = 'Watch the story first, then the questions open.'; S.cardNewsT = S.t; tone(300, 0, 0.15, 0.1); } return; }
+      if (inBox(UI.quiz, x, y)) { if (watched(cl.ep)) showQuiz(cl); else { news('Watch the story first, then the questions open.'); tone(300, 0, 0.15, 0.1); } return; }
       if (inBox(UI.play, x, y)) {
         if (cl.puzzle) {
           var st0 = (S.resume && S.resume.land === S.card) ? S.resume.li : 0, lastI = LANDS[cl.p].tiers[0].length - 1;
-          if (st0 >= lastI && !ready(cl.ep)) { S.cardNews = watched(cl.ep) ? 'Answer the questions to open the last puzzle.' : 'Watch the story to open the last puzzle.'; S.cardNewsT = S.t; tone(300, 0, 0.15, 0.1); return; }
+          if (st0 >= lastI && !ready(cl.ep)) { news(watched(cl.ep) ? 'Answer the questions to open the last puzzle.' : 'Watch the story to open the last puzzle.'); tone(300, 0, 0.15, 0.1); return; }
           S.resume = null; S.screen = 'play'; loadLevel(st0, S.card); sfxLit(3); }
-        else if (!ready(cl.ep)) { S.cardNews = watched(cl.ep) ? 'Answer the questions, then the light travels on.' : 'Watch the story first, then the light travels on.'; S.cardNewsT = S.t; tone(300, 0, 0.15, 0.1); }
-        else { S.done[S.card] = true; if (ME) { ME.done[S.card] = true; savePlayers(); } S.screen = 'map'; S.mapT = S.t; sfxWin(); }
+        else if (!ready(cl.ep)) { news(watched(cl.ep) ? 'Answer the questions, then the light travels on.' : 'Watch the story first, then the light travels on.'); tone(300, 0, 0.15, 0.1); }
+        else { S.done[S.card] = true; if (ME) { ME.done[cl.ep] = true; savePlayers(); } S.screen = 'map'; S.mapT = S.t; sfxWin(); speak('The light travels on.'); }
       }
       return;
     }
@@ -314,25 +447,42 @@
       var pick = -1, pd = 30;
       LAND.forEach(function (l, i) { var open = i === 0 || S.done[i - 1], d = Math.hypot(x - l.map[0], y - l.map[1]); if (open && d < pd) { pd = d; pick = i; } });
       if (pick < 0) { var cur = S.done.indexOf(false); if (cur >= 0 && S.labelBox && x >= S.labelBox[0] && x <= S.labelBox[0] + S.labelBox[2] && y >= S.labelBox[1] && y <= S.labelBox[1] + S.labelBox[3]) pick = cur; } // the label is tappable too
-      if (pick >= 0) { S.screen = 'story'; S.card = pick; S.cardT = S.t; sfxLit(2); }
+      if (pick >= 0) { S.screen = 'story'; S.card = pick; S.cardT = S.t; S.cardNews = ''; sfxLit(2); var pl = LAND[pick]; S.mode = (ME && ME.mode[pl.ep]) || 0; if (S.mode === 2 && !hardOpen(pl.ep)) S.mode = 1;
+        speak('Story ' + pl.ep + '. ' + pl.hook + ' ' + (!watched(pl.ep) ? 'First, watch the story.' : !quizDone(pl.ep) ? 'Now answer the questions about the story.' : pl.puzzle ? 'Choose a level and play the puzzles.' : 'Tap, carry the light on.')); }
       return;
     }
-    if (inBtn(BTN.sound, x, y)) { S.sound = !S.sound; if (master) master.gain.value = S.sound ? 0.9 : 0; return; }
+    if (S.screen === 'memory') {
+      var M = S.mem; if (inBox(UI.skip, x, y)) { endMemory(false); return; }
+      if (M.done) { if (S.t - M.doneT > 1.6) endMemory(true); return; }
+      if (M.phase !== 'input') return;
+      for (var q = 0; q < 4; q++) if (Math.hypot(x - MEMX[q], y - MEMY) < 86) {
+        M.flash = q; M.flashT = S.t; sfxLit(q + 1);
+        if (q === M.seq[M.at]) { M.at++; if (M.at >= M.seq.length) { M.done = true; M.doneT = S.t; sfxWin(); speak('You remembered them all! The lantern of this place is yours.'); for (var z = 0; z < 4; z++) burst(MEMX[z], MEMY, 26, '255,220,140', 150); } }
+        else { M.tries++; M.phase = 'show'; M.t0 = S.t + 1.4; M.at = 0; if (audio()) tone(200, 0.1, 0.25, 0.12, 'triangle'); speak('Almost. Watch again.'); }
+        return; }
+      return;
+    }
+    if (S.earnOpen) return;
+    if (inBtn(BTN.sound, x, y)) { S.sound = !S.sound; if (master) master.gain.value = S.sound ? 0.9 : 0; if (!S.sound) hush(); return; }
+    if (inBtn(BTN.say, x, y)) { S.msgT = S.t; speak(S.lastSaid, true); return; }
     if (inBtn(BTN.restart, x, y)) { var keepD = S.d; loadLevel(S.li); sfxTurn(); return; }
-    if (inBox(UI.back, x, y) && !S.won) { S.screen = 'map'; S.mapT = S.t - 99; return; }
+    if (inBox(UI.back, x, y) && !S.won) { S.screen = 'map'; S.mapT = S.t - 99; stopMusic(); hush(); return; }
     if (S.won) {
       if (S.t - S.wonT > 3.2) { if (S.li + 1 < S.levels.length) {
           // one soft gate: the last puzzle of a story opens once its video has been watched
-          if (S.li + 1 === S.levels.length - 1 && !ready(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; S.cardNews = watched(S.L.ep) ? 'One puzzle left! Answer the questions to open it.' : 'One puzzle left! Watch the story and answer the questions to open it.'; S.cardNewsT = S.t; }
+          if (S.li + 1 === S.levels.length - 1 && !ready(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); news(watched(S.L.ep) ? 'One puzzle left! Answer the questions to open it.' : 'One puzzle left! Watch the story and answer the questions to open it.'); }
           else loadLevel(S.li + 1);
-        } else { S.landWin = S.t; S.done[S.land] = true; if (ME) { ME.done[S.land] = true; savePlayers(); } S.screen = 'map'; S.mapT = S.t; sfxLit(4); } }
+        } else { S.newLantern = finishLand(); startMemory(); } }
       return;
     }
     if (inBtn(BTN.hint, x, y)) { if (S.hintsLeft <= 0) { say('No more hints here. You can do it!'); return; } S.hintsLeft--; S.hintsUsed++; var sol = solve(S.level, S.orient); for (var k = 0; k < sol.orient.length; k++) if (sol.orient[k] !== S.orient[k]) { S.hint = k; S.hintT = S.t; break; } say('Try the glowing mirror.'); tone(660, 0, 0.3, 0.1); return; }
+    var sp0 = cellXY(-0.9, S.level.src); if (Math.hypot(x - sp0[0], y - sp0[1]) < 54) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); burst(sp0[0], sp0[1], 16, '255,225,150', 110); say(['You can do it!', 'I love the light!', 'Look where the light turns.', 'Hee hee! That tickles.'][Math.floor(Math.random() * 4)]); return; }
     var best = -1, bd = NR === 4 ? 50 : 60;
     S.level.mirrors.forEach(function (m, i) { var p = cellXY(m[0], m[1]); var d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = i; } });
     if (best >= 0 && S.level.mirrors[best][3] === 'f') { say('That mirror is bolted in place.'); tone(140, 0, 0.12, 0.2, 'square'); return; }
+    if (best >= 0 && S.flames <= 0) { showEarn(); return; }
     if (best >= 0) {
+      S.flames--; S.llKick = S.t; S.llLook = cellXY(S.level.mirrors[best][0], S.level.mirrors[best][1]); S.chimeN = 0;
       // keep the beam up to this mirror, regrow the rest
       var keep = S.reveal;
       S.tr.hits.forEach(function (h) { if (h.i === best) keep = Math.min(keep, hitDist(h)); });
@@ -430,20 +580,27 @@
     ctx.beginPath(); ctx.moveTo(x - 42, y + 30); ctx.lineTo(x - 34, y - 8); ctx.lineTo(x - 10, y - 32); ctx.lineTo(x + 22, y - 26); ctx.lineTo(x + 42, y + 2); ctx.lineTo(x + 38, y + 30); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(25,18,22,.7)'; ctx.lineWidth = 2; ctx.stroke(); ctx.strokeStyle = 'rgba(255,240,220,.18)'; ctx.beginPath(); ctx.moveTo(x - 30, y - 6); ctx.lineTo(x - 8, y - 27); ctx.lineTo(x + 18, y - 22); ctx.stroke(); }
   function drawLittleLight(x, y, mood) {
-    var bob = Math.sin(S.t * 2.2) * 6; y += bob; var r = 24 + Math.sin(S.t * 3.1) * 1.5;
-    ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 120, '255,190,80', 0.28); glow(ctx, x, y, 58, '255,225,140', 0.6);
-    ctx.save(); ctx.translate(x, y); ctx.rotate(S.t * 0.4); ctx.strokeStyle = 'rgba(255,235,170,.35)'; ctx.lineWidth = 2.5; for (var k = 0; k < 8; k++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(r + 6, 0); ctx.lineTo(r + 16 + 4 * Math.sin(S.t * 5 + k), 0); ctx.stroke(); } ctx.restore();
-    ctx.globalCompositeOperation = 'source-over';
-    var g = ctx.createRadialGradient(x - 7, y - 8, 2, x, y, r); g.addColorStop(0, '#fffdf0'); g.addColorStop(0.55, '#ffe08a'); g.addColorStop(1, '#f5a83a'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
-    var blink = (S.t % 4.2) < 0.12; ctx.fillStyle = '#7a4a12';
-    if (mood === 'cheer' || blink) { ctx.strokeStyle = '#7a4a12'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; [-8, 8].forEach(function (dx) { ctx.beginPath(); ctx.arc(x + dx, y - 2, 3.5, Math.PI, 0); ctx.stroke(); }); }
-    else { ctx.beginPath(); ctx.arc(x - 8, y - 3, 3, 0, 6.283); ctx.arc(x + 8, y - 3, 3, 0, 6.283); ctx.fill(); }
-    ctx.strokeStyle = '#7a4a12'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y + 3, mood === 'cheer' ? 9 : 7, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    var kick = Math.max(0, 1 - (S.t - (S.llKick || -9)) / 0.45), spin = Math.max(0, 1 - (S.t - (S.llSpin || -9)) / 0.7);
+    var bob = Math.sin(S.t * 2.2) * 5 - Math.sin(kick * Math.PI) * 16; y += bob; var r = 23 + Math.sin(S.t * 3.1) * 1.2;
+    var sway = Math.sin(S.t * 5.3) * 3 + Math.sin(S.t * 8.1) * 1.5;
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 110, '255,180,70', 0.26); glow(ctx, x, y, 54, '255,225,140', 0.55); ctx.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.translate(x, y); ctx.rotate(spin * spin * 6.283); ctx.scale(1 + 0.12 * Math.sin(kick * Math.PI), 1 - 0.1 * Math.sin(kick * Math.PI));
+    // flame body: round at the bottom, a dancing tip on top
+    var g = ctx.createRadialGradient(-5, 2, 2, 0, 2, r * 1.5); g.addColorStop(0, '#fffdf0'); g.addColorStop(0.5, '#ffe08a'); g.addColorStop(1, '#f08a22'); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(sway, -r * 1.9); ctx.bezierCurveTo(r * 0.5 + sway * 0.4, -r * 1.2, r * 1.15, -r * 0.5, r, 4); ctx.bezierCurveTo(r, r * 1.0, -r, r * 1.0, -r, 4); ctx.bezierCurveTo(-r * 1.15, -r * 0.5, -r * 0.3 + sway * 0.4, -r * 1.1, sway, -r * 1.9); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,240,.55)'; ctx.beginPath(); ctx.moveTo(sway * 0.6, -r * 1.2); ctx.bezierCurveTo(r * 0.35, -r * 0.7, r * 0.4, -r * 0.3, 0, -r * 0.25); ctx.bezierCurveTo(-r * 0.4, -r * 0.3, -r * 0.3, -r * 0.7, sway * 0.6, -r * 1.2); ctx.fill();
+    var lx = 0, ly = 0; if (S.llLook && kick > 0) { var dx = S.llLook[0] - x, dy = S.llLook[1] - y, dd = Math.hypot(dx, dy) || 1; lx = dx / dd * 2.5; ly = dy / dd * 2; }
+    var blink = (S.t % 4.2) < 0.12; ctx.fillStyle = '#7a4a12'; ctx.strokeStyle = '#7a4a12'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    if (mood === 'cheer' || blink || spin > 0) { [-8, 8].forEach(function (dx2) { ctx.beginPath(); ctx.arc(dx2, 3, 3.5, Math.PI, 0); ctx.stroke(); }); }
+    else { ctx.beginPath(); ctx.arc(-8 + lx, 2 + ly, 3, 0, 6.283); ctx.arc(8 + lx, 2 + ly, 3, 0, 6.283); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0, 8, mood === 'cheer' || spin > 0 ? 9 : 7, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ctx.restore();
   }
   function text(s, x, y, size, col, align, bold) { ctx.font = (bold ? 'bold ' : '') + size + 'px Georgia, serif'; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(s, x + 1.5, y + 2); ctx.fillStyle = col; ctx.fillText(s, x, y); }
   function button(b, icon, on) { ctx.fillStyle = 'rgba(20,18,46,.72)'; ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = ctx.fillStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; var x = b[0], y = b[1];
     if (icon === 'restart') { ctx.beginPath(); ctx.arc(x, y, 11, -1.2, 3.6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 1, y - 17); ctx.lineTo(x + 10, y - 11); ctx.lineTo(x + 1, y - 5); ctx.fill(); }
+    if (icon === 'say') { ctx.lineWidth = 2.5; roundRect(x - 13, y - 11, 26, 18, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 6, y + 7); ctx.lineTo(x - 9, y + 14); ctx.lineTo(x + 1, y + 7); ctx.fill(); ctx.beginPath(); ctx.arc(x - 6, y - 2, 1.8, 0, 6.283); ctx.arc(x, y - 2, 1.8, 0, 6.283); ctx.arc(x + 6, y - 2, 1.8, 0, 6.283); ctx.fill(); }
     if (icon === 'hint') { ctx.beginPath(); ctx.arc(x, y - 3, 8, 0, 6.283); ctx.fill(); ctx.fillRect(x - 4, y + 6, 8, 5); }
     if (icon === 'sound') { ctx.beginPath(); ctx.moveTo(x - 11, y - 4); ctx.lineTo(x - 5, y - 4); ctx.lineTo(x + 2, y - 11); ctx.lineTo(x + 2, y + 11); ctx.lineTo(x - 5, y + 4); ctx.lineTo(x - 11, y + 4); ctx.closePath(); ctx.fill();
       if (on) { ctx.beginPath(); ctx.arc(x + 3, y, 8, -0.8, 0.8); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x + 14, y + 6); ctx.moveTo(x + 14, y - 6); ctx.lineTo(x + 6, y + 6); ctx.stroke(); } } }
@@ -455,6 +612,7 @@
     if (S.screen === 'title' || S.screen === 'who') { drawTitle(); requestAnimationFrame(frame); return; }
     if (S.screen === 'map') { drawMap(); requestAnimationFrame(frame); return; }
     if (S.screen === 'story') { drawStory(); requestAnimationFrame(frame); return; }
+    if (S.screen === 'memory') { drawMemory(dt); requestAnimationFrame(frame); return; }
     if (S.L.bgI.ok) ctx.drawImage(S.L.bgI, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
     // the painted scene itself brightens: fade toward the fully lit painting as lanterns are lit
     var winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.6) : 0;
@@ -486,7 +644,7 @@
       if (on && !S.gemAt[i]) { burst(p[0], p[1], 14, '150,230,255', 110); if (audio()) { tone(1568, 0, 0.35, 0.12, 'sine'); tone(2093, 0.07, 0.4, 0.08, 'sine'); } }
       S.gemAt[i] = on; S.gemGlow[i] += ((on ? 1 : 0) - S.gemGlow[i]) * Math.min(1, dt * 8);
     });
-    if (!S.won && litCount === S.level.poles.length && S.reveal >= S.total) { S.won = true; S.wonT = S.t; adapt(); if (ME) { var sk = S.land + '-' + S.li; S.newStars = Math.max(0, starsNow() - (ME.stars[sk] || 0)); ME.stars[sk] = Math.max(ME.stars[sk] || 0, starsNow()); savePlayers(); } sfxWin(); for (var q = 0; q < 5; q++) burst(200 + Math.random() * 880, 200 + Math.random() * 300, 30, q % 2 ? '255,230,150' : '160,230,255', 160); }
+    if (!S.won && litCount === S.level.poles.length && S.reveal >= S.total) { S.won = true; S.wonT = S.t; if (ME) { var sk = S.L.ep + '-' + S.li + '-' + (S.mode || 0); S.newStars = Math.max(0, starsNow() - (ME.stars[sk] || 0)); ME.stars[sk] = Math.max(ME.stars[sk] || 0, starsNow()); savePlayers(); } sfxWin(); speak(S.li + 1 < S.levels.length ? 'The lantern is lit! Well done.' : S.L.done); for (var q = 0; q < 5; q++) burst(200 + Math.random() * 880, 200 + Math.random() * 300, 30, q % 2 ? '255,230,150' : '160,230,255', 160); }
 
     // darkness layer with real light holes
     var lightFrac = S.litGlow.reduce(function (a, b) { return a + b; }, 0) / S.level.poles.length;
@@ -508,7 +666,10 @@
     // objects (back to front by row)
     var objs = [];
     S.level.rocks.forEach(function (r) { objs.push([r[1], function () { var p = cellXY(r[0], r[1]); scaled(p[0], p[1], function () { drawRock(r); }); }]); });
-    var visHits = {}; S.tr.hits.forEach(function (h) { if (hitDist(h) <= S.reveal + 1) visHits[h.i] = true; });
+    var visHits = {}, nHit = 0; S.tr.hits.forEach(function (h) { if (hitDist(h) <= S.reveal + 1) { if (!visHits[h.i]) nHit++; visHits[h.i] = true; } });
+    if (nHit > S.chimeN && !S.won) { sfxChime(nHit - 1); } S.chimeN = nHit; // a rising chime each time the light reaches one more mirror
+    // out of flames and the light has settled without lighting every lantern: offer a way to earn more
+    if (!S.won && S.flames <= 0 && !S.earnOpen && S.reveal >= S.total) { if (!S.outT) S.outT = S.t; else if (S.t - S.outT > 1.1 && litCount < S.level.poles.length) showEarn(); }
     S.level.poles.forEach(function (c, i) { drawPoleFx(i); });
     (S.level.gems || []).forEach(function (gm, i) { objs.push([gm[1] - 0.2, function () { drawGem(gm, i); }]); });
     S.level.mirrors.forEach(function (m, i) { objs.push([m[1] + 0.1, function () { var p = cellXY(m[0], m[1]); scaled(p[0], p[1], function () { drawMirror(i, !!visHits[i]); }); }]); });
@@ -534,7 +695,8 @@
     // particles
     for (var k2 = S.parts.length - 1; k2 >= 0; k2--) { var P = S.parts[k2]; P.life += dt; if (P.life > P.max) { S.parts.splice(k2, 1); continue; } P.vy += 60 * dt; P.x += P.vx * dt; P.y += P.vy * dt; var al = 1 - P.life / P.max; glow(ctx, P.x, P.y, P.r * 3.2, P.col, al); }
     ctx.globalCompositeOperation = 'source-over';
-    drawLittleLight(src[0], src[1], S.won ? 'cheer' : '');
+    drawLamp(src[0], src[1] + 30);
+    drawLittleLight(src[0], src[1] - 6, S.won ? 'cheer' : '');
 
     if (winE > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,' + 0.10 * winE + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
     drawHud(litCount);
@@ -544,16 +706,20 @@
 
   function drawHud(litCount) {
     var g = ctx.createLinearGradient(0, 0, 0, 96); g.addColorStop(0, 'rgba(8,8,28,.92)'); g.addColorStop(1, 'rgba(8,8,28,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 96);
-    pill(UI.back, '\u2039 Map'); text(S.L.name, 172, 30, 26, '#ffe2a0', 'left', true); text('Story ' + S.L.ep + '  \u00b7  Puzzle ' + (S.li + 1) + ' of ' + S.levels.length, 172, 60, 18, 'rgba(255,240,215,.85)');
+    pill(UI.back, '\u2039 Map'); text(S.L.name, 172, 30, 26, '#ffe2a0', 'left', true); text('Story ' + S.L.ep + '  \u00b7  ' + MODES[S.mode || 0] + '  \u00b7  Puzzle ' + (S.li + 1) + ' of ' + S.levels.length, 172, 60, 18, 'rgba(255,240,215,.85)');
+    // flames: one for each turn the child may still make
+    var fn = Math.max(S.budget, S.flames), fx0 = W / 2 - (fn - 1) * 13;
+    for (var fi = 0; fi < fn; fi++) drawFlame(fx0 + fi * 26, 82, fi < S.flames, fi);
+    if (S.flames <= 2 && !S.won) text(S.flames === 0 ? 'No flames left' : S.flames === 1 ? '1 flame left' : '', W / 2 + fn * 13 + 14, 80, 16, '#ffb38a', 'left');
     var ng = S.gemAt.length; if (ng) { var gotN = S.gemAt.filter(Boolean).length; text('\u25c6 ' + gotN + ' / ' + ng, W / 2 + 70 + (S.level.poles.length - 1) * 22, 37, 20, gotN === ng ? '#ffd66e' : '#9fd8ff', 'left', true); }
     // lantern counter
     var n = S.level.poles.length, x0 = W / 2 - (n - 1) * 22;
     for (var i = 0; i < n; i++) { var on = i < litCount, x = x0 + i * 44; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, 36, 26, '255,190,80', 0.6); ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.55)'; ctx.beginPath(); ctx.moveTo(x - 9, 24); ctx.lineTo(x + 9, 24); ctx.lineTo(x + 7, 50); ctx.lineTo(x - 7, 50); ctx.closePath(); ctx.fill(); ctx.strokeStyle = on ? '#fff3c4' : 'rgba(200,205,230,.5)'; ctx.lineWidth = 2; ctx.stroke(); }
-    button(BTN.hint, 'hint'); button(BTN.restart, 'restart'); button(BTN.sound, 'sound', S.sound);
+    button(BTN.say, 'say'); button(BTN.hint, 'hint'); button(BTN.restart, 'restart'); button(BTN.sound, 'sound', S.sound);
     // Little Light's tip
     var age = S.t - S.msgT; if (S.msg && age < 6 && !S.won) { var a = Math.min(1, age * 3) * Math.min(1, (6 - age) * 2); ctx.globalAlpha = a; ctx.font = '20px Georgia, serif'; var w = ctx.measureText(S.msg).width + 44;
-      ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(W / 2 - w / 2, 92, w, 42, 21); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(S.msg, W / 2, 113, 20, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
+      ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(W / 2 - w / 2, 104, w, 42, 21); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(S.msg, W / 2, 125, 20, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
   }
   function pill(b, label, big) { ctx.fillStyle = 'rgba(20,18,46,.82)'; roundRect(b[0], b[1], b[2], b[3], Math.min(24, b[3] / 2)); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke(); text(label, b[0] + b[2] / 2, b[1] + b[3] / 2 + 1, big ? 26 : 20, '#ffe2a0', 'center', true); }
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -564,39 +730,72 @@
     var stars = starsNow();
     for (var i = 0; i < 3; i++) { var x = W / 2 - 62 + i * 62, on = i < stars, sc = on ? 1 + 0.08 * Math.sin(S.t * 5 + i) : 1; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, 356, 34, '255,200,90', 0.6); ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.45)'; ctx.beginPath(); for (var k = 0; k < 10; k++) { var r = (k % 2 ? 9 : 21) * sc, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * r, 356 + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); }
-    var ngw = S.gemAt.length, gw = S.gemAt.filter(Boolean).length; text(S.moves + (S.moves === 1 ? ' turn' : ' turns') + (ngw ? '   \u25c6 ' + gw + ' of ' + ngw + ' gems' : ''), W / 2, 402, 19, 'rgba(255,240,215,.85)', 'center');
-    if (S.t - S.wonT > 3.2) text(S.li + 1 < S.levels.length ? 'Tap to carry the light onward' : 'Tap to return', W / 2, 434, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center');
+    var ngw = S.gemAt.length, gw = S.gemAt.filter(Boolean).length; text(S.moves + (S.moves === 1 ? ' turn' : ' turns') + '   ' + S.flames + (S.flames === 1 ? ' flame left' : ' flames left') + (ngw ? '   \u25c6 ' + gw + ' of ' + ngw + ' gems' : ''), W / 2, 402, 19, 'rgba(255,240,215,.85)', 'center');
+    if (S.t - S.wonT > 3.2) text(S.li + 1 < S.levels.length ? 'Tap to carry the light onward' : 'Tap for the lantern game', W / 2, 434, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center');
     ctx.restore(); ctx.globalAlpha = 1;
   }
   function rays(x, y, n, len, a, spin) { ctx.save(); ctx.translate(x, y); ctx.rotate(spin);
     for (var k = 0; k < n; k++) { ctx.rotate(6.283 / n); var L = len * (0.75 + 0.25 * Math.sin(S.t * 1.3 + k * 2.1)); var g = ctx.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,236,170,' + a + ')'); g.addColorStop(1, 'rgba(255,220,140,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, -L * 0.035); ctx.lineTo(L, L * 0.035); ctx.closePath(); ctx.fill(); } ctx.restore(); }
-  function starsNow() { var d = S.d, gemsAll = S.gemAt.every(Boolean), a = d <= 1 ? 2 : d >= 3 ? 0 : 1, b = d <= 1 ? 5 : 3; return (S.moves <= S.par + a && gemsAll) ? 3 : S.moves <= S.par + b ? 2 : 1; }
-  // quiet adjustment: three clean wins in a row step the puzzles up, two hard struggles step them down (one step each way at most)
-  function adapt() {
-    if (!ME) return; var clean = S.hintsUsed === 0 && S.moves <= S.par + 1, hard = S.hintsUsed >= 2 || S.moves > S.par + 6;
-    ME.streak = clean ? (ME.streak || 0) + 1 : 0; ME.struggle = hard ? (ME.struggle || 0) + 1 : clean ? 0 : (ME.struggle || 0);
-    var b = AGE_D[ME.age], adj = ME.adj || 0;
-    if (ME.streak >= 3 && adj < 1 && b + adj < 4) { ME.adj = adj + 1; ME.streak = 0; S.stepMsg = 'You are doing so well! Here is a trickier one.'; }
-    else if (ME.struggle >= 2 && adj > -1 && b + adj > 0) { ME.adj = adj - 1; ME.struggle = 0; S.stepMsg = 'Let us try a gentler one together.'; }
-    savePlayers();
+  function starsNow() { var d = S.d, gemsAll = S.gemAt.every(Boolean), slack = d <= 1 ? 2 : d >= 3 ? 0 : 1; return S.refills > 0 ? 1 : (S.moves <= S.par + slack && gemsAll) ? 3 : 2; }
+  function drawFlame(x, y, on, i) {
+    var fl = on ? 1 + 0.12 * Math.sin(S.t * 9 + i * 1.9) : 0.85;
+    if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 15, '255,170,60', 0.5); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.save(); ctx.translate(x, y + 8); ctx.scale(fl, fl);
+    ctx.fillStyle = on ? '#ffb53a' : 'rgba(120,130,170,.4)'; ctx.beginPath(); ctx.moveTo(0, -19); ctx.bezierCurveTo(9, -9, 8, 0, 0, 0); ctx.bezierCurveTo(-8, 0, -9, -9, 0, -19); ctx.fill();
+    if (on) { ctx.fillStyle = '#fff3c0'; ctx.beginPath(); ctx.moveTo(0, -11); ctx.bezierCurveTo(4, -6, 4, -1, 0, -1); ctx.bezierCurveTo(-4, -1, -4, -6, 0, -11); ctx.fill(); }
+    ctx.restore();
+  }
+  // the light starts from a small brass lamp: the lamp that was lit at dawn, carried by Little Light
+  function drawLamp(x, y) {
+    shadow(x + 2, y + 22, 34, 8, 0.45);
+    var g = ctx.createLinearGradient(x - 30, 0, x + 30, 0); g.addColorStop(0, '#6b4310'); g.addColorStop(0.45, '#f0c868'); g.addColorStop(1, '#7a4c12'); ctx.fillStyle = g; ctx.strokeStyle = 'rgba(50,28,6,.85)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x - 16, y + 22); ctx.lineTo(x + 16, y + 22); ctx.lineTo(x + 9, y + 14); ctx.lineTo(x - 9, y + 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 30, y + 2); ctx.quadraticCurveTo(x - 26, y + 16, x, y + 16); ctx.quadraticCurveTo(x + 24, y + 16, x + 30, y - 2); ctx.lineTo(x + 38, y - 6); ctx.lineTo(x + 36, y + 1); ctx.quadraticCurveTo(x + 14, y - 2, x - 6, y - 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - 31, y + 6, 8, 0.6, 5.2); ctx.lineWidth = 3.5; ctx.strokeStyle = '#c99a3c'; ctx.stroke();
+  }
+  function drawMemory(dt) {
+    var M = S.mem, L = S.L;
+    if (L.litI.ok) ctx.drawImage(L.litI, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
+    ctx.fillStyle = 'rgba(8,8,30,.62)'; ctx.fillRect(0, 0, W, H);
+    var lit = -1;
+    if (M.phase === 'show' && !M.done) { var k = Math.floor((S.t - M.t0) / 0.8); if (S.t >= M.t0 && k < M.seq.length) { if ((S.t - M.t0) % 0.8 < 0.55) lit = M.seq[k]; if (M.shown !== k + '-' + M.tries) { M.shown = k + '-' + M.tries; sfxLit(M.seq[k] + 1); } } else if (k >= M.seq.length) { M.phase = 'input'; M.at = 0; M.shown = ''; speak('Your turn.'); } }
+    if (S.t - M.flashT < 0.35) lit = M.flash;
+    for (var i = 0; i < 4; i++) { var on = lit === i || M.done, x = MEMX[i], y = MEMY + Math.sin(S.t * 1.6 + i) * 4, im = on ? IMG.lanOn : IMG.lanOff;
+      if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 150, '255,180,70', 0.4); glow(ctx, x, y, 60, '255,230,150', 0.5); ctx.globalCompositeOperation = 'source-over'; }
+      if (im.ok) { var hh = 190, ww = hh * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - ww / 2, y - hh / 2, ww, hh); } else { ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.6)'; roundRect(x - 34, y - 60, 68, 120, 16); ctx.fill(); }
+    }
+    text('The lantern game', W / 2, 90, 40, '#ffe2a0', 'center', true);
+    text(M.done ? 'You remembered them all! The lantern of this place is yours.' : M.phase === 'show' ? 'Watch the lanterns...' : 'Your turn: tap them in the same order.  ' + M.at + ' of ' + M.seq.length, W / 2, 140, 22, '#fff3d6', 'center');
+    if (M.done && S.t - M.doneT > 1.6) text('Tap to go on', W / 2, 590, 22, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center');
+    if (!M.done) pill(UI.skip, 'Skip');
+    ctx.globalCompositeOperation = 'lighter';
+    for (var k2 = S.parts.length - 1; k2 >= 0; k2--) { var P = S.parts[k2]; P.life += dt; if (P.life > P.max) { S.parts.splice(k2, 1); continue; } P.vy += 60 * dt; P.x += P.vx * dt; P.y += P.vy * dt; glow(ctx, P.x, P.y, P.r * 3.2, P.col, 1 - P.life / P.max); }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.translate(W / 2, 560); if (!M.done || S.t - M.doneT < 1.6) drawLittleLight(0, 0, M.done ? 'cheer' : ''); ctx.restore();
   }
   function drawStory() {
     var l = LAND[S.card], done = S.done[S.card], im = done ? l.litI : l.bgI, a = Math.min(1, (S.t - S.cardT) * 2.5);
     if (im.ok) ctx.drawImage(im, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
     ctx.fillStyle = 'rgba(6,8,30,' + (l.puzzle ? 0.45 : 0.3) + ')'; ctx.fillRect(0, 0, W, H);
     pill(UI.back, '\u2039 Map');
-    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(18,14,40,.86)'; roundRect(W / 2 - 360, 200, 720, 380, 28); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(18,14,40,.86)'; roundRect(W / 2 - 360, 200, 720, l.puzzle ? 436 : 380, 28); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
     text('Story ' + l.ep + '  \u00b7  ' + l.name, W / 2, 246, 22, 'rgba(255,240,215,.9)', 'center');
     text(l.hook, W / 2, 304, 40, '#ffe2a0', 'center', true);
     text(l.title, W / 2, 356, 22, 'rgba(255,243,214,.85)', 'center');
-    var wd = watched(l.ep), qd = quizDone(l.ep), news = S.cardNews && S.t - S.cardNewsT < 6;
-    text(news ? S.cardNews : !wd ? 'First, watch the story.' : !qd ? 'Now answer the questions about the story.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Now carry the light here.') : 'The light travels on.', W / 2, 416, 21, news ? '#ffd66e' : '#fff3d6', 'center', news);
+    var wd = watched(l.ep), qd = quizDone(l.ep), newsOn = S.cardNews && S.t - S.cardNewsT < 6;
+    text(newsOn ? S.cardNews : !wd ? 'First, watch the story.' : !qd ? 'Now answer the questions about the story.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Now carry the light here.') : 'The light travels on.', W / 2, 416, 21, newsOn ? '#ffd66e' : '#fff3d6', 'center', newsOn);
     text((wd ? '\u2713 Story watched' : '\u25cb Story') + '     ' + (qd ? '\u2713 Questions answered' : '\u25cb Questions'), W / 2, 450, 16, 'rgba(255,243,214,.75)', 'center');
     var pu = 0.5 + 0.5 * Math.sin(S.t * 4), next = !wd ? UI.watch : !qd ? UI.quiz : UI.play;
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, next[0] + next[2] / 2, next[1] + next[3] / 2, 150, '255,190,80', 0.18 + 0.14 * pu); ctx.globalCompositeOperation = 'source-over';
     pill(UI.watch, wd ? '\u25b6 Watch again' : '\u25b6 Watch the story'); ctx.globalAlpha = a * (wd ? 1 : 0.5); pill(UI.quiz, qd ? 'Questions \u2713' : 'Questions'); ctx.globalAlpha = a; pill(UI.play, l.puzzle ? 'Play the puzzles' : 'Carry the light on');
     ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + 0.5 * pu) + ')'; ctx.lineWidth = 3.5; roundRect(next[0] - 4, next[1] - 4, next[2] + 8, next[3] + 8, 28); ctx.stroke();
+    if (l.puzzle) { text('Level', W / 2 - 200, 588, 18, 'rgba(255,243,214,.8)', 'center');
+      for (var mi = 0; mi < 3; mi++) { var mb = UI.modes[mi], locked = mi === 2 && !hardOpen(l.ep), sel = (S.mode || 0) === mi, cl = ME && ME.clear[l.ep + '-' + mi];
+        ctx.globalAlpha = a * (locked ? 0.45 : 1); ctx.fillStyle = sel ? 'rgba(255,214,120,.95)' : 'rgba(20,18,46,.82)'; roundRect(mb[0], mb[1], mb[2], mb[3], 22); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = 'bold 18px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = sel ? '#2a1a05' : '#ffe2a0'; ctx.fillText((locked ? '\uD83D\uDD12 ' : cl ? '\u2713 ' : '') + MODES[mi], mb[0] + mb[2] / 2, mb[1] + mb[3] / 2 + 1); }
+      ctx.globalAlpha = a; }
+    button(BTN.sound, 'say');
     ctx.save(); ctx.translate(W / 2 - 420, 300); drawLittleLight(0, 0, done ? 'cheer' : ''); ctx.restore();
     ctx.globalAlpha = 1;
   }
@@ -623,7 +822,7 @@
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 17. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 19. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   function drawMap() {
     if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
@@ -658,13 +857,13 @@
         ctx.save(); ctx.translate(c[0] - 6, c[1] - 62); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, ''); ctx.restore();
       }
     });
-    if (cur < 0) { var lastS = stops[stops.length - 1]; ctx.save(); ctx.translate(lastS[0] + 60, lastS[1] - 30); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, 'cheer'); ctx.restore(); }
+    if (cur < 0) { var lastS = stops[stops.length - 1]; ctx.save(); ctx.translate(lastS[0] + 60 > W - 50 ? lastS[0] - 8 : lastS[0] + 60, lastS[0] + 60 > W - 50 ? lastS[1] - 62 : lastS[1] - 30); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, 'cheer'); ctx.restore(); }
     var g = ctx.createLinearGradient(0, 0, 0, 130); g.addColorStop(0, 'rgba(6,8,30,.85)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 130);
     text('The Journey of Light', W / 2, 46, 38, '#ffe2a0', 'center', true);
     text(cur < 0 ? 'Every story so far is glowing. The light travels on. More stories are coming.' : nd > 0 ? nd + ' of ' + LAND.length + ' stories are glowing. Carry the light onward.' : 'The light has begun its journey. Follow it, one story at a time.', W / 2, 90, 20, '#fff3d6', 'center');
-    if (ME) { ctx.font = '17px Georgia, serif'; var pt = ME.name + '  \u00b7  \u2605 ' + totalStars() + '  \u00b7  change player', pw = ctx.measureText(pt).width + 32; ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(22, H - 58, pw, 38, 19); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, 38, H - 39, 17, '#fff3d6', 'left'); S.whoBtn = [22, H - 58, pw, 38]; }
+    if (ME) { ctx.font = '17px Georgia, serif'; var pt = ME.name + '  \u00b7  \u2605 ' + totalStars() + '  \u00b7  lanterns ' + lanterns() + '  \u00b7  change player', pw = ctx.measureText(pt).width + 32; ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(22, H - 58, pw, 38, 19); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, 38, H - 39, 17, '#fff3d6', 'left'); S.whoBtn = [22, H - 58, pw, 38]; }
   }
   // test hooks
-  window.__game = { ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
+  window.__game = { group: group, mathQ: mathQ, showEarn: showEarn, MEMX: MEMX, MEMY: MEMY, ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
   requestAnimationFrame(frame);
 })();
