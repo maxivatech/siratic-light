@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Follow the Light: new look preview</title>
+<meta name="claude:search" content="A playable prototype of a children's light puzzle game set in a desert caravan camp at night. The player taps brass mirrors to turn them and bounce a glowing beam of light until every lantern is lit. Painted storybook background, glowing beams, sparkles and gentle sounds. A mirror maze or laser reflection puzzle for kids.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #070916; overflow: hidden; touch-action: manipulation; }
+  body { display: flex; align-items: center; justify-content: center; font-family: Georgia, 'Times New Roman', serif; }
+  canvas { display: block; max-width: 100vw; max-height: 100vh; border-radius: 10px; box-shadow: 0 0 60px rgba(255, 190, 90, .12); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720" aria-label="Light puzzle game. Tap the mirrors to turn them and light every lantern."></canvas>
+<script src="core.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

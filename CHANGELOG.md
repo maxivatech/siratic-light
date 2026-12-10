@@ -3,6 +3,9 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview · 2026-12-10 · New look prototype at /next/
+- A separate playable preview of the new visual direction (opening, journey map, one land with three light puzzles). The live game at the main address is unchanged
+
 ## v2.2 · 2026-12-10 · Shia perspective review
 - Lessons name the Holy Prophet and the Imams with salutations: "peace be upon him and his household" for the Holy Prophet, "peace be upon him" for the Imams
 - Claude's own wording uses "Allah"; book quotes stay word for word
