@@ -159,6 +159,11 @@
     var l = S.level.lanterns[i], p = cellXY(l[0], l[1]), x = p[0], y = p[1], g = S.litGlow[i], fl = 0.92 + 0.08 * Math.sin(S.t * 11 + i * 2) * Math.sin(S.t * 4.3 + i);
     shadow(x + 3, y + 38, 24, 7, 0.45);
     if (g > 0.01) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 150 * g * fl, '255,170,60', 0.30 * g); glow(ctx, x, y, 70 * g, '255,220,130', 0.55 * g); ctx.globalCompositeOperation = 'source-over'; }
+    if (g < 0.9) { // unlit lanterns get a soft moonlit halo and a slow pulse so they are easy to find
+      var pu = 0.5 + 0.5 * Math.sin(S.t * 2.4 + i * 1.3), ua = 1 - g; ctx.globalCompositeOperation = 'lighter';
+      glow(ctx, x, y - 8, 70, '150,185,255', (0.22 + 0.12 * pu) * ua); ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = 'rgba(200,220,255,' + (0.55 - 0.35 * pu) * ua + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 8, 46 + 8 * pu, 0, 6.283); ctx.stroke();
+    }
     if (IMG.lanOff.ok && IMG.lanOn.ok) {
       var hh = 104, top = y - 62;
       ctx.fillStyle = 'rgba(16,20,48,' + 0.92 * (1 - g) + ')'; ctx.fillRect(x - 13, top + 32, 26, 40); // dark glass behind the unlit frame
