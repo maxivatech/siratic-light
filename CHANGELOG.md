@@ -3,6 +3,11 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## v2.2 · 2026-12-10 · Shia perspective review
+- Lessons name the Holy Prophet and the Imams with salutations: "peace be upon him and his household" for the Holy Prophet, "peace be upon him" for the Imams
+- Claude's own wording uses "Allah"; book quotes stay word for word
+- Salman named as Salman al-Farsi; the al-Baqir question names Imam Muhammad ibn Ali (peace be upon him)
+
 ## v2.1 · 2026-12-10 · Companion renamed
 - The lantern companion is now called Little Light instead of Noor, to keep the focus on light
 
