@@ -7,7 +7,7 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=13'), lanOn: img('lantern_on.png?v=13') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=14'), lanOn: img('lantern_on.png?v=14') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
@@ -164,6 +164,7 @@
   vid.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(4,5,18,.94);z-index:5;align-items:center;justify-content:center;flex-direction:column';
   document.body.appendChild(vid);
   function watched(ep) { return !!(ME && ME.watched && ME.watched[ep]); }
+  function ready(ep) { return watched(ep) && (quizDone(ep) || !(window.QUIZ && window.QUIZ[ep] && window.QUIZ[ep].length)); } // story watched and its questions answered
   function quizDone(ep) { return !!(ME && ME.quiz && ME.quiz[ep]); }
   function markWatched(l) { if (!ME) return; if (!ME.watched) ME.watched = {}; if (!ME.watched[l.ep]) { ME.watched[l.ep] = true; S.cardNews = 'You watched the story! The story lantern is lit.'; S.cardNewsT = S.t; ME.stars['w' + l.ep] = 1; savePlayers(); } }
   var ytWait = null, VT = null;
@@ -250,8 +251,9 @@
       if (inBox(UI.play, x, y)) {
         if (cl.puzzle) {
           var st0 = (S.resume && S.resume.land === S.card) ? S.resume.li : 0, lastI = LANDS[cl.p].tiers[0].length - 1;
-          if (st0 >= lastI && !watched(cl.ep)) { S.cardNews = 'Watch the story to open the last puzzle.'; S.cardNewsT = S.t; tone(300, 0, 0.15, 0.1); return; }
+          if (st0 >= lastI && !ready(cl.ep)) { S.cardNews = watched(cl.ep) ? 'Answer the questions to open the last puzzle.' : 'Watch the story to open the last puzzle.'; S.cardNewsT = S.t; tone(300, 0, 0.15, 0.1); return; }
           S.resume = null; S.screen = 'play'; loadLevel(st0, S.card); sfxLit(3); }
+        else if (!ready(cl.ep)) { S.cardNews = watched(cl.ep) ? 'Answer the questions, then the light travels on.' : 'Watch the story first, then the light travels on.'; S.cardNewsT = S.t; tone(300, 0, 0.15, 0.1); }
         else { S.done[S.card] = true; if (ME) { ME.done[S.card] = true; savePlayers(); } S.screen = 'map'; S.mapT = S.t; sfxWin(); }
       }
       return;
@@ -270,7 +272,7 @@
     if (S.won) {
       if (S.t - S.wonT > 3.2) { if (S.li + 1 < S.levels.length) {
           // one soft gate: the last puzzle of a story opens once its video has been watched
-          if (S.li + 1 === S.levels.length - 1 && !watched(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; S.cardNews = 'One puzzle left! Watch the story to open it.'; S.cardNewsT = S.t; }
+          if (S.li + 1 === S.levels.length - 1 && !ready(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; S.cardNews = watched(S.L.ep) ? 'One puzzle left! Answer the questions to open it.' : 'One puzzle left! Watch the story and answer the questions to open it.'; S.cardNewsT = S.t; }
           else loadLevel(S.li + 1);
         } else { S.landWin = S.t; S.done[S.land] = true; if (ME) { ME.done[S.land] = true; savePlayers(); } S.screen = 'map'; S.mapT = S.t; sfxLit(4); } }
       return;
@@ -538,7 +540,7 @@
     text(l.hook, W / 2, 304, 40, '#ffe2a0', 'center', true);
     text(l.title, W / 2, 356, 22, 'rgba(255,243,214,.85)', 'center');
     var wd = watched(l.ep), qd = quizDone(l.ep), news = S.cardNews && S.t - S.cardNewsT < 6;
-    text(news ? S.cardNews : !wd ? 'First, watch the story.' : !qd ? 'Now answer the questions for bonus stars.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Now carry the light here.') : 'The light travels on.', W / 2, 416, 21, news ? '#ffd66e' : '#fff3d6', 'center', news);
+    text(news ? S.cardNews : !wd ? 'First, watch the story.' : !qd ? 'Now answer the questions about the story.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Now carry the light here.') : 'The light travels on.', W / 2, 416, 21, news ? '#ffd66e' : '#fff3d6', 'center', news);
     text((wd ? '\u2713 Story watched' : '\u25cb Story') + '     ' + (qd ? '\u2713 Questions answered' : '\u25cb Questions'), W / 2, 450, 16, 'rgba(255,243,214,.75)', 'center');
     var pu = 0.5 + 0.5 * Math.sin(S.t * 4), next = !wd ? UI.watch : !qd ? UI.quiz : UI.play;
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, next[0] + next[2] / 2, next[1] + next[3] / 2, 150, '255,190,80', 0.18 + 0.14 * pu); ctx.globalCompositeOperation = 'source-over';
@@ -570,7 +572,7 @@
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 13. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 14. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   function drawMap() {
     if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
@@ -612,6 +614,6 @@
     if (ME) { ctx.font = '17px Georgia, serif'; var pt = ME.name + '  \u00b7  \u2605 ' + totalStars() + '  \u00b7  change player', pw = ctx.measureText(pt).width + 32; ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(22, H - 58, pw, 38, 19); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, 38, H - 39, 17, '#fff3d6', 'left'); S.whoBtn = [22, H - 58, pw, 38]; }
   }
   // test hooks
-  window.__game = { watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
+  window.__game = { ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
   requestAnimationFrame(frame);
 })();
