@@ -7,13 +7,13 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=20'), lanOn: img('lantern_on.png?v=20') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=21'), lanOn: img('lantern_on.png?v=21') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
   var P3 = { 2: [381, 163, 1], 7: [960, 216, 1] };
   var LAND = [
-    { ep: 1, hook: 'Why Learning Is a Superpower!', title: 'The Prophet and the Two Gatherings', yt: 'EN8lcdcf2rQ', name: 'Medina', bg: 'medina.jpg', lit: 'medina.jpg', puzzle: false, map: [404, 424] },
+    { ep: 1, hook: 'Why Learning Is a Superpower!', title: 'The Prophet and the Two Gatherings', yt: 'EN8lcdcf2rQ', name: 'Medina', card: 'medina.jpg', bg: 's10.jpg', lit: 's10_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The lane is glowing!', tip: 'Tap a mirror to turn it. Send the light up to the lantern.', puzzle: true, map: [404, 424] },
     { ep: 2, hook: 'Three Times, the Same Words', title: 'A Man Seeking Assistance', yt: 'n0FdCRRmKhM', name: 'The Wilderness', bg: 's2.jpg', lit: 's2_lit.jpg', OY: 400, SH: 306, pole: P2, done: 'The wilderness is glowing!', tip: 'Tap a mirror to turn it. Send the light up to the lantern.', map: [446, 407], puzzle: true, p: 0 },
     { ep: 3, hook: 'Can a Prayer Make You Rich?', title: 'A Plea for a Prayer', yt: 'rywdoCaVJsA', name: 'The Work Yard', bg: 's3.jpg', lit: 's3_lit.jpg', OY: 404, SH: 302, pole: P2, done: 'The work yard is glowing!', tip: 'Rocks stop the light. Find a way around them.', map: [489, 390], puzzle: true, p: 1 },
     { ep: 4, hook: 'Who Tied the Camel?', title: 'Tethering the Camel', yt: 'k6lNASI1Ch8', name: 'The Oasis', bg: 's4.jpg', lit: 's4_lit.jpg', OY: 424, SH: 282, pole: { 1: [272, 230, 1], 7: [975, 210, 1] }, done: 'The whole oasis is glowing!', tip: 'New: the crystal lets light through and turns it too.', map: [531, 374], puzzle: true, p: 2 },
@@ -23,30 +23,32 @@
     { ep: 8, hook: 'Why Did He Walk the Other Way?', title: 'A Muslim and Non-Muslim Traveller', yt: 'vrAQ3drBy_w', name: 'The Fork in the Road', bg: 's8.jpg', lit: 's8_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The fork in the road is glowing!', tip: 'Two ways to go. Which one lights the lantern?', map: [671, 281], puzzle: true, p: 6 },
     { ep: 9, hook: 'Why Were They Running?', title: 'In the Company of the Caliph', yt: 'NBcD4_6ilrk', name: 'Anbar', bg: 's9.jpg', lit: 's9_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The town gate is glowing!', tip: 'No need to rush. Think, then turn.', map: [698, 252], puzzle: true, p: 7 },
     { ep: 10, hook: 'A Mean Name, a Kind Answer', title: 'Imam al-Baqir and the Christian Man', yt: '0zQHBcfvFOc', name: 'The Quiet Lane', bg: 's10.jpg', lit: 's10_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The quiet lane is glowing!', tip: 'Stay calm and look at every piece.', map: [725, 223], puzzle: true, p: 8 },
-    { ep: 11, hook: 'Rude Words, a Gentle Answer', title: 'The Prophet and the Nomad', yt: 'Q2axs2iIBiA', name: 'Medina', bg: 'medina.jpg', lit: 'medina.jpg', puzzle: false, map: [753, 193] },
+    { ep: 11, hook: 'Rude Words, a Gentle Answer', title: 'The Prophet and the Nomad', yt: 'Q2axs2iIBiA', name: 'Medina', card: 'medina.jpg', bg: 's12.jpg', lit: 's12_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The street is glowing!', tip: 'Take your time. Every turn counts.', puzzle: true, map: [753, 193] },
     { ep: 12, hook: 'Insults Answered with Kindness', title: 'Imam al-Husayn and the Levantine', yt: '9wS7J397HgI', name: 'A Street in Medina', bg: 's12.jpg', lit: 's12_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The street is glowing!', tip: 'Kindness lights the way. So do mirrors.', map: [780, 164], puzzle: true, p: 9 },
-    { ep: 13, hook: 'Hold Back Your Anger', title: 'The Man who Sought Advice', yt: 'GMTeHs55W2c', name: 'The Desert Tents', bg: 's13.jpg', lit: 's13_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The desert tents are glowing!', tip: 'Stay calm. One turn at a time.', map: [822, 142], puzzle: true, p: 10 },
-    { ep: 14, hook: 'Whose Armour?', title: "The Christian Man and Ali's Armour", yt: 'X1oxtnzfgj0', name: 'Kufa', bg: 's14.jpg', lit: 's14_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The courtyard is glowing!', tip: 'Be fair to every mirror. Check each one.', map: [864, 138], puzzle: true, p: 11 },
+    { ep: 13, hook: 'Hold Back Your Anger', title: 'The Man who Sought Advice', yt: 'GMTeHs55W2c', name: 'The Desert Tents', bg: 's6.jpg', lit: 's6_lit.jpg', OY: 394, SH: 312, pole: { 1: [272, 228, 1], 3: [505, 286, 0.62] }, done: 'The desert tents are glowing!', tip: 'Stay calm. One turn at a time.', map: [822, 142], puzzle: true, p: 10 },
+    { ep: 14, hook: 'Whose Armour?', title: "The Christian Man and Ali's Armour", yt: 'X1oxtnzfgj0', name: 'Kufa', bg: 's3.jpg', lit: 's3_lit.jpg', OY: 404, SH: 302, pole: P2, done: 'The courtyard is glowing!', tip: 'Be fair to every mirror. Check each one.', map: [864, 138], puzzle: true, p: 11 },
     { ep: 15, hook: 'Give It All Away?', title: 'Imam al-Sadiq and a Group of Sufis', yt: 'W1r8Uo8-oJM', name: 'A Garden Lane in Medina', bg: 's15.jpg', lit: 's15_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The garden lane is glowing!', tip: 'Not too far, not too short. Find the middle way.', map: [905, 150], puzzle: true, p: 12 },
-    { ep: 16, hook: 'Leave It All?', title: 'Imam Ali and Asim', yt: '2LmYRj-tFVs', name: 'Basra', bg: 's16.jpg', lit: 's16_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The grand house is glowing!', tip: 'A big yard needs a careful plan.', map: [944, 168], puzzle: true, p: 13 },
-    { ep: 17, hook: 'Why Move Away?', title: 'The Needy and the Wealthy', yt: 'r9ribiigVPA', name: 'Medina', bg: 'medina.jpg', lit: 'medina.jpg', puzzle: false, map: [984, 180] },
-    { ep: 18, hook: 'Who Was He?', title: 'The Merchant and the Passer-by', yt: 'SISZpcoXNgk', name: 'The Market in Kufa', bg: 's18.jpg', lit: 's18_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The market is glowing!', tip: 'Look twice before you turn.', map: [1024, 170], puzzle: true, p: 14 },
-    { ep: 19, hook: 'Please, Not My Notes!', title: 'Ghazali and the Bandits', yt: 'i1qzCJzqCaw', name: 'The Road to Tus', bg: 's19.jpg', lit: 's19_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The mountain road is glowing!', tip: 'Keep the plan in your head, not only in your fingers.', map: [1062, 152], puzzle: true, p: 15 },
-    { ep: 20, hook: 'Manners First!', title: 'Avicenna and Ibn Miskawayh', yt: '_3Z8cqfq6jM', name: 'The Lecture Hall', bg: 's20.jpg', lit: 's20_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The lecture hall is glowing!', tip: 'Clever is good. Careful is better.', map: [1102, 160], puzzle: true, p: 16 },
-    { ep: 21, hook: 'Is Work Worship?', title: "An Ascetic's Advice", yt: '2OZobg5PfIg', name: 'The Fields outside Medina', bg: 's21.jpg', lit: 's21_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The fields are glowing!', tip: 'Good work takes effort. Keep going.', map: [1140, 178], puzzle: true, p: 17 },
-    { ep: 22, hook: 'Words That Made Him Cry', title: 'At the Banquet of the Caliph', yt: 'RKi516zUHsc', name: 'The Sleeping City', bg: 's22.jpg', lit: 's22_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The sleeping city is glowing!', tip: 'It is very dark here. Let the light in.', map: [1178, 196], puzzle: true, p: 18 },
+    { ep: 16, hook: 'Leave It All?', title: 'Imam Ali and Asim', yt: '2LmYRj-tFVs', name: 'Basra', bg: 's5.jpg', lit: 's5_lit.jpg', OY: 400, SH: 306, pole: P2, done: 'The grand house is glowing!', tip: 'A big yard needs a careful plan.', map: [944, 168], puzzle: true, p: 13 },
+    { ep: 17, hook: 'Why Move Away?', title: 'The Needy and the Wealthy', yt: 'r9ribiigVPA', name: 'Medina', card: 'medina.jpg', bg: 's12.jpg', lit: 's12_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The street is glowing!', tip: 'Look at the whole board before you turn.', puzzle: true, map: [984, 180] },
+    { ep: 18, hook: 'Who Was He?', title: 'The Merchant and the Passer-by', yt: 'SISZpcoXNgk', name: 'The Market in Kufa', bg: 's9.jpg', lit: 's9_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The market is glowing!', tip: 'Look twice before you turn.', map: [1024, 170], puzzle: true, p: 14 },
+    { ep: 19, hook: 'Please, Not My Notes!', title: 'Ghazali and the Bandits', yt: 'i1qzCJzqCaw', name: 'The Road to Tus', bg: 's7.jpg', lit: 's7_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The mountain road is glowing!', tip: 'Keep the plan in your head, not only in your fingers.', map: [1062, 152], puzzle: true, p: 15 },
+    { ep: 20, hook: 'Manners First!', title: 'Avicenna and Ibn Miskawayh', yt: '_3Z8cqfq6jM', name: 'The Lecture Hall', bg: 's10.jpg', lit: 's10_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The lecture hall is glowing!', tip: 'Clever is good. Careful is better.', map: [1102, 160], puzzle: true, p: 16 },
+    { ep: 21, hook: 'Is Work Worship?', title: "An Ascetic's Advice", yt: '2OZobg5PfIg', name: 'The Fields outside Medina', bg: 's4.jpg', lit: 's4_lit.jpg', OY: 424, SH: 282, pole: { 1: [272, 230, 1], 7: [975, 210, 1] }, done: 'The fields are glowing!', tip: 'Good work takes effort. Keep going.', map: [1140, 178], puzzle: true, p: 17 },
+    { ep: 22, hook: 'Words That Made Him Cry', title: 'At the Banquet of the Caliph', yt: 'RKi516zUHsc', name: 'The Sleeping City', bg: 's8.jpg', lit: 's8_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The sleeping city is glowing!', tip: 'It is very dark here. Let the light in.', map: [1178, 196], puzzle: true, p: 18 },
     { ep: 23, hook: 'A City in Tears', title: 'A Splendid Eid Prayer', yt: 'NLqFpmB8DWA', name: 'The Streets of Marw', bg: 's23.jpg', lit: 's23_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The streets of Marw are glowing!', tip: 'The last one. Use everything you have learned.', map: [1214, 216], puzzle: true, p: 19 }
   ];
   // Stories whose video is longer than six minutes are left out for now (15 and 23),
   // and so are the stories whose place is not painted yet (13 and later).
-  var IN_GAME = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1 };
+  var IN_GAME = {}; [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22].forEach(function (e) { IN_GAME[e] = 1; }); // every story whose video is under 6 minutes
   LAND = LAND.filter(function (l) { return IN_GAME[l.ep]; });
+  LAND.forEach(function (l) { if (l.puzzle) { l.p = -1; LANDS.forEach(function (x, k) { if (x.id === 's' + l.ep) l.p = k; }); } });
   var FIRST_PUZZLE = 0; LAND.some(function (l, i) { if (l.puzzle) { FIRST_PUZZLE = i; return true; } return false; });
   // paintings load only when their story is first opened, so the game starts fast
   LAND.forEach(function (l) {
     var b = null, t = null;
     Object.defineProperty(l, 'bgI', { get: function () { return b || (b = img(l.bg)); } });
     Object.defineProperty(l, 'litI', { get: function () { return l.lit === l.bg ? l.bgI : (t || (t = img(l.lit))); } });
+    var cd = null; Object.defineProperty(l, 'cardI', { get: function () { return cd || (cd = img(l.card)); } }); // a holy place is shown on the story card only; its puzzles are set in an ordinary place
   });
   var BEGIN = [W / 2 - 140, 596, 280, 68];
   var MAP = { mecca: [436, 556], medina: [404, 424], more: [[350, 284], [256, 244]] };
@@ -93,11 +95,15 @@
   function diff() { return Math.max(0, Math.min(4, group() + (S.mode || 0))); }
   function hardOpen(ep) { return !!(ME && ME.clear && ME.clear[ep + '-1']); }
   function lanterns() { var n = 0; if (ME && ME.lan) for (var k in ME.lan) n++; return n; }
+  function endWarm() { var won = S.won; S.warm = false; if (ME) { ME.warm = true; savePlayers(); } stopMusic(); if (!won) { S.screen = 'map'; S.mapT = S.t; hush(); return; }
+    var l = LAND[FIRST_PUZZLE]; S.resume = { land: FIRST_PUZZLE, li: 1 }; S.screen = 'story'; S.card = FIRST_PUZZLE; S.cardT = S.t; S.cardNews = ''; speak(['You did it!', 'Story ' + l.ep + '. ' + l.hook, storyLine(l)]); }
   function totalStars() { var n = 0; if (ME) for (var k in ME.stars) n += ME.stars[k]; return n; }
   function choosePlayer(p) {
     ME = p; PL.last = PL.players.indexOf(p); if (!p.done || Array.isArray(p.done)) p.done = {}; if (!p.stars) p.stars = {}; if (!p.clear) p.clear = {}; if (!p.lan) p.lan = {}; if (!p.mode) p.mode = {};
     S.done = LAND.map(function (l) { return !!p.done[l.ep]; }); savePlayers();
-    who.style.display = 'none'; S.screen = 'map'; S.mapT = S.t; sfxLit(0);
+    who.style.display = 'none'; sfxLit(0);
+    if (!S.done.some(Boolean) && !p.warm && LAND[FIRST_PUZZLE] && LAND[FIRST_PUZZLE].puzzle) { S.warm = true; S.mode = 0; S.resume = null; S.screen = 'play'; S.stepMsg = 'Hello! I am Little Light. Tap a mirror to turn it, and send my light up to the lantern.'; loadLevel(0, FIRST_PUZZLE); S.stepMsg = ''; return; } // play first: one quick puzzle before the first story
+    S.warm = false; S.screen = 'map'; S.mapT = S.t;
     speak(S.done.some(Boolean) ? 'Welcome back! Tap the glowing story.' : 'Hello! A lamp was lit at dawn, and I am its little flame. Tap the glowing story to begin.');
   }
   var who = document.createElement('div');
@@ -283,6 +289,13 @@
   document.body.appendChild(vid);
   function watched(ep) { return !!(ME && ME.watched && ME.watched[ep]); }
   function ready(ep) { return watched(ep) && (quizDone(ep) || !(window.QUIZ && window.QUIZ[ep] && window.QUIZ[ep].length)); } // story watched and its questions answered
+  var LEN = { 1: 140, 2: 320, 3: 123, 4: 156, 5: 124, 6: 138, 7: 189, 8: 222, 9: 142, 10: 189, 11: 242, 12: 189, 13: 213, 14: 181, 16: 210, 17: 206, 18: 201, 19: 227, 20: 151, 21: 264, 22: 328 }, CUT = {}; // story lengths in seconds; CUT[ep] = where part one ends (default: the middle)
+  function cutAt(l) { return CUT[l.ep] || Math.round((LEN[l.ep] || 0) / 2); }
+  function twoParts(l) { return !!(l.puzzle && cutAt(l) > 0); }
+  function partsSeen(ep) { return watched(ep) ? 2 : ((ME && ME.part && ME.part[ep]) || 0); }
+  function markPart(l) { if (!ME) return; if (!ME.part) ME.part = {}; if (!ME.part[l.ep]) { ME.part[l.ep] = 1; savePlayers(); news('Part one is done! Play on to hear the rest of the story.'); } }
+  function storyLine(l) { var ep = l.ep; if (watched(ep)) return !quizDone(ep) ? 'Now answer the questions about the story.' : l.puzzle ? 'Choose a level and play the puzzles.' : 'Tap, carry the light on.';
+    if (!twoParts(l)) return 'First, watch the story.'; return partsSeen(ep) ? 'Play on! The rest of the story comes before the last puzzle.' : 'Play first! The story begins after two puzzles.'; }
   function quizDone(ep) { return !!(ME && ME.quiz && ME.quiz[ep]); }
   function markWatched(l) { if (!ME) return; if (!ME.watched) ME.watched = {}; if (!ME.watched[l.ep]) { ME.watched[l.ep] = true; news('You watched the story! The story lantern is lit.'); ME.stars['w' + l.ep] = 1; savePlayers(); } }
   var ytWait = null, VT = null;
@@ -306,31 +319,37 @@
     card.appendChild(el('div', 'width:64px;height:64px;border-radius:50%;margin-bottom:14px;background:radial-gradient(circle at 40% 35%,#fffdf0,#ffe08a 55%,#f5a83a);box-shadow:0 0 40px 12px rgba(255,200,90,.55)', '')); card.appendChild(cardT); box.appendChild(card);
     var bar = el('div', 'font:17px Georgia,serif;color:#fff3d6;margin-top:10px;min-height:22px', watched(l.ep) ? 'You have watched this story.' : 'Watch the story to light its lantern.');
     var c = el('button', BTNCSS + ';margin-top:10px;font-size:20px', 'Back to the game'); c.id = 'video-close';
-    var st = { secs: 0, dur: 0, api: false, player: null, timer: 0, open: true }; VT = st;
+    var was = watched(l.ep), part = (!was && twoParts(l)) ? partsSeen(l.ep) : -1, cut = cutAt(l), from = part === 1 ? Math.max(0, cut - 2) : 0; // part -1 = the whole story
+    if (part === 0) bar.textContent = 'Story, part one.'; else if (part === 1) bar.textContent = 'Story, part two.';
+    var st = { secs: 0, dur: 0, api: false, player: null, timer: 0, open: true, stop: false }; VT = st;
     c.onclick = function () {
       st.open = false; clearInterval(st.timer); try { if (st.player && st.player.destroy) st.player.destroy(); } catch (e) {}
-      if (!st.api) markWatched(l); // if YouTube's player script could not load, we cannot measure, so we do not lock the child out
       vid.style.display = 'none'; vid.innerHTML = ''; if (master) master.gain.value = S.sound ? 0.9 : 0; S.cardT = S.t - 9;
+      if (!st.api) { if (part === 0) markPart(l); else markWatched(l); } // if YouTube's player script could not load, we cannot measure, so we do not lock the child out
+      if (!was && watched(l.ep) && !quizDone(l.ep) && window.QUIZ && window.QUIZ[l.ep] && window.QUIZ[l.ep].length) showQuiz(l); // the questions follow the story
     };
     // our own play button, so the story looks like part of the game (YouTube's control bar is switched off)
     var pp = el('button', BTNCSS + ';margin-top:10px;font-size:20px;display:none;min-width:210px', '\u25b6  Play the story'); pp.id = 'video-play';
-    pp.onclick = function () { try { if (st.player.getPlayerState() === 1) st.player.pauseVideo(); else st.player.playVideo(); } catch (e) {} };
+    pp.onclick = function () { try { if (st.stop) { st.stop = false; st.player.seekTo(0, true); st.player.playVideo(); return; } if (st.player.getPlayerState() === 1) st.player.pauseVideo(); else st.player.playVideo(); } catch (e) {} };
     var rowB = el('div', ''); rowB.appendChild(pp); rowB.appendChild(c);
     vid.appendChild(box); vid.appendChild(bar); vid.appendChild(rowB);
     ytApi().then(function (ok) {
       if (!st.open) return;
       if (!ok) { var f = document.createElement('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + l.yt + '?rel=0&playsinline=1'; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.style.cssText = 'width:100%;height:100%;border:0'; holder.appendChild(f); return; }
-      st.player = new window.YT.Player(holder, { videoId: l.yt, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, controls: 0, fs: 0, disablekb: 1, iv_load_policy: 3 },
+      st.player = new window.YT.Player(holder, { videoId: l.yt, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, controls: 0, fs: 0, disablekb: 1, iv_load_policy: 3, start: from },
         events: { onReady: function () { st.api = true; pp.style.display = 'inline-block'; }, onStateChange: function (e) {
-            pp.textContent = e.data === 1 ? '\u275a\u275a  Pause' : e.data === 0 ? '\u21bb  Watch again' : '\u25b6  Play the story';
+            pp.textContent = e.data === 1 ? '\u275a\u275a  Pause' : (e.data === 0 || st.stop) ? '\u21bb  Watch again' : '\u25b6  Play the story';
             // while the story is paused or finished we put YouTube's player away and show our own card, so no "more videos" appear
             var away = e.data === 2 || e.data === 0, fr = box.querySelector('iframe'); if (fr) fr.style.visibility = away ? 'hidden' : 'visible';
-            card.style.display = away ? 'flex' : 'none'; cardT.textContent = e.data === 0 ? 'The story is finished.' : 'Paused. Tap Play to go on.';
+            card.style.display = away ? 'flex' : 'none'; cardT.textContent = e.data === 0 ? 'The story is finished.' : st.stop ? 'To be continued...' : 'Paused. Tap Play to go on.';
           } } });
       st.timer = setInterval(function () {
         try { if (!st.api) return; st.dur = st.player.getDuration() || st.dur; if (st.player.getPlayerState() === 1) st.secs += 0.5; } catch (e) { return; }
-        if (st.dur > 0) { var pc = Math.min(100, Math.round(100 * st.secs / (0.8 * st.dur)));
-          if (st.secs >= 0.8 * st.dur) { markWatched(l); bar.textContent = 'Story watched! Its lantern is lit.'; } else if (!watched(l.ep)) bar.textContent = 'Story lantern: ' + pc + '%'; }
+        if (part === 0) { var now = 0; try { now = st.player.getCurrentTime() || 0; } catch (e2) {}
+          if (!st.stop && now >= cut) { st.stop = true; try { st.player.pauseVideo(); } catch (e3) {} if (st.secs >= 0.7 * cut) { markPart(l); bar.textContent = 'Part one is done! Play two more puzzles to hear the rest.'; } }
+          else if (!st.stop && !partsSeen(l.ep)) bar.textContent = 'Story, part one: ' + Math.min(100, Math.round(100 * st.secs / Math.max(1, 0.7 * cut))) + '%'; return; }
+        if (st.dur > 0) { var need = part === 1 ? 0.7 * (st.dur - from) : 0.8 * st.dur, pc = Math.min(100, Math.round(100 * st.secs / need));
+          if (st.secs >= need) { markWatched(l); bar.textContent = 'Story watched! Its lantern is lit.'; } else if (!watched(l.ep)) bar.textContent = (part === 1 ? 'Story, part two: ' : 'Story lantern: ') + pc + '%'; }
       }, 500);
     });
   }
@@ -446,6 +465,7 @@
       if (inBox(UI.play, x, y)) {
         if (cl.puzzle) {
           var st0 = (S.resume && S.resume.land === S.card) ? S.resume.li : 0, lastI = LANDS[cl.p].tiers[0].length - 1;
+          if (st0 >= 2 && st0 < lastI && twoParts(cl) && !partsSeen(cl.ep)) { news('Watch part one of the story to open the next puzzle.'); tone(300, 0, 0.15, 0.1); return; }
           if (st0 >= lastI && !ready(cl.ep)) { news(watched(cl.ep) ? 'Answer the questions to open the last puzzle.' : 'Watch the story to open the last puzzle.'); tone(300, 0, 0.15, 0.1); return; }
           S.resume = null; S.screen = 'play'; loadLevel(st0, S.card); sfxLit(3); }
         else if (!ready(cl.ep)) { news(watched(cl.ep) ? 'Answer the questions, then the light travels on.' : 'Watch the story first, then the light travels on.'); tone(300, 0, 0.15, 0.1); }
@@ -459,7 +479,7 @@
       LAND.forEach(function (l, i) { var open = i === 0 || S.done[i - 1] || S.done[i], d = Math.hypot(x - l.map[0], y - l.map[1]); if (open && d < pd) { pd = d; pick = i; } });
       if (pick < 0) { var cur = S.done.indexOf(false); if (cur >= 0 && S.labelBox && x >= S.labelBox[0] && x <= S.labelBox[0] + S.labelBox[2] && y >= S.labelBox[1] && y <= S.labelBox[1] + S.labelBox[3]) pick = cur; } // the label is tappable too
       if (pick >= 0) { S.screen = 'story'; S.card = pick; S.cardT = S.t; S.cardNews = ''; sfxLit(2); var pl = LAND[pick]; S.mode = (ME && ME.mode[pl.ep]) || 0; if (S.mode === 2 && !hardOpen(pl.ep)) S.mode = 1;
-        speak(['Story ' + pl.ep + '. ' + pl.hook, !watched(pl.ep) ? 'First, watch the story.' : !quizDone(pl.ep) ? 'Now answer the questions about the story.' : pl.puzzle ? 'Choose a level and play the puzzles.' : 'Tap, carry the light on.']); }
+        speak(['Story ' + pl.ep + '. ' + pl.hook, storyLine(pl)]); }
       return;
     }
     if (S.screen === 'memory') {
@@ -477,13 +497,15 @@
     if (inBtn(BTN.sound, x, y)) { S.sound = !S.sound; if (master) master.gain.value = S.sound ? 0.9 : 0; if (!S.sound) hush(); return; }
     if (inBtn(BTN.say, x, y)) { S.msgT = S.t; speak(S.lastSaid, true); return; }
     if (inBtn(BTN.restart, x, y)) { var keepD = S.d; loadLevel(S.li); sfxTurn(); return; }
-    if (inBox(UI.back, x, y) && !S.won) { S.screen = 'map'; S.mapT = S.t - 99; stopMusic(); hush(); return; }
+    if (inBox(UI.back, x, y) && !S.won) { if (S.warm) { endWarm(); return; } S.screen = 'map'; S.mapT = S.t - 99; stopMusic(); hush(); return; }
     if (S.won) {
       if (S.t - S.wonT > 3.2) { if (S.li + 1 < S.levels.length) {
           // one soft gate: the last puzzle of a story opens once its video has been watched
-          if (S.li + 1 === S.levels.length - 1 && !ready(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); news(watched(S.L.ep) ? 'One puzzle left! Answer the questions to open it.' : 'One puzzle left! Watch the story and answer the questions to open it.'); }
+          if (S.warm) { endWarm(); return; }
+          if (S.li + 1 === 2 && twoParts(S.L) && !partsSeen(S.L.ep)) { S.resume = { land: S.land, li: 2 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); S.cardNews = 'Story time! Watch part one.'; S.cardNewsT = S.t; showVideo(S.L); }
+          else if (S.li + 1 === S.levels.length - 1 && !ready(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); var wl = S.L; if (watched(wl.ep)) { news('One puzzle left! Answer the questions to open it.'); showQuiz(wl); } else { S.cardNews = 'One puzzle left! Hear the rest of the story.'; S.cardNewsT = S.t; showVideo(wl); } }
           else loadLevel(S.li + 1);
-        } else { S.newLantern = finishLand(); startMemory(); } }
+        } else if (S.warm) endWarm(); else { S.newLantern = finishLand(); startMemory(); } }
       return;
     }
     if (inBtn(BTN.hint, x, y)) { if (S.hintsLeft <= 0) { say('No more hints here. You can do it!'); return; } S.hintsLeft--; S.hintsUsed++; var sol = solve(S.level, S.orient); for (var k = 0; k < sol.orient.length; k++) if (sol.orient[k] !== S.orient[k]) { S.hint = k; S.hintT = S.t; break; } say('Try the glowing mirror.'); tone(660, 0, 0.3, 0.1); return; }
@@ -767,7 +789,7 @@
   }
   function drawMemory(dt) {
     var M = S.mem, L = S.L;
-    if (L.litI.ok) ctx.drawImage(L.litI, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
+    var CI = L.card ? L.cardI : L.litI; if (CI.ok) ctx.drawImage(CI, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
     ctx.fillStyle = 'rgba(8,8,30,.62)'; ctx.fillRect(0, 0, W, H);
     var lit = -1;
     if (M.phase === 'show' && !M.done) { var k = Math.floor((S.t - M.t0) / 0.8); if (S.t >= M.t0 && k < M.seq.length) { if ((S.t - M.t0) % 0.8 < 0.55) lit = M.seq[k]; if (M.shown !== k + '-' + M.tries) { M.shown = k + '-' + M.tries; sfxLit(M.seq[k] + 1); } } else if (k >= M.seq.length) { M.phase = 'input'; M.at = 0; M.shown = ''; speak('Your turn.'); } }
@@ -795,11 +817,11 @@
     text(l.hook, W / 2, 304, 40, '#ffe2a0', 'center', true);
     text(l.title, W / 2, 356, 22, 'rgba(255,243,214,.85)', 'center');
     var wd = watched(l.ep), qd = quizDone(l.ep), newsOn = S.cardNews && S.t - S.cardNewsT < 6;
-    text(newsOn ? S.cardNews : !wd ? 'First, watch the story.' : !qd ? 'Now answer the questions about the story.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Now carry the light here.') : 'The light travels on.', W / 2, 416, 21, newsOn ? '#ffd66e' : '#fff3d6', 'center', newsOn);
-    text((wd ? '\u2713 Story watched' : '\u25cb Story') + '     ' + (qd ? '\u2713 Questions answered' : '\u25cb Questions'), W / 2, 450, 16, 'rgba(255,243,214,.75)', 'center');
-    var pu = 0.5 + 0.5 * Math.sin(S.t * 4), next = !wd ? UI.watch : !qd ? UI.quiz : UI.play;
+    text(newsOn ? S.cardNews : !wd ? storyLine(l) : !qd ? 'Now answer the questions about the story.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Now carry the light here.') : 'The light travels on.', W / 2, 416, 21, newsOn ? '#ffd66e' : '#fff3d6', 'center', newsOn);
+    text((wd ? '\u2713 Story watched' : (twoParts(l) && partsSeen(l.ep)) ? '\u25cb Story: part one watched' : '\u25cb Story') + '     ' + (qd ? '\u2713 Questions answered' : '\u25cb Questions'), W / 2, 450, 16, 'rgba(255,243,214,.75)', 'center');
+    var pu = 0.5 + 0.5 * Math.sin(S.t * 4), rs = (S.resume && S.resume.land === S.card) ? S.resume.li : 0, next = wd ? (!qd ? UI.quiz : UI.play) : !twoParts(l) ? UI.watch : (rs >= 4 || (rs >= 2 && !partsSeen(l.ep))) ? UI.watch : UI.play;
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, next[0] + next[2] / 2, next[1] + next[3] / 2, 150, '255,190,80', 0.18 + 0.14 * pu); ctx.globalCompositeOperation = 'source-over';
-    pill(UI.watch, wd ? '\u25b6 Watch again' : '\u25b6 Watch the story'); ctx.globalAlpha = a * (wd ? 1 : 0.5); pill(UI.quiz, qd ? 'Questions \u2713' : 'Questions'); ctx.globalAlpha = a; pill(UI.play, l.puzzle ? 'Play the puzzles' : 'Carry the light on');
+    pill(UI.watch, wd ? '\u25b6 Watch again' : !twoParts(l) ? '\u25b6 Watch the story' : partsSeen(l.ep) ? '\u25b6 Story, part two' : '\u25b6 Story, part one'); ctx.globalAlpha = a * (wd ? 1 : 0.5); pill(UI.quiz, qd ? 'Questions \u2713' : 'Questions'); ctx.globalAlpha = a; pill(UI.play, l.puzzle ? 'Play the puzzles' : 'Carry the light on');
     ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + 0.5 * pu) + ')'; ctx.lineWidth = 3.5; roundRect(next[0] - 4, next[1] - 4, next[2] + 8, next[3] + 8, 28); ctx.stroke();
     if (l.puzzle) { text('Level', W / 2 - 200, 588, 18, 'rgba(255,243,214,.8)', 'center');
       for (var mi = 0; mi < 3; mi++) { var mb = UI.modes[mi], locked = mi === 2 && !hardOpen(l.ep), sel = (S.mode || 0) === mi, cl = ME && ME.clear[l.ep + '-' + mi];
@@ -833,7 +855,7 @@
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 20. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 21. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   function drawMap() {
     if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
@@ -875,6 +897,6 @@
     if (ME) { ctx.font = '17px Georgia, serif'; var pt = ME.name + '  \u00b7  \u2605 ' + totalStars() + '  \u00b7  lanterns ' + lanterns() + '  \u00b7  change player', pw = ctx.measureText(pt).width + 32; ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(22, H - 58, pw, 38, 19); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, 38, H - 39, 17, '#fff3d6', 'left'); S.whoBtn = [22, H - 58, pw, 38]; }
   }
   // test hooks
-  window.__game = { group: group, mathQ: mathQ, showEarn: showEarn, MEMX: MEMX, MEMY: MEMY, ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
+  window.__game = { partsSeen: partsSeen, group: group, mathQ: mathQ, showEarn: showEarn, MEMX: MEMX, MEMY: MEMY, ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
   requestAnimationFrame(frame);
 })();
