@@ -7,7 +7,7 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { map: img('journey.jpg'), lanOff: img('lantern_off.png?v=22'), lanOn: img('lantern_on.png?v=22') };
+  var IMG = { map: img('journey.jpg'), lanOff: img('lantern_off.png?v=23'), lanOn: img('lantern_on.png?v=23') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
@@ -58,7 +58,7 @@
   var PLACE = [['mashhad', 'Mashhad', 931, 185, 74, 1], ['qom', 'Qom', 671, 243, 62, 1], ['samarra', 'Samarra', 452, 226, 60, -1], ['kadhimiya', 'Kadhimiya', 514, 270, 60, 1], ['karbala', 'Karbala', 432, 322, 70, -1],
     ['najaf', 'Najaf', 496, 368, 58, 1], ['damascus', 'Damascus', 254, 284, 62, 1], ['jerusalem', 'Jerusalem', 212, 350, 76, -1], ['medina', 'Medina', 335, 606, 74, 1], ['mecca', 'Mecca', 347, 752, 108, 1]]
     .map(function (p) { return { id: p[0], name: p[1], x: p[2], y: p[3], w: p[4], side: p[5], im: img('places/' + p[0] + '.png'), dk: null, glow: 0, litT: -99 }; });
-  var RW = [START, [1030, 205], [931, 200], [800, 262], [671, 256], [560, 212], [452, 238], [486, 262], [514, 282], [474, 306], [432, 334], [462, 360], [496, 380], [468, 404], [400, 392], [330, 348], [282, 306], [254, 294], [228, 318], [212, 360], [228, 430], [262, 505], [300, 565], [335, 616], [322, 672], [347, 728]];
+  var RW = [START, [1030, 205], [931, 200], [800, 262], [671, 256], [560, 212], [452, 238], [486, 262], [514, 282], [474, 306], [432, 334], [462, 360], [496, 380], [468, 404], [400, 392], [330, 348], [282, 306], [254, 294], [262, 322], [248, 358], [232, 430], [262, 505], [300, 565], [335, 616], [322, 672], [347, 728]];
   var RWP = [2, 4, 6, 8, 10, 12, 17, 19, 23, 25], RN = 14; // the waypoint each place stands at
   var RT = (function () { var p = [RW[0]].concat(RW, [RW[RW.length - 1]]), out = [];
     for (var i = 1; i < p.length - 2; i++) for (var s = 0; s < RN; s++) { var t = s / RN, a = p[i - 1], b = p[i], c = p[i + 1], d = p[i + 2];
@@ -75,7 +75,14 @@
     PLACE.forEach(function (p, k) { p.rd = RL[RWP[k] * RN]; var d0 = k ? PLACE[k - 1].rd + PLACE[k - 1].w * 0.5 : 34, d1 = p.rd - p.w * (k === PLACE.length - 1 ? 0.62 : 0.5);
       if (d1 < d0 + 8) { var m = (d0 + d1) / 2; d0 = m - 4; d1 = m + 4; } seg.push({ a: d0, b: d1, c: n >= PLACE.length ? 1 : 0 }); });
     for (j = seg.reduce(function (t, g) { return t + g.c; }, 0); j < n; j++) { var best = 0, bv = -1; seg.forEach(function (g, i) { var v = g.c ? (g.b - g.a) / g.c : 1e6 + g.b - g.a; if (v > bv) { bv = v; best = i; } }); seg[best].c++; }
-    seg.forEach(function (g, i) { for (j = 0; j < g.c; j++) { var l = LAND[at++]; l.rd = g.a + (g.b - g.a) * (j + 0.5) / g.c; l.map = routeAt(l.rd); } PLACE[i].need = at; }); })();
+    seg.forEach(function (g, i) { for (j = 0; j < g.c; j++) { var l = LAND[at++]; l.rd = g.a + (g.b - g.a) * (j + 0.5) / g.c; l.sg = i; } PLACE[i].need = at; });
+    // a story lantern never stands on the picture of a place: it steps along the road until it is clear of them all
+    var PAR = { damascus: 0.86, jerusalem: 0.78, kadhimiya: 0.85, karbala: 0.8, mecca: 0.9, qom: 0.83, samarra: 0.85 };
+    var room = function (d) { var q = routeAt(d), m = 1e9; PLACE.forEach(function (p) { var hh = p.w * (PAR[p.id] || 0.82), x0 = p.x - p.w * 0.38, x1 = p.x + p.w * 0.38, y0 = p.y - hh * 0.86 + hh * 0.12, y1 = p.y + hh * 0.14 - hh * 0.12;
+      m = Math.min(m, Math.hypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(y0 - q[1], 0, q[1] - y1))); }); return m; };
+    LAND.forEach(function (l, k) { var lo = Math.max(l.sg ? PLACE[l.sg - 1].rd + 4 : 20, k ? LAND[k - 1].rd + 22 : 0), hi = Math.min(PLACE[l.sg].rd - 4, k + 1 < n && LAND[k + 1].sg === l.sg ? LAND[k + 1].rd - 8 : 1e9), best = l.rd, br = room(l.rd), o, s, d, r;
+      for (o = 3; o <= 72 && br < 16; o += 3) for (s = -1; s <= 1; s += 2) { d = l.rd + s * o; if (d < lo || d > hi) continue; r = room(d); if (r >= 16 || r > br + 0.5) { best = d; br = r; if (r >= 16) break; } }
+      l.rd = best; l.map = routeAt(best); l.room = br; }); })();
   // every story has five games of three kinds: M = mirrors, P = the light path, R = race the dawn (always the last one)
   var MIX = ['MMPMR', 'MPMPR', 'PMMPR', 'MPPMR'], KIND = { M: 'Mirrors', P: 'Light path', R: 'Race the dawn' };
   function typeAt(land, li) { return MIX[land % MIX.length].charAt(li) || 'M'; }
@@ -199,7 +206,7 @@
     NR = S.level.rows || 3; PS = NR === 4 ? 0.8 : 1; OY = S.L.OY; CH = S.L.SH / NR;
     S.orient = S.level.mirrors.map(function (m) { return m[2]; });
     startMusic();
-    S.hintsLeft = S.d >= 3 ? 1 : 99; S.hintsUsed = 0; S.lastMoveT = S.t;
+    S.hintsLeft = S.d >= 3 ? 1 : (S.level && S.level.field) ? 3 : 99; S.hintsUsed = 0; S.lastMoveT = S.t;
     S.ang = S.orient.map(targetAngle);
     S.litAt = S.level.poles.map(function () { return false; });
     S.litGlow = S.level.poles.map(function () { return 0; });
@@ -328,8 +335,13 @@
   function partsSeen(ep) { return watched(ep) ? 2 : ((ME && ME.part && ME.part[ep]) || 0); }
   function markPart(l) { if (!ME) return; if (!ME.part) ME.part = {}; if (!ME.part[l.ep]) { ME.part[l.ep] = 1; savePlayers(); news('Part one is done! Play on to hear the rest of the story.'); } }
   function storyLine(l) { var ep = l.ep; if (watched(ep)) return !quizDone(ep) ? 'Now answer the questions about the story.' : l.puzzle ? 'Choose a level and play the games.' : 'Tap, carry the light on.';
-    if (!l.puzzle) return 'First, watch the story.'; if (!twoParts(l)) return 'Play first! The story begins after two games.'; return partsSeen(ep) ? 'Play on! The rest of the story comes before the last puzzle.' : 'Play first! The story begins after two games.'; }
+    if (!l.puzzle) return 'First, watch the story.'; if (!twoParts(l)) return placeIn(LAND.indexOf(l)) >= 2 ? 'Watch the story to open the last game.' : 'Play first! The story begins after two games.'; return partsSeen(ep) ? 'Play on! The rest of the story comes before the last puzzle.' : 'Play first! The story begins after two games.'; }
   function quizDone(ep) { return !!(ME && ME.quiz && ME.quiz[ep]); }
+  function placeIn(k) { // where the child is inside a story: the place kept from this visit, or else the first game not yet won on this level
+    if (S.resume && S.resume.land === k) return S.resume.li;
+    var l = LAND[k]; if (!l || !l.puzzle || !ME) return 0;
+    for (var g = 0, n = LANDS[l.p].tiers[0].length; g < n; g++) if (!ME.stars[l.ep + '-' + g + '-' + (S.mode || 0)]) return g;
+    return 0; }
   function markWatched(l) { if (!ME) return; if (!ME.watched) ME.watched = {}; if (!ME.watched[l.ep]) { ME.watched[l.ep] = true; news('You watched the story! The story lantern is lit.'); ME.stars['w' + l.ep] = 1; savePlayers(); } }
   var ytWait = null, VT = null;
   function ytApi() { // YouTube's own player script, so the game can tell how much of the story was watched
@@ -500,7 +512,7 @@
       if (inBox(UI.quiz, x, y)) { if (watched(cl.ep)) showQuiz(cl); else { news('Watch the story first, then the questions open.'); tone(300, 0, 0.15, 0.1); } return; }
       if (inBox(UI.play, x, y)) {
         if (cl.puzzle) {
-          var st0 = (S.resume && S.resume.land === S.card) ? S.resume.li : 0, lastI = LANDS[cl.p].tiers[0].length - 1;
+          var st0 = placeIn(S.card), lastI = LANDS[cl.p].tiers[0].length - 1;
           if (st0 >= 2 && st0 < lastI && twoParts(cl) && !partsSeen(cl.ep)) { news('Watch part one of the story to open the next puzzle.'); tone(300, 0, 0.15, 0.1); return; }
           if (st0 >= lastI && !ready(cl.ep)) { news(watched(cl.ep) ? 'Answer the questions to open the last game.' : 'Watch the story to open the last game.'); tone(300, 0, 0.15, 0.1); return; }
           S.resume = null; S.screen = 'play'; loadLevel(st0, S.card); sfxLit(3); }
@@ -709,7 +721,29 @@
     strokePath(ctx, pts, 30, 'rgba(255,170,60,' + 0.12 * pulse + ')'); strokePath(ctx, pts, 15, 'rgba(255,200,100,' + 0.3 * pulse + ')'); strokePath(ctx, pts, 6, 'rgba(255,240,190,.95)'); strokePath(ctx, pts, 2.4, '#ffffff'); ctx.globalCompositeOperation = 'source-over'; }
 
   // ---------- the light path: step from stone to stone and light every stone, each one only once (practises planning) ----------
+  // Older children get a whole field of stones, not a thin trail: many ways look right, and only planning ahead lights them all.
+  function hamPath(cols, rows, R) { // a random path that visits every stone of a cols x rows block once
+    var p = [], x, y, i, n, it; for (y = 0; y < rows; y++) for (i = 0; i < cols; i++) p.push([y % 2 ? cols - 1 - i : i, y]); n = p.length;
+    for (it = 0; it < n * n * 6; it++) { var head = R() < 0.5, e = head ? p[0] : p[n - 1], sd = Math.floor(R() * 4), j = -1, a, b, t; x = e[0] + [1, -1, 0, 0][sd]; y = e[1] + [0, 0, 1, -1][sd];
+      if (x < 0 || x >= cols || y < 0 || y >= rows) continue; for (i = 0; i < n; i++) if (p[i][0] === x && p[i][1] === y) { j = i; break; }
+      if (head) { if (j <= 1) continue; a = 0; b = j - 1; } else { if (j >= n - 2) continue; a = j + 1; b = n - 1; }
+      while (a < b) { t = p[a]; p[a] = p[b]; p[b] = t; a++; b--; } }
+    return p; }
+  function fieldWin(cells, trials, seed) { // how often does a child who thinks one step ahead light the whole field at the first try? That is how hard the field is.
+    var n = cells.length, R = rnd(seed), win = 0, t, i, adj = cells.map(function (c) { var o = []; cells.forEach(function (e, j) { if (Math.abs(e[0] - c[0]) + Math.abs(e[1] - c[1]) === 1) o.push(j); }); return o; });
+    var whole = function (lit, head, left) { if (!left) return true; var st = -1, k, c = 1, seen = [], stack; for (k = 0; k < adj[head].length; k++) if (!lit[adj[head][k]]) { st = adj[head][k]; break; } if (st < 0) return false;
+      stack = [st]; seen[st] = true; while (stack.length) { var u = stack.pop(); for (k = 0; k < adj[u].length; k++) { var v = adj[u][k]; if (!lit[v] && !seen[v]) { seen[v] = true; c++; stack.push(v); } } } return c === left; };
+    for (t = 0; t < trials; t++) { var lit = [], c = 0, k = 1; for (i = 0; i < n; i++) lit.push(i === 0);
+      for (;;) { var nb = adj[c].filter(function (q) { return !lit[q]; }); if (!nb.length) break;
+        var ok = nb.filter(function (q) { lit[q] = true; var r = whole(lit, q, n - k - 1); lit[q] = false; return r; }); if (ok.length) nb = ok; c = nb[Math.floor(R() * nb.length)]; lit[c] = true; k++; }
+      if (k === n) win++; }
+    return win / trials; }
+  function makeField(ep, li, f, far) { // f = 1, 2, 3: bigger and trickier
+    var R = rnd(9100 + ep * 131 + li * 17 + f * 7), rows = 4, cols = [4, 5, 6][f - 1] + (far >= 12 ? 1 : 0), trimMax = [2, 3, 3][f - 1], goal = [0.42, 0.22, 0.09][f - 1] - (li >= 3 ? 0.03 : 0), best = null, bs = 1e9;
+    for (var a = 0; a < 14; a++) { var p = hamPath(cols, rows, R), t0 = Math.floor(R() * (trimMax + 1)), t1 = Math.floor(R() * (trimMax + 1 - t0)), w = p.slice(t0, p.length - t1), sc = Math.abs(fieldWin(w, 120, 77 + a) - goal); if (sc < bs) { bs = sc; best = w; } }
+    var x0 = Math.floor((COLS - cols) / 2); return { rows: rows, field: f, cells: best.map(function (c) { return [c[0] + x0, c[1]]; }) }; }
   function makePath(ep, li, d, far) {
+    var fl = d - 2 + (group() === 2 ? 1 : 0); if (fl >= 1) return makeField(ep, li, Math.min(3, fl), far); // ages 10 to 12 on every level, and ages 8 to 9 on Hard
     var R = rnd(7001 + ep * 131 + li * 17 + d * 7), rows = d >= 3 ? 4 : 3, n = Math.min(rows * COLS - 6, [7, 9, 11, 14, 17][d] + (li >= 3 ? 2 : 0) + Math.min(2, Math.floor(far / 8))), want = [1, 2, 4, 6, 8][d] + (li >= 3 ? 1 : 0), best = null, bs = 1e9;
     var free = function (c) { return c[0] >= 0 && c[0] < COLS && c[1] >= 0 && c[1] < rows && !this[c[0] + ',' + c[1]]; };
     for (var a = 0; a < 400 && bs > 0; a++) {
@@ -728,9 +762,14 @@
     S.pp = { n: n, trail: [0], lit: cells.map(function (c, i) { return i === 0; }), glow: cells.map(function (c, i) { return i === 0 ? 1 : 0; }), backs: 0, from: 0, hop: -9, dead: 0, deadSaid: false, x: p0[0], y: p0[1],
       adj: cells.map(function (c) { var o = []; cells.forEach(function (e, j) { if (Math.abs(e[0] - c[0]) + Math.abs(e[1] - c[1]) === 1) o.push(j); }); return o; }) }; }
   function pathSolve() { // can every stone still be lit from here? Returns the next stone to step on, or -1 when this way is closed
-    var pp = S.pp, lit = pp.lit.slice(), nodes = 0, first = -1;
-    var go = function (c, left) { if (!left) return true; if (++nodes > 80000) return false; var nb = pp.adj[c]; for (var i = 0; i < nb.length; i++) { var q = nb[i]; if (!lit[q]) { lit[q] = true; if (go(q, left - 1)) { first = q; return true; } lit[q] = false; } } return false; };
-    return go(pp.trail[pp.trail.length - 1], pp.n - pp.trail.length) ? first : -1; }
+    var pp = S.pp, lit = pp.lit.slice(), n = pp.n, nodes = 0, first = -1, seen = [], stack = [];
+    var whole = function (head, left) { // the dark stones must hang together next to the light, and only one of them may be a dead end
+      var st = -1, i, c = 0, ends = 0, hn = pp.adj[head]; for (i = 0; i < hn.length; i++) if (!lit[hn[i]]) { st = hn[i]; break; } if (st < 0) return false;
+      for (i = 0; i < n; i++) seen[i] = false; stack.length = 0; stack.push(st); seen[st] = true;
+      while (stack.length) { var u = stack.pop(), nb = pp.adj[u], fr = 0; c++; for (i = 0; i < nb.length; i++) { var v = nb[i]; if (!lit[v]) { fr++; if (!seen[v]) { seen[v] = true; stack.push(v); } } } if (fr <= 1 && hn.indexOf(u) < 0 && ++ends > 1) return false; }
+      return c === left; };
+    var go = function (c, left) { if (!left) return true; if (++nodes > 150000 || !whole(c, left)) return false; var nb = pp.adj[c]; for (var i = 0; i < nb.length; i++) { var q = nb[i]; if (!lit[q]) { lit[q] = true; if (go(q, left - 1)) { first = q; return true; } lit[q] = false; } } return false; };
+    S.solveNodes = 0; var r = go(pp.trail[pp.trail.length - 1], pp.n - pp.trail.length); S.solveNodes = nodes; return r ? first : -1; }
   function pathHint(auto) { var pp = S.pp, nx = pathSolve(); S.hintT = S.t;
     if (nx >= 0) { S.hint = nx; say('Try the glowing stone.'); } else if (pp.trail.length > 1) { S.hint = pp.trail[pp.trail.length - 2]; say('This way is closed. Tap the glowing stone to go back.'); } }
   function pathTap(x, y) {
@@ -996,7 +1035,7 @@
     for (var k = 0; k < n; k++) { ctx.rotate(6.283 / n); var L = len * (0.75 + 0.25 * Math.sin(S.t * 1.3 + k * 2.1)); var g = ctx.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,236,170,' + a + ')'); g.addColorStop(1, 'rgba(255,220,140,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, -L * 0.035); ctx.lineTo(L, L * 0.035); ctx.closePath(); ctx.fill(); } ctx.restore(); }
   function starsNow() { var d = S.d, gemsAll = S.gemAt.every(Boolean), slack = d <= 1 ? 2 : d >= 3 ? 0 : 1;
-    if (S.type === 'P') return S.refills > 0 ? 1 : S.pp.backs <= (d <= 1 ? 1 : 0) ? 3 : 2;
+    if (S.type === 'P') return S.refills > 0 ? 1 : S.pp.backs <= ((d <= 1 || S.level.field) ? 1 : 0) ? 3 : 2;
     if (S.type === 'R') return (S.refills > 0 || S.rc.tries > 0) ? 1 : (S.rc.bumps <= (d <= 1 ? 1 : 0) && S.rc.got >= Math.ceil(S.level.sp.length * 0.9)) ? 3 : 2;
     return S.refills > 0 ? 1 : (S.moves <= S.par + slack && gemsAll) ? 3 : 2; }
   function drawFlame(x, y, on, i) {
@@ -1056,7 +1095,7 @@
     var wd = watched(l.ep), qd = quizDone(l.ep), newsOn = S.cardNews && S.t - S.cardNewsT < 6;
     text(newsOn ? S.cardNews : !wd ? storyLine(l) : !qd ? 'Now answer the questions about the story.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Now carry the light here.') : 'The light travels on.', W / 2, 416, 21, newsOn ? '#ffd66e' : '#fff3d6', 'center', newsOn);
     text((wd ? '\u2713 Story watched' : (twoParts(l) && partsSeen(l.ep)) ? '\u25cb Story: part one watched' : '\u25cb Story') + '     ' + (qd ? '\u2713 Questions answered' : '\u25cb Questions'), W / 2, 450, 16, 'rgba(255,243,214,.75)', 'center');
-    var pu = 0.5 + 0.5 * Math.sin(S.t * 4), rs = (S.resume && S.resume.land === S.card) ? S.resume.li : 0, next = wd ? (!qd ? UI.quiz : UI.play) : !l.puzzle ? UI.watch : (rs >= 4 || (rs >= 2 && !partsSeen(l.ep))) ? UI.watch : UI.play;
+    var pu = 0.5 + 0.5 * Math.sin(S.t * 4), rs = placeIn(S.card), next = wd ? (!qd ? UI.quiz : UI.play) : !l.puzzle ? UI.watch : (rs >= 4 || (rs >= 2 && !partsSeen(l.ep))) ? UI.watch : UI.play;
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, next[0] + next[2] / 2, next[1] + next[3] / 2, 150, '255,190,80', 0.18 + 0.14 * pu); ctx.globalCompositeOperation = 'source-over';
     pill(UI.watch, wd ? '\u25b6 Watch again' : !twoParts(l) ? '\u25b6 Watch the story' : partsSeen(l.ep) ? '\u25b6 Story, part two' : '\u25b6 Story, part one'); ctx.globalAlpha = a * (wd ? 1 : 0.5); pill(UI.quiz, qd ? 'Questions \u2713' : 'Questions'); ctx.globalAlpha = a; pill(UI.play, l.puzzle ? 'Play the games' : 'Carry the light on');
     ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + 0.5 * pu) + ')'; ctx.lineWidth = 3.5; roundRect(next[0] - 4, next[1] - 4, next[2] + 8, next[3] + 8, 28); ctx.stroke();
@@ -1077,6 +1116,15 @@
   function camTo(x, y, z, snap) { CT.x = x; CT.y = y; CT.z = z; camClamp(CT); if (snap) { CAM.x = CT.x; CAM.y = CT.y; CAM.z = CT.z; } }
   function camStep(dt, k) { var f = 1 - Math.exp(-dt * (k || 2.6)); CAM.x += (CT.x - CAM.x) * f; CAM.y += (CT.y - CAM.y) * f; CAM.z += (CT.z - CAM.z) * f; }
   function m2s(p) { return [(p[0] - CAM.x) * CAM.z + W / 2, (p[1] - CAM.y) * CAM.z + H / 2]; }
+  function llSpot(c, key) { // Little Light stands by the story lantern, and never over one of the ten places
+    var z = CAM.z, offs = [[2, -58], [58, -14], [-58, -14], [2, 68]], best = 0, bestS = 1e9, sc = [], k;
+    for (k = 0; k < offs.length; k++) { var x = c[0] + offs[k][0], y = c[1] + offs[k][1], v = k;
+      PLACE.forEach(function (p) { var q = m2s([p.x, p.y]), ww = p.w * z, hh = p.im.ok ? ww * p.im.naturalHeight / p.im.naturalWidth : ww * 0.82,
+        ox = Math.min(x + 32, q[0] + ww / 2) - Math.max(x - 32, q[0] - ww / 2), oy = Math.min(y + 32, q[1] + hh * 0.14) - Math.max(y - 46, q[1] - hh * 0.86); if (ox > 0 && oy > 0) v += 40 + ox * oy; });
+      if (x < 40 || x > W - 40 || y < 120 || y > H - 70) v += 30;
+      sc.push(v); if (v < bestS) { bestS = v; best = k; } }
+    if (S.llk && S.llk.key === key && sc[S.llk.k] < bestS + 30) best = S.llk.k; S.llk = { key: key, k: best };
+    return [c[0] + offs[best][0], c[1] + offs[best][1]]; }
   function lead() { var k = S.done.indexOf(false); return k < 0 ? LAND.length : k; } // how many stories are glowing, counted from the first
   function tipGoal() { var k = lead(); return k >= LAND.length ? RLEN : LAND[k].rd; } // the light has travelled as far as the story that is waiting
   function placesLit() { var n = lead(), c = 0; PLACE.forEach(function (p) { if (n >= p.need) c++; }); return c; }
@@ -1159,17 +1207,18 @@
     if (cur >= 0) { var l = LAND[cur], c = m2s(l.map);
       ctx.font = 'bold 22px Georgia, serif'; var lw = Math.max(ctx.measureText(l.hook).width, 190) + 40, bx = 0, by = 0, bestS = 1e9, bestK = 0, z = CAM.z;
       // the label looks for a free spot: not over other lanterns, not over a place, not over Little Light
+      var LL = llSpot(c, cur);
       var score = function (q) { var x2 = Math.max(16, Math.min(W - 16 - lw, q[0])), y2 = Math.max(116, Math.min(H - 134, q[1])), sc = Math.abs(x2 - q[0]) + Math.abs(y2 - q[1]);
         LAND.forEach(function (o, j) { if (j === cur) return; var s = m2s(o.map); if (s[0] > x2 - 18 && s[0] < x2 + lw + 18 && s[1] > y2 - 18 && s[1] < y2 + 78) sc += 200; });
-        PLACE.forEach(function (p) { var s = m2s([p.x, p.y]), ww = p.w * z, hh = ww * 0.82; if (s[0] + ww / 2 > x2 && s[0] - ww / 2 < x2 + lw && s[1] + hh * 0.14 > y2 && s[1] - hh * 0.86 < y2 + 60) sc += 160; });
-        if (c[0] + 34 > x2 && c[0] - 34 < x2 + lw && c[1] + 24 > y2 && c[1] - 104 < y2 + 60) sc += 400; return [sc, x2, y2]; };
-      var cands = [[c[0] + 44, c[1] - 30], [c[0] - 44 - lw, c[1] - 30], [c[0] + 44, c[1] + 16], [c[0] - 44 - lw, c[1] + 16], [c[0] + 44, c[1] - 96], [c[0] - 44 - lw, c[1] - 96], [c[0] - lw / 2, c[1] + 40], [c[0] - lw / 2, c[1] - 176]].map(score);
+        PLACE.forEach(function (p) { var s = m2s([p.x, p.y]), ww = p.w * z, hh = ww * 0.82; if (s[0] + ww / 2 > x2 && s[0] - ww / 2 < x2 + lw && s[1] + hh * 0.14 > y2 && s[1] - hh * 0.86 < y2 + 60) sc += 320; });
+        if (LL[0] + 36 > x2 && LL[0] - 36 < x2 + lw && LL[1] + 36 > y2 && LL[1] - 48 < y2 + 60) sc += 400; return [sc, x2, y2]; };
+      var cands = [[c[0] + 44, c[1] - 30], [c[0] - 44 - lw, c[1] - 30], [c[0] + 44, c[1] + 16], [c[0] - 44 - lw, c[1] + 16], [c[0] + 44, c[1] - 96], [c[0] - 44 - lw, c[1] - 96], [c[0] - lw / 2, c[1] + 40], [c[0] - lw / 2, c[1] - 176], [c[0] + 74, c[1] + 44], [c[0] - 74 - lw, c[1] + 44]].map(score);
       cands.forEach(function (q, k) { if (q[0] < bestS) { bestS = q[0]; bestK = k; } });
       if (S.lab && S.lab.cur === cur && cands[S.lab.k][0] < bestS + 120) bestK = S.lab.k; S.lab = { cur: cur, k: bestK }; bx = cands[bestK][1]; by = cands[bestK][2];
       ctx.fillStyle = 'rgba(20,18,46,.92)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
       text(l.hook, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.ep + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
-      ctx.save(); ctx.translate(c[0] + 2, c[1] - 58); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, ''); ctx.restore(); }
-    else if (!S.cele && lead() >= LAND.length) { var e = m2s(LAND[LAND.length - 1].map); ctx.save(); ctx.translate(e[0] + 4, e[1] - 54); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, 'cheer'); ctx.restore(); }
+      ctx.save(); ctx.translate(LL[0], LL[1]); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, ''); ctx.restore(); }
+    else if (!S.cele && lead() >= LAND.length) { var e = llSpot(m2s(LAND[LAND.length - 1].map), -1); ctx.save(); ctx.translate(e[0], e[1]); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, 'cheer'); ctx.restore(); }
   }
   function ribbon(y, big, small, a) { ctx.globalAlpha = a; ctx.font = 'bold 40px Georgia, serif'; var w = Math.max(ctx.measureText(big).width, small ? 300 : 0) + 110, h = small ? 108 : 76;
     ctx.fillStyle = 'rgba(18,14,40,.9)'; roundRect(W / 2 - w / 2, y, w, h, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.95)'; ctx.lineWidth = 2.5; ctx.stroke();
