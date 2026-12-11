@@ -7,7 +7,7 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=21'), lanOn: img('lantern_on.png?v=21') };
+  var IMG = { map: img('journey.jpg'), lanOff: img('lantern_off.png?v=22'), lanOn: img('lantern_on.png?v=22') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
@@ -51,7 +51,35 @@
     var cd = null; Object.defineProperty(l, 'cardI', { get: function () { return cd || (cd = img(l.card)); } }); // a holy place is shown on the story card only; its puzzles are set in an ordinary place
   });
   var BEGIN = [W / 2 - 140, 596, 280, 68];
-  var MAP = { mecca: [436, 556], medina: [404, 424], more: [[350, 284], [256, 244]] };
+  // ---------- the journey map ----------
+  // The light begins far in the east and travels west, past ten places, to the Kaaba, where the journey ends.
+  // The places are scenery only: they are never tappable and no game is played inside them.
+  var MW = 1200, MH = 900, START = [1105, 135];
+  var PLACE = [['mashhad', 'Mashhad', 931, 185, 74, 1], ['qom', 'Qom', 671, 243, 62, 1], ['samarra', 'Samarra', 452, 226, 60, -1], ['kadhimiya', 'Kadhimiya', 514, 270, 60, 1], ['karbala', 'Karbala', 432, 322, 70, -1],
+    ['najaf', 'Najaf', 496, 368, 58, 1], ['damascus', 'Damascus', 254, 284, 62, 1], ['jerusalem', 'Jerusalem', 212, 350, 76, -1], ['medina', 'Medina', 335, 606, 74, 1], ['mecca', 'Mecca', 347, 752, 108, 1]]
+    .map(function (p) { return { id: p[0], name: p[1], x: p[2], y: p[3], w: p[4], side: p[5], im: img('places/' + p[0] + '.png'), dk: null, glow: 0, litT: -99 }; });
+  var RW = [START, [1030, 205], [931, 200], [800, 262], [671, 256], [560, 212], [452, 238], [486, 262], [514, 282], [474, 306], [432, 334], [462, 360], [496, 380], [468, 404], [400, 392], [330, 348], [282, 306], [254, 294], [228, 318], [212, 360], [228, 430], [262, 505], [300, 565], [335, 616], [322, 672], [347, 728]];
+  var RWP = [2, 4, 6, 8, 10, 12, 17, 19, 23, 25], RN = 14; // the waypoint each place stands at
+  var RT = (function () { var p = [RW[0]].concat(RW, [RW[RW.length - 1]]), out = [];
+    for (var i = 1; i < p.length - 2; i++) for (var s = 0; s < RN; s++) { var t = s / RN, a = p[i - 1], b = p[i], c = p[i + 1], d = p[i + 2];
+      out.push([0, 1].map(function (k) { return 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t); })); }
+    out.push(RW[RW.length - 1]); return out; })();
+  var RL = [0]; for (var ri = 1; ri < RT.length; ri++) RL.push(RL[ri - 1] + Math.hypot(RT[ri][0] - RT[ri - 1][0], RT[ri][1] - RT[ri - 1][1]));
+  var RLEN = RL[RL.length - 1];
+  function routeAt(d) { d = Math.max(0, Math.min(RLEN, d)); var lo = 1, hi = RL.length - 1; while (lo < hi) { var m = (lo + hi) >> 1; if (RL[m] < d) lo = m + 1; else hi = m; }
+    var f = (d - RL[lo - 1]) / Math.max(1e-6, RL[lo] - RL[lo - 1]); return [RT[lo - 1][0] + (RT[lo][0] - RT[lo - 1][0]) * f, RT[lo - 1][1] + (RT[lo][1] - RT[lo - 1][1]) * f]; }
+  function routePts(d0, d1) { var out = [routeAt(d0)]; for (var i = 1; i < RT.length - 1; i++) if (RL[i] > d0 && RL[i] < d1) out.push(RT[i]); out.push(routeAt(d1)); return out; }
+  // The stories stand along the road in the order of the book. Every stretch of road between two places gets at least one story,
+  // and the longer stretches get more, so the lanterns are spread as evenly as the road allows. A place lights up when every story before it is glowing.
+  (function () { var seg = [], n = LAND.length, j, at = 0;
+    PLACE.forEach(function (p, k) { p.rd = RL[RWP[k] * RN]; var d0 = k ? PLACE[k - 1].rd + PLACE[k - 1].w * 0.5 : 34, d1 = p.rd - p.w * (k === PLACE.length - 1 ? 0.62 : 0.5);
+      if (d1 < d0 + 8) { var m = (d0 + d1) / 2; d0 = m - 4; d1 = m + 4; } seg.push({ a: d0, b: d1, c: n >= PLACE.length ? 1 : 0 }); });
+    for (j = seg.reduce(function (t, g) { return t + g.c; }, 0); j < n; j++) { var best = 0, bv = -1; seg.forEach(function (g, i) { var v = g.c ? (g.b - g.a) / g.c : 1e6 + g.b - g.a; if (v > bv) { bv = v; best = i; } }); seg[best].c++; }
+    seg.forEach(function (g, i) { for (j = 0; j < g.c; j++) { var l = LAND[at++]; l.rd = g.a + (g.b - g.a) * (j + 0.5) / g.c; l.map = routeAt(l.rd); } PLACE[i].need = at; }); })();
+  // every story has five games of three kinds: M = mirrors, P = the light path, R = race the dawn (always the last one)
+  var MIX = ['MMPMR', 'MPMPR', 'PMMPR', 'MPPMR'], KIND = { M: 'Mirrors', P: 'Light path', R: 'Race the dawn' };
+  function typeAt(land, li) { return MIX[land % MIX.length].charAt(li) || 'M'; }
+  function rnd(seed) { var s = seed >>> 0; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   // ---------- sizing ----------
   function fit() {
@@ -95,16 +123,16 @@
   function diff() { return Math.max(0, Math.min(4, group() + (S.mode || 0))); }
   function hardOpen(ep) { return !!(ME && ME.clear && ME.clear[ep + '-1']); }
   function lanterns() { var n = 0; if (ME && ME.lan) for (var k in ME.lan) n++; return n; }
-  function endWarm() { var won = S.won; S.warm = false; if (ME) { ME.warm = true; savePlayers(); } stopMusic(); if (!won) { S.screen = 'map'; S.mapT = S.t; hush(); return; }
+  function endWarm() { var won = S.won; S.warm = false; if (ME) { ME.warm = true; savePlayers(); } stopMusic(); if (!won) { goMap('quiet'); return; }
     var l = LAND[FIRST_PUZZLE]; S.resume = { land: FIRST_PUZZLE, li: 1 }; S.screen = 'story'; S.card = FIRST_PUZZLE; S.cardT = S.t; S.cardNews = ''; speak(['You did it!', 'Story ' + l.ep + '. ' + l.hook, storyLine(l)]); }
   function totalStars() { var n = 0; if (ME) for (var k in ME.stars) n += ME.stars[k]; return n; }
   function choosePlayer(p) {
     ME = p; PL.last = PL.players.indexOf(p); if (!p.done || Array.isArray(p.done)) p.done = {}; if (!p.stars) p.stars = {}; if (!p.clear) p.clear = {}; if (!p.lan) p.lan = {}; if (!p.mode) p.mode = {};
-    S.done = LAND.map(function (l) { return !!p.done[l.ep]; }); savePlayers();
+    S.done = LAND.map(function (l) { return !!p.done[l.ep]; }); savePlayers(); S.tip = tipGoal(); S.night = undefined; S.view = 'near'; S.follow = 0; S.mapMsg = '';
     who.style.display = 'none'; sfxLit(0);
     if (!S.done.some(Boolean) && !p.warm && LAND[FIRST_PUZZLE] && LAND[FIRST_PUZZLE].puzzle) { S.warm = true; S.mode = 0; S.resume = null; S.screen = 'play'; S.stepMsg = 'Hello! I am Little Light. Tap a mirror to turn it, and send my light up to the lantern.'; loadLevel(0, FIRST_PUZZLE); S.stepMsg = ''; return; } // play first: one quick puzzle before the first story
-    S.warm = false; S.screen = 'map'; S.mapT = S.t;
-    speak(S.done.some(Boolean) ? 'Welcome back! Tap the glowing story.' : 'Hello! A lamp was lit at dawn, and I am its little flame. Tap the glowing story to begin.');
+    S.warm = false; goMap();
+    if (!S.cele && !S.mapMsg) speak(S.done.some(Boolean) ? 'Welcome back! Tap the glowing story.' : 'Hello! I am Little Light. Tap the glowing story to begin.');
   }
   var who = document.createElement('div');
   who.style.cssText = 'display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,460px);max-height:92vh;overflow:auto;box-sizing:border-box;padding:22px 24px;border-radius:22px;background:rgba(18,14,40,.94);border:2px solid rgba(255,214,120,.9);color:#fff3d6;font-family:Georgia,serif;text-align:center;box-shadow:0 0 50px rgba(255,190,90,.25)';
@@ -145,7 +173,7 @@
   function showWho() {
     S.screen = 'who'; who.innerHTML = ''; who.style.display = 'block';
     who.appendChild(el('div', 'font:bold 28px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'Who is playing?'));
-    PL.players.forEach(function (p, i) { var b = el('button', BTNCSS + ';display:block;width:100%;margin:6px 0', p.name + '  ·  age ' + p.age); b.className = 'who-player'; b.onclick = function () { choosePlayer(p); }; who.appendChild(b); });
+    PL.players.forEach(function (p, i) { var b = el('button', BTNCSS + ';display:block;width:100%;margin:6px 0', p.name + '  \u00b7  age ' + p.age); b.className = 'who-player'; b.onclick = function () { choosePlayer(p); }; who.appendChild(b); });
     function manageLink() { if (!PL.players.length) return; var m = el('button', 'font:14px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;margin-top:8px;cursor:pointer;opacity:.8', 'Grown-ups: manage or remove players'); m.id = 'who-manage'; m.onclick = showManage; who.appendChild(m); }
     if (PL.players.length >= 6) { who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:10px', 'Saved only on this device.')); manageLink(); return; }
     who.appendChild(el('div', 'font-size:17px;margin:14px 0 6px;opacity:.9', PL.players.length ? 'Or add a new player' : 'Tell Little Light your name'));
@@ -164,9 +192,11 @@
 
   function loadLevel(i, land) {
     if (land !== undefined) S.land = land;
-    S.L = LAND[S.land]; S.d = (land === undefined && S.levels.length && i > 0) ? diff() : diff();
-    S.levels = LANDS[S.L.p].tiers[S.d]; S.li = i; S.level = S.levels[i];
-    NR = S.level.rows || 3; PS = NR === 4 ? 0.8 : 1; OY = S.L.OY; CH = S.L.SH / NR; POLE = S.L.pole;
+    S.L = LAND[S.land]; S.d = diff();
+    S.levels = LANDS[S.L.p].tiers[S.d]; S.li = i; S.type = S.warm ? 'M' : typeAt(S.land, i); POLE = S.L.pole;
+    if (S.type === 'M') S.level = S.levels[i];
+    else { var mk = S.type === 'P' ? makePath(S.L.ep, i, S.d, S.land) : makeRace(S.L.ep, i, S.d, S.land); mk.mirrors = []; mk.rocks = []; mk.gems = []; mk.par = 0; mk.src = 1; mk.poles = Object.keys(POLE).map(Number); S.level = mk; }
+    NR = S.level.rows || 3; PS = NR === 4 ? 0.8 : 1; OY = S.L.OY; CH = S.L.SH / NR;
     S.orient = S.level.mirrors.map(function (m) { return m[2]; });
     startMusic();
     S.hintsLeft = S.d >= 3 ? 1 : 99; S.hintsUsed = 0; S.lastMoveT = S.t;
@@ -176,9 +206,12 @@
     S.gemAt = (S.level.gems || []).map(function () { return false; }); S.gemGlow = S.gemAt.map(function () { return 0; });
     S.moves = 0; S.won = false; S.wonT = 0; S.hint = -1; S.parts = []; S.mix = 0;
     S.par = S.level.par;
-    S.budget = S.flames = Math.max(3, Math.ceil(S.par * 1.6)); S.refills = 0; S.chimeN = 0; S.outT = 0;
-    retrace(true);
-    say(S.stepMsg ? S.stepMsg : i === 0 ? (S.land === FIRST_PUZZLE ? 'Tap a mirror to turn it. Send the light up to the lantern. Each turn uses one flame.' : S.L.tip) : (i === 1 && S.gemAt.length) ? 'Pass the light through the gems to collect them.' : 'Think first: where should the light turn?'); S.stepMsg = '';
+    S.budget = S.flames = S.type === 'M' ? Math.max(3, Math.ceil(S.par * 1.6)) : 3; S.refills = 0; S.chimeN = 0; S.outT = 0;
+    if (S.type === 'M') retrace(true); else { S.tr = { hits: [], branches: [] }; S.br = []; S.total = 0; S.reveal = 0; if (S.type === 'P') startPath(); else startRace(); }
+    var newT = !(ME && ME.tut && ME.tut[S.type]), fm = S.warm ? 0 : MIX[S.land % MIX.length].indexOf('M'); // a new kind of game is explained the first time
+    say(S.stepMsg ? S.stepMsg : S.type === 'P' ? (newT ? 'New game: the light path! Tap the stone next to me. Light every stone, each one only once.' : 'Light every stone, each one only once.')
+      : S.type === 'R' ? (newT ? 'New game: race the dawn! Tap a lane to move me. Follow the sparks, and stay away from the rocks.' : 'Race the dawn! Follow the sparks to the lantern.')
+      : i === fm ? (S.land === FIRST_PUZZLE ? 'Tap a mirror to turn it. Send the light up to the lantern. Each turn uses one flame.' : S.L.tip) : (i === 1 && S.gemAt.length) ? 'Pass the light through the gems to collect them.' : 'Think first: where should the light turn?'); S.stepMsg = '';
   }
   function retrace(fresh, keepFrom) {
     S.tr = trace(S.level, S.orient);
@@ -291,11 +324,11 @@
   function ready(ep) { return watched(ep) && (quizDone(ep) || !(window.QUIZ && window.QUIZ[ep] && window.QUIZ[ep].length)); } // story watched and its questions answered
   var LEN = { 1: 140, 2: 320, 3: 123, 4: 156, 5: 124, 6: 138, 7: 189, 8: 222, 9: 142, 10: 189, 11: 242, 12: 189, 13: 213, 14: 181, 16: 210, 17: 206, 18: 201, 19: 227, 20: 151, 21: 264, 22: 328 }, CUT = {}; // story lengths in seconds; CUT[ep] = where part one ends (default: the middle)
   function cutAt(l) { return CUT[l.ep] || Math.round((LEN[l.ep] || 0) / 2); }
-  function twoParts(l) { return !!(l.puzzle && cutAt(l) > 0); }
+  function twoParts(l) { return false; } // the owner wants every story played whole (Preview 22); the two-part code stays for reference
   function partsSeen(ep) { return watched(ep) ? 2 : ((ME && ME.part && ME.part[ep]) || 0); }
   function markPart(l) { if (!ME) return; if (!ME.part) ME.part = {}; if (!ME.part[l.ep]) { ME.part[l.ep] = 1; savePlayers(); news('Part one is done! Play on to hear the rest of the story.'); } }
-  function storyLine(l) { var ep = l.ep; if (watched(ep)) return !quizDone(ep) ? 'Now answer the questions about the story.' : l.puzzle ? 'Choose a level and play the puzzles.' : 'Tap, carry the light on.';
-    if (!twoParts(l)) return 'First, watch the story.'; return partsSeen(ep) ? 'Play on! The rest of the story comes before the last puzzle.' : 'Play first! The story begins after two puzzles.'; }
+  function storyLine(l) { var ep = l.ep; if (watched(ep)) return !quizDone(ep) ? 'Now answer the questions about the story.' : l.puzzle ? 'Choose a level and play the games.' : 'Tap, carry the light on.';
+    if (!l.puzzle) return 'First, watch the story.'; if (!twoParts(l)) return 'Play first! The story begins after two games.'; return partsSeen(ep) ? 'Play on! The rest of the story comes before the last puzzle.' : 'Play first! The story begins after two games.'; }
   function quizDone(ep) { return !!(ME && ME.quiz && ME.quiz[ep]); }
   function markWatched(l) { if (!ME) return; if (!ME.watched) ME.watched = {}; if (!ME.watched[l.ep]) { ME.watched[l.ep] = true; news('You watched the story! The story lantern is lit.'); ME.stars['w' + l.ep] = 1; savePlayers(); } }
   var ytWait = null, VT = null;
@@ -319,15 +352,16 @@
     card.appendChild(el('div', 'width:64px;height:64px;border-radius:50%;margin-bottom:14px;background:radial-gradient(circle at 40% 35%,#fffdf0,#ffe08a 55%,#f5a83a);box-shadow:0 0 40px 12px rgba(255,200,90,.55)', '')); card.appendChild(cardT); box.appendChild(card);
     var bar = el('div', 'font:17px Georgia,serif;color:#fff3d6;margin-top:10px;min-height:22px', watched(l.ep) ? 'You have watched this story.' : 'Watch the story to light its lantern.');
     var c = el('button', BTNCSS + ';margin-top:10px;font-size:20px', 'Back to the game'); c.id = 'video-close';
-    var was = watched(l.ep), part = (!was && twoParts(l)) ? partsSeen(l.ep) : -1, cut = cutAt(l), from = part === 1 ? Math.max(0, cut - 2) : 0; // part -1 = the whole story
+    var was = watched(l.ep), part = (!was && twoParts(l)) ? partsSeen(l.ep) : -1, cut = cutAt(l), from = part === 1 ? Math.max(0, cut - 2) : (!was && ME && ME.pos && ME.pos[l.ep]) ? Math.max(0, ME.pos[l.ep] - 3) : 0; // part -1 = the whole story; a story left in the middle goes on from the same place
     if (part === 0) bar.textContent = 'Story, part one.'; else if (part === 1) bar.textContent = 'Story, part two.';
-    var st = { secs: 0, dur: 0, api: false, player: null, timer: 0, open: true, stop: false }; VT = st;
+    var st = { secs: (!was && part < 0 && ME && ME.sec && ME.sec[l.ep]) || 0, tick: 0, dur: 0, api: false, player: null, timer: 0, open: true, stop: false }; VT = st;
     c.onclick = function () {
-      st.open = false; clearInterval(st.timer); try { if (st.player && st.player.destroy) st.player.destroy(); } catch (e) {}
+      st.open = false; clearInterval(st.timer); keepPlace(true); try { if (st.player && st.player.destroy) st.player.destroy(); } catch (e) {}
       vid.style.display = 'none'; vid.innerHTML = ''; if (master) master.gain.value = S.sound ? 0.9 : 0; S.cardT = S.t - 9;
       if (!st.api) { if (part === 0) markPart(l); else markWatched(l); } // if YouTube's player script could not load, we cannot measure, so we do not lock the child out
       if (!was && watched(l.ep) && !quizDone(l.ep) && window.QUIZ && window.QUIZ[l.ep] && window.QUIZ[l.ep].length) showQuiz(l); // the questions follow the story
     };
+    function keepPlace(now) { if (was || part >= 0 || !ME || !st.api) return; try { var ct = st.player.getCurrentTime() || 0; if (!ME.pos) ME.pos = {}; if (!ME.sec) ME.sec = {}; ME.pos[l.ep] = Math.round(ct); ME.sec[l.ep] = Math.round(st.secs); if (now) savePlayers(); } catch (e) {} }
     // our own play button, so the story looks like part of the game (YouTube's control bar is switched off)
     var pp = el('button', BTNCSS + ';margin-top:10px;font-size:20px;display:none;min-width:210px', '\u25b6  Play the story'); pp.id = 'video-play';
     pp.onclick = function () { try { if (st.stop) { st.stop = false; st.player.seekTo(0, true); st.player.playVideo(); return; } if (st.player.getPlayerState() === 1) st.player.pauseVideo(); else st.player.playVideo(); } catch (e) {} };
@@ -348,6 +382,7 @@
         if (part === 0) { var now = 0; try { now = st.player.getCurrentTime() || 0; } catch (e2) {}
           if (!st.stop && now >= cut) { st.stop = true; try { st.player.pauseVideo(); } catch (e3) {} if (st.secs >= 0.7 * cut) { markPart(l); bar.textContent = 'Part one is done! Play two more puzzles to hear the rest.'; } }
           else if (!st.stop && !partsSeen(l.ep)) bar.textContent = 'Story, part one: ' + Math.min(100, Math.round(100 * st.secs / Math.max(1, 0.7 * cut))) + '%'; return; }
+        if (++st.tick % 10 === 0) keepPlace(true);
         if (st.dur > 0) { var need = part === 1 ? 0.7 * (st.dur - from) : 0.8 * st.dur, pc = Math.min(100, Math.round(100 * st.secs / need));
           if (st.secs >= need) { markWatched(l); bar.textContent = 'Story watched! Its lantern is lit.'; } else if (!watched(l.ep)) bar.textContent = (part === 1 ? 'Story, part two: ' : 'Story lantern: ') + pc + '%'; }
       }, 500);
@@ -444,7 +479,7 @@
   }
   function endMemory(won) {
     if (won && ME) { ME.stars['m' + S.L.ep] = Math.max(ME.stars['m' + S.L.ep] || 0, S.mem.tries === 0 ? 3 : 2); savePlayers(); }
-    S.landWin = S.t; S.screen = 'map'; S.mapT = S.t; sfxLit(4); stopMusic();
+    S.landWin = S.t; sfxLit(4); goMap('land');
   }
   function inBtn(b, x, y) { return Math.hypot(x - b[0], y - b[1]) <= b[2] + 6; }
   function pointer(e) {
@@ -452,9 +487,10 @@
     audio(); if (AC && AC.state === 'suspended') AC.resume();
     if (S.screen === 'title') { if (x >= BEGIN[0] && x <= BEGIN[0] + BEGIN[2] && y >= BEGIN[1] && y <= BEGIN[1] + BEGIN[3]) { showWho(); } return; }
     if (S.screen === 'who') return;
+    if (S.screen === 'finale') { if (S.t - S.finT > 7) goMap('quiet'); return; }
     if (S.screen === 'story') {
       var cl = LAND[S.card];
-      if (inBox(UI.back, x, y)) { S.screen = 'map'; S.mapT = S.t - 99; hush(); return; }
+      if (inBox(UI.back, x, y)) { goMap('quiet'); return; }
       if (inBtn(BTN.sound, x, y)) { speak(S.lastSaid, true); return; }
       if (cl.puzzle) for (var mi = 0; mi < 3; mi++) if (inBox(UI.modes[mi], x, y)) {
         if (mi === 2 && !hardOpen(cl.ep)) { news('Finish Medium here to open Hard.'); tone(300, 0, 0.15, 0.1); return; }
@@ -466,20 +502,24 @@
         if (cl.puzzle) {
           var st0 = (S.resume && S.resume.land === S.card) ? S.resume.li : 0, lastI = LANDS[cl.p].tiers[0].length - 1;
           if (st0 >= 2 && st0 < lastI && twoParts(cl) && !partsSeen(cl.ep)) { news('Watch part one of the story to open the next puzzle.'); tone(300, 0, 0.15, 0.1); return; }
-          if (st0 >= lastI && !ready(cl.ep)) { news(watched(cl.ep) ? 'Answer the questions to open the last puzzle.' : 'Watch the story to open the last puzzle.'); tone(300, 0, 0.15, 0.1); return; }
+          if (st0 >= lastI && !ready(cl.ep)) { news(watched(cl.ep) ? 'Answer the questions to open the last game.' : 'Watch the story to open the last game.'); tone(300, 0, 0.15, 0.1); return; }
           S.resume = null; S.screen = 'play'; loadLevel(st0, S.card); sfxLit(3); }
         else if (!ready(cl.ep)) { news(watched(cl.ep) ? 'Answer the questions, then the light travels on.' : 'Watch the story first, then the light travels on.'); tone(300, 0, 0.15, 0.1); }
-        else { S.done[S.card] = true; if (ME) { ME.done[cl.ep] = true; savePlayers(); } S.screen = 'map'; S.mapT = S.t; sfxWin(); speak('The light travels on.'); }
+        else { S.done[S.card] = true; if (ME) { ME.done[cl.ep] = true; savePlayers(); } sfxWin(); goMap('land'); }
       }
       return;
     }
     if (S.screen === 'map') {
+      if (S.cele) { if (S.cele.phase === 'lit' && S.t - S.cele.t0 > 2.4) celeNext(); return; }
       if (S.whoBtn && x >= S.whoBtn[0] && x <= S.whoBtn[0] + S.whoBtn[2] && y >= S.whoBtn[1] - 6 && y <= S.whoBtn[1] + S.whoBtn[3] + 6) { showWho(); return; }
-      var pick = -1, pd = 30;
-      LAND.forEach(function (l, i) { var open = i === 0 || S.done[i - 1] || S.done[i], d = Math.hypot(x - l.map[0], y - l.map[1]); if (open && d < pd) { pd = d; pick = i; } });
-      if (pick < 0) { var cur = S.done.indexOf(false); if (cur >= 0 && S.labelBox && x >= S.labelBox[0] && x <= S.labelBox[0] + S.labelBox[2] && y >= S.labelBox[1] && y <= S.labelBox[1] + S.labelBox[3]) pick = cur; } // the label is tappable too
+      if (inBtn(ZOOM, x, y)) { S.view = S.view === 'all' ? 'near' : 'all'; camHome(); sfxTurn(); return; }
+      // only the story lanterns can be tapped. The ten places are scenery.
+      var pick = -1, pd = 34;
+      LAND.forEach(function (l, i) { var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], d = Math.hypot(x - c[0], y - c[1]); if (open && d < pd) { pd = d; pick = i; } });
+      if (pick < 0) { var cur = S.done.indexOf(false); if (cur >= 0 && S.labelBox && inBox(S.labelBox, x, y)) pick = cur; } // the label is tappable too
       if (pick >= 0) { S.screen = 'story'; S.card = pick; S.cardT = S.t; S.cardNews = ''; sfxLit(2); var pl = LAND[pick]; S.mode = (ME && ME.mode[pl.ep]) || 0; if (S.mode === 2 && !hardOpen(pl.ep)) S.mode = 1;
         speak(['Story ' + pl.ep + '. ' + pl.hook, storyLine(pl)]); }
+      if (pick < 0 && S.view !== 'all') S.drag = { x: x, y: y, cx: CT.x, cy: CT.y }; // drag to look around
       return;
     }
     if (S.screen === 'memory') {
@@ -497,17 +537,21 @@
     if (inBtn(BTN.sound, x, y)) { S.sound = !S.sound; if (master) master.gain.value = S.sound ? 0.9 : 0; if (!S.sound) hush(); return; }
     if (inBtn(BTN.say, x, y)) { S.msgT = S.t; speak(S.lastSaid, true); return; }
     if (inBtn(BTN.restart, x, y)) { var keepD = S.d; loadLevel(S.li); sfxTurn(); return; }
-    if (inBox(UI.back, x, y) && !S.won) { if (S.warm) { endWarm(); return; } S.screen = 'map'; S.mapT = S.t - 99; stopMusic(); hush(); return; }
+    if (inBox(UI.back, x, y) && !S.won) { if (S.warm) { endWarm(); return; } goMap('quiet'); return; }
     if (S.won) {
       if (S.t - S.wonT > 3.2) { if (S.li + 1 < S.levels.length) {
           // one soft gate: the last puzzle of a story opens once its video has been watched
           if (S.warm) { endWarm(); return; }
-          if (S.li + 1 === 2 && twoParts(S.L) && !partsSeen(S.L.ep)) { S.resume = { land: S.land, li: 2 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); S.cardNews = 'Story time! Watch part one.'; S.cardNewsT = S.t; showVideo(S.L); }
-          else if (S.li + 1 === S.levels.length - 1 && !ready(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); var wl = S.L; if (watched(wl.ep)) { news('One puzzle left! Answer the questions to open it.'); showQuiz(wl); } else { S.cardNews = 'One puzzle left! Hear the rest of the story.'; S.cardNewsT = S.t; showVideo(wl); } }
+          if (S.li + 1 === 2 && !watched(S.L.ep)) { S.resume = { land: S.land, li: 2 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); S.cardNews = 'Story time!'; S.cardNewsT = S.t; showVideo(S.L); }
+          else if (S.li + 1 === S.levels.length - 1 && !ready(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); var wl = S.L; if (watched(wl.ep)) { news('One game left! Answer the questions to open it.'); showQuiz(wl); } else { S.cardNews = 'One game left! First the story and its questions.'; S.cardNewsT = S.t; showVideo(wl); } }
           else loadLevel(S.li + 1);
         } else if (S.warm) endWarm(); else { S.newLantern = finishLand(); startMemory(); } }
       return;
     }
+    if (inBtn(BTN.hint, x, y) && S.type === 'R') { say('Follow the sparks!'); return; }
+    if (inBtn(BTN.hint, x, y) && S.type === 'P') { if (S.hintsLeft <= 0) { say('No more hints here. You can do it!'); return; } S.hintsLeft--; S.hintsUsed++; pathHint(); tone(660, 0, 0.3, 0.1); return; }
+    if (S.type === 'P') { pathTap(x, y); return; }
+    if (S.type === 'R') { raceTap(x, y); return; }
     if (inBtn(BTN.hint, x, y)) { if (S.hintsLeft <= 0) { say('No more hints here. You can do it!'); return; } S.hintsLeft--; S.hintsUsed++; var sol = solve(S.level, S.orient); for (var k = 0; k < sol.orient.length; k++) if (sol.orient[k] !== S.orient[k]) { S.hint = k; S.hintT = S.t; break; } say('Try the glowing mirror.'); tone(660, 0, 0.3, 0.1); return; }
     var sp0 = cellXY(-0.9, S.level.src); if (Math.hypot(x - sp0[0], y - sp0[1]) < 54) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); burst(sp0[0], sp0[1], 16, '255,225,150', 110); say(['You can do it!', 'I love the light!', 'Look where the light turns.', 'Hee hee! That tickles.'][Math.floor(Math.random() * 4)]); return; }
     var best = -1, bd = NR === 4 ? 50 : 60;
@@ -525,6 +569,8 @@
     }
   }
   cv.addEventListener('pointerdown', pointer);
+  cv.addEventListener('pointermove', function (e) { if (!S.drag || S.screen !== 'map') return; var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height; camTo(S.drag.cx - (x - S.drag.x) / CAM.z, S.drag.cy - (y - S.drag.y) / CAM.z, CT.z); });
+  window.addEventListener('pointerup', function () { S.drag = null; });
 
   // ---------- drawing helpers ----------
   function glow(c, x, y, r, col, a) { var g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill(); }
@@ -638,14 +684,182 @@
     if (icon === 'sound') { ctx.beginPath(); ctx.moveTo(x - 11, y - 4); ctx.lineTo(x - 5, y - 4); ctx.lineTo(x + 2, y - 11); ctx.lineTo(x + 2, y + 11); ctx.lineTo(x - 5, y + 4); ctx.lineTo(x - 11, y + 4); ctx.closePath(); ctx.fill();
       if (on) { ctx.beginPath(); ctx.arc(x + 3, y, 8, -0.8, 0.8); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(x + 6, y - 6); ctx.lineTo(x + 14, y + 6); ctx.moveTo(x + 14, y - 6); ctx.lineTo(x + 6, y + 6); ctx.stroke(); } } }
 
+  // ---------- shared by the three kinds of game ----------
+  function drawScene(dt, goal, winE) {
+    if (S.L.bgI.ok) ctx.drawImage(S.L.bgI, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
+    S.mix = (S.mix || 0) + (goal - (S.mix || 0)) * Math.min(1, dt * 2.5);
+    if (S.L.litI.ok && S.mix > 0.01) { ctx.globalAlpha = Math.min(1, S.mix); ctx.drawImage(S.L.litI, 0, 0, W, H); ctx.globalAlpha = 1; }
+    // when the game is won, the lanterns painted on the poles light up one after another
+    S.level.poles.forEach(function (c, i) { var P = POLE[c]; if (S.won && !S.litAt[i] && S.t - S.wonT > 0.3 * i) { S.litAt[i] = true; burst(P[0], P[1], 30, '255,215,120', 140); sfxLit(i); }
+      S.litGlow[i] += ((S.litAt[i] ? 1 : 0) - S.litGlow[i]) * Math.min(1, dt * 5); if (!S.won || winE < 1) drawPoleLit(i); });
+  }
+  function nightOver(a, holes) { // darkness with real holes of light
+    dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H); dctx.fillStyle = 'rgba(6,8,30,' + Math.max(0, a) + ')'; dctx.fillRect(0, 0, W, H); dctx.globalCompositeOperation = 'destination-out';
+    holes();
+    S.level.poles.forEach(function (c, i) { var P = POLE[c]; glow(dctx, P[0], P[1], 70 * P[2] + 30, '0,0,0', 0.5); if (S.litGlow[i] > 0.01) glow(dctx, P[0], P[1] + 60, 330 * P[2] * S.litGlow[i] + 60, '0,0,0', 0.95 * S.litGlow[i]); });
+    dctx.globalCompositeOperation = 'source-over'; ctx.drawImage(dark, 0, 0);
+  }
+  function winNow() {
+    S.won = true; S.wonT = S.t; hush();
+    if (ME) { var sk = S.L.ep + '-' + S.li + '-' + (S.mode || 0); S.newStars = Math.max(0, starsNow() - (ME.stars[sk] || 0)); ME.stars[sk] = Math.max(ME.stars[sk] || 0, starsNow()); if (!ME.tut) ME.tut = {}; ME.tut[S.type] = 1; savePlayers(); }
+    sfxWin(); speak(S.li + 1 < S.levels.length ? (S.type === 'P' ? 'Every stone is glowing! Well done.' : 'The lantern is lit! Well done.') : S.L.done);
+    for (var q = 0; q < 5; q++) burst(200 + Math.random() * 880, 200 + Math.random() * 300, 30, q % 2 ? '255,230,150' : '160,230,255', 160);
+  }
+  function lightLine(pts) { ctx.globalCompositeOperation = 'lighter'; var pulse = 0.9 + 0.1 * Math.sin(S.t * 7);
+    strokePath(ctx, pts, 30, 'rgba(255,170,60,' + 0.12 * pulse + ')'); strokePath(ctx, pts, 15, 'rgba(255,200,100,' + 0.3 * pulse + ')'); strokePath(ctx, pts, 6, 'rgba(255,240,190,.95)'); strokePath(ctx, pts, 2.4, '#ffffff'); ctx.globalCompositeOperation = 'source-over'; }
+
+  // ---------- the light path: step from stone to stone and light every stone, each one only once (practises planning) ----------
+  function makePath(ep, li, d, far) {
+    var R = rnd(7001 + ep * 131 + li * 17 + d * 7), rows = d >= 3 ? 4 : 3, n = Math.min(rows * COLS - 6, [7, 9, 11, 14, 17][d] + (li >= 3 ? 2 : 0) + Math.min(2, Math.floor(far / 8))), want = [1, 2, 4, 6, 8][d] + (li >= 3 ? 1 : 0), best = null, bs = 1e9;
+    var free = function (c) { return c[0] >= 0 && c[0] < COLS && c[1] >= 0 && c[1] < rows && !this[c[0] + ',' + c[1]]; };
+    for (var a = 0; a < 400 && bs > 0; a++) {
+      var x = Math.floor(R() * 2), y = Math.floor(R() * rows), used = {}, w = [[x, y]], k; used[x + ',' + y] = 1;
+      while (w.length < n) { var nb = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].filter(free, used); if (!nb.length) break; var c = nb[Math.floor(R() * nb.length)]; x = c[0]; y = c[1]; used[x + ',' + y] = 1; w.push(c); }
+      if (w.length < n) continue;
+      // how often must the child choose between two or more stones? That is how hard the path is.
+      var idx = {}, ch = 0; for (k = 0; k < n; k++) idx[w[k][0] + ',' + w[k][1]] = k;
+      for (k = 0; k < n - 1; k++) { var alt = 0, j; for (var s = 0; s < 4; s++) { j = idx[(w[k][0] + [1, -1, 0, 0][s]) + ',' + (w[k][1] + [0, 0, 1, -1][s])]; if (j !== undefined && j > k + 1) alt++; } if (alt) ch++; }
+      var sc = Math.abs(ch - want); if (sc < bs) { bs = sc; best = w; }
+    }
+    if (!best) { best = []; for (var q = 0; q < Math.min(n, COLS); q++) best.push([q, 1]); } // never happens in practice: a plain row of stones
+    return { rows: rows, cells: best };
+  }
+  function startPath() { var cells = S.level.cells, n = cells.length, p0 = cellXY(cells[0][0], cells[0][1]);
+    S.pp = { n: n, trail: [0], lit: cells.map(function (c, i) { return i === 0; }), glow: cells.map(function (c, i) { return i === 0 ? 1 : 0; }), backs: 0, from: 0, hop: -9, dead: 0, deadSaid: false, x: p0[0], y: p0[1],
+      adj: cells.map(function (c) { var o = []; cells.forEach(function (e, j) { if (Math.abs(e[0] - c[0]) + Math.abs(e[1] - c[1]) === 1) o.push(j); }); return o; }) }; }
+  function pathSolve() { // can every stone still be lit from here? Returns the next stone to step on, or -1 when this way is closed
+    var pp = S.pp, lit = pp.lit.slice(), nodes = 0, first = -1;
+    var go = function (c, left) { if (!left) return true; if (++nodes > 80000) return false; var nb = pp.adj[c]; for (var i = 0; i < nb.length; i++) { var q = nb[i]; if (!lit[q]) { lit[q] = true; if (go(q, left - 1)) { first = q; return true; } lit[q] = false; } } return false; };
+    return go(pp.trail[pp.trail.length - 1], pp.n - pp.trail.length) ? first : -1; }
+  function pathHint(auto) { var pp = S.pp, nx = pathSolve(); S.hintT = S.t;
+    if (nx >= 0) { S.hint = nx; say('Try the glowing stone.'); } else if (pp.trail.length > 1) { S.hint = pp.trail[pp.trail.length - 2]; say('This way is closed. Tap the glowing stone to go back.'); } }
+  function pathTap(x, y) {
+    var pp = S.pp, cells = S.level.cells, best = -1, bd = 0.56, cur = pp.trail[pp.trail.length - 1];
+    cells.forEach(function (c, i) { var p = cellXY(c[0], c[1]), d = Math.hypot((p[0] - x) / CELL, (p[1] - y) / CH); if (d < bd) { bd = d; best = i; } });
+    if (best < 0) return;
+    if (best === cur) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); return; }
+    if (!pp.lit[best]) {
+      if (pp.adj[cur].indexOf(best) < 0) { say('Step to a stone next to me.'); tone(200, 0, 0.14, 0.12, 'triangle'); return; }
+      pp.trail.push(best); pp.lit[best] = true; pp.from = cur; pp.hop = S.t; S.moves++; S.lastMoveT = S.t; S.llKick = S.t; S.hint = -1; pp.dead = 0; pp.deadSaid = false;
+      sfxChime(pp.trail.length - 2); var p = cellXY(cells[best][0], cells[best][1]); burst(p[0], p[1], 10, '255,225,150', 70); return; }
+    // a stone that already glows: go back to it. Going back uses one flame.
+    if (S.flames <= 0) { showEarn(); return; }
+    S.flames--; pp.backs++; while (pp.trail[pp.trail.length - 1] !== best) pp.lit[pp.trail.pop()] = false;
+    pp.from = cur; pp.hop = S.t; S.hint = -1; pp.dead = 0; pp.deadSaid = false; S.lastMoveT = S.t; sfxTurn(); say('Back we go.');
+  }
+  function drawStone(i, cur) {
+    var pp = S.pp, c = S.level.cells[i], p = cellXY(c[0], c[1]), k = depth(p[1]), g = pp.glow[i], rx = 46 * k, ry = rx * (NR === 4 ? 0.5 : 0.54), x = p[0], y = p[1] + 6, pu = 0.5 + 0.5 * Math.sin(S.t * 3.2 + i);
+    shadow(x + 4, y + ry * 0.62, rx * 1.04, ry * 0.86, 0.5);
+    ctx.fillStyle = g > 0.5 ? '#b57716' : '#272d4a'; ctx.beginPath(); ctx.ellipse(x, y + 7 * k, rx, ry, 0, 0, 6.283); ctx.fill(); // the side of the stone
+    var gr = ctx.createLinearGradient(x, y - ry, x, y + ry); if (g > 0.5) { gr.addColorStop(0, '#fff6cc'); gr.addColorStop(1, '#f2b23c'); } else { gr.addColorStop(0, '#8792b6'); gr.addColorStop(1, '#49527a'); }
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = g > 0.5 ? 'rgba(255,252,230,.95)' : 'rgba(222,231,255,.7)'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.strokeStyle = g > 0.5 ? 'rgba(190,120,20,.55)' : 'rgba(30,36,70,.5)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, y, rx * 0.62, ry * 0.62, 0, 0, 6.283); ctx.stroke();
+    if (g > 0.05) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, rx * 1.9, '255,180,70', 0.3 * g); glow(ctx, x, y, rx * 0.8, '255,235,170', 0.35 * g); ctx.globalCompositeOperation = 'source-over'; }
+    // the stones Little Light can step on next wait with a soft ring
+    if (!S.won && !pp.lit[i] && pp.adj[cur].indexOf(i) >= 0) { ctx.strokeStyle = 'rgba(214,230,255,' + (0.35 + 0.4 * pu) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, y, rx + 6 + 4 * pu, ry + 4 + 3 * pu, 0, 0, 6.283); ctx.stroke(); }
+    if (S.hint === i && S.t - S.hintT < 6) { ctx.strokeStyle = 'rgba(255,226,140,' + (0.5 + 0.5 * pu) + ')'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.ellipse(x, y, rx + 10 + 6 * pu, ry + 7 + 4 * pu, 0, 0, 6.283); ctx.stroke(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, rx * 1.6, '255,214,120', 0.25 + 0.2 * pu); ctx.globalCompositeOperation = 'source-over'; }
+  }
+  function framePath(dt) {
+    var pp = S.pp, cells = S.level.cells, n = pp.n, cur = pp.trail[pp.trail.length - 1], frac = (pp.trail.length - 1) / (n - 1), winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.6) : 0, i;
+    var ctr = function (j) { var p = cellXY(cells[j][0], cells[j][1]); return [p[0], p[1] + 6]; };
+    // Little Light hops from stone to stone
+    var ht = Math.min(1, (S.t - pp.hop) / 0.24), he = ht * ht * (3 - 2 * ht), a = ctr(pp.from), b = ctr(cur); pp.x = a[0] + (b[0] - a[0]) * he; pp.y = a[1] + (b[1] - a[1]) * he - Math.sin(Math.PI * ht) * 30;
+    for (i = 0; i < n; i++) pp.glow[i] += ((pp.lit[i] && (i !== cur || ht > 0.6) ? 1 : 0) - pp.glow[i]) * Math.min(1, dt * 9);
+    if (!S.won && pp.trail.length === n && ht >= 1) winNow();
+    if (!S.won && !S.earnOpen && pp.trail.length < n) {
+      var open = pp.adj[cur].some(function (j) { return !pp.lit[j]; });
+      if (!open) { if (!pp.dead) pp.dead = S.t; if (S.t - pp.dead > 0.9 && !pp.deadSaid) { pp.deadSaid = true; if (S.flames <= 0) showEarn(); else { S.hint = pp.trail[pp.trail.length - 2]; S.hintT = S.t; say('No way on from here. Tap a glowing stone to go back.'); } } }
+      else if (S.d <= 1 && S.t - S.lastMoveT > 16) { pathHint(true); S.lastMoveT = S.t; } // younger players get a gentle hint by itself when they have been stuck for a while
+    }
+    drawScene(dt, S.won ? 1 : frac * 0.3, winE);
+    nightOver((0.64 - 0.3 * frac) * (1 - winE), function () { for (var j = 0; j < n; j++) if (pp.glow[j] > 0.01) { var p = ctr(j); glow(dctx, p[0], p[1], 125, '0,0,0', 0.8 * pp.glow[j]); } glow(dctx, pp.x, pp.y - 30, 190, '0,0,0', 0.92); });
+    S.level.poles.forEach(function (c, j) { drawPoleFx(j); });
+    var order = cells.map(function (c, j) { return j; }).sort(function (p, q) { return cells[p][1] - cells[q][1]; }); order.forEach(function (j) { drawStone(j, cur); });
+    // the path of light joins the glowing stones in the order they were lit
+    var pts = pp.trail.slice(0, pp.trail.length - 1).map(ctr); pts.push([pp.x, a[1] + (b[1] - a[1]) * he]); if (pts.length > 1) lightLine(pts);
+    ctx.globalCompositeOperation = 'lighter'; motes.forEach(function (m) { m.x += Math.sin(S.t * 0.3 + m.p) * 0.25 + 0.12 * m.s; m.y += Math.cos(S.t * 0.25 + m.p) * 0.2 - 0.05; if (m.x > W + 5) m.x = -5; if (m.y < -5) m.y = H + 5; glow(ctx, m.x, m.y, 2.2 * m.s + 1, '255,235,190', 0.10 + 0.25 * frac + 0.1 * Math.sin(S.t * 2 + m.p)); }); ctx.globalCompositeOperation = 'source-over';
+    drawParts(dt);
+    var ks = (NR === 4 ? 0.8 : 0.92) * depth(pp.y); ctx.save(); ctx.translate(pp.x, pp.y - 40 * ks); ctx.scale(ks, ks); drawLittleLight(0, 0, S.won ? 'cheer' : ''); ctx.restore();
+    if (winE > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,' + 0.10 * winE + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
+    drawHud(0); if (S.won) drawWin();
+  }
+
+  // ---------- race the dawn: a quick run along three lanes. Follow the sparks, keep away from the rocks (practises attention and quick choices) ----------
+  function makeRace(ep, li, d, far) {
+    var R = rnd(9001 + ep * 97 + li * 13 + d * 5), len = 30 + d * 4 + Math.min(8, far), gap = [4, 4, 3, 3, 3][d], two = [0, 0.15, 0.3, 0.45, 0.6][d], lane = 1, rk = [], path = [], sp = [], c = 5, prev = 0, i;
+    for (i = 0; i <= len; i++) path.push(1);
+    while (c < len - 2) {
+      var nl = d >= 3 ? Math.floor(R() * 3) : Math.max(0, Math.min(2, lane + (R() < 0.5 ? -1 : 1)));
+      var block = [0, 1, 2].filter(function (l) { return l !== nl; });
+      if (R() >= two) block = nl !== lane ? [lane] : [block[Math.floor(R() * 2)]]; // one rock (in the lane the child is running in), or two
+      for (i = 0; i < block.length; i++) rk.push([c, block[i], false]);
+      for (i = prev + 1; i <= c; i++) path[i] = i === prev + 1 ? lane : (Math.abs(nl - lane) === 2 && i === prev + 2) ? 1 : nl; // the trail of sparks shows the safe way: it changes lane one step after the last rocks, well before the next ones
+      lane = nl; prev = c; c += gap + Math.floor(R() * 2);
+    }
+    for (i = prev + 1; i <= len; i++) path[i] = i > prev + 2 ? 1 : lane; // back to the middle, where the lantern waits
+    for (i = 3; i < len; i++) sp.push([i, path[i], false]);
+    return { rows: 3, len: len, rk: rk, sp: sp, path: path, speed: [2.1, 2.45, 2.8, 3.25, 3.7][d] + 0.012 * far, need: Math.ceil(sp.length * [0.5, 0.55, 0.6, 0.7, 0.75][d]) };
+  }
+  function startRace() { var lv = S.level; lv.rk.forEach(function (r) { r[2] = false; }); lv.sp.forEach(function (s) { s[2] = false; });
+    S.rc = { pos: -3.4, ly: 1, want: 1, got: 0, bumps: 0, slow: 0, inv: 0, tries: 0, need: lv.need, failT: 0, said: false, wasEarn: false, llx: 0 }; }
+  function raceTap(x, y) { var rc = S.rc; if (rc.failT) return; var l = Math.max(0, Math.min(2, Math.floor((y - OY) / CH))); if (l !== rc.want) { rc.want = l; if (audio()) tone(520 + 90 * (2 - l), 0, 0.07, 0.07, 'sine'); } }
+  window.addEventListener('keydown', function (e) { if (S.screen !== 'play' || S.type !== 'R' || S.won || !S.rc) return; var k = e.key;
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') { S.rc.want = Math.max(0, S.rc.want - 1); e.preventDefault(); } if (k === 'ArrowDown' || k === 's' || k === 'S') { S.rc.want = Math.min(2, S.rc.want + 1); e.preventDefault(); } });
+  function frameRace(dt) {
+    var lv = S.level, rc = S.rc, prog = Math.max(0, Math.min(1, rc.pos / lv.len)), winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.6) : 0, i;
+    var LLX = OX + 1.5 * CELL, laneY = function (l) { return OY + (l + 0.5) * CH; }, colX = function (c) { return OX + (c - rc.pos + 1.5) * CELL; };
+    if (rc.wasEarn && !S.earnOpen) rc.inv = S.t + 1.4; rc.wasEarn = !!S.earnOpen;
+    if (!S.won && !S.earnOpen && !rc.failT) {
+      rc.pos += lv.speed * (S.t < rc.slow ? 0.35 : 1) * dt * (S.fast || 1);
+      rc.ly += Math.max(-dt * 9, Math.min(dt * 9, rc.want - rc.ly));
+      lv.sp.forEach(function (s) { if (!s[2] && Math.abs(s[0] - rc.pos) < 0.45 && Math.abs(s[1] - rc.ly) < 0.5) { s[2] = true; rc.got++; sfxChime(rc.got % 12); burst(LLX + 10, laneY(s[1]) - 14, 7, '255,235,160', 80); } });
+      lv.rk.forEach(function (r) { if (!r[2] && S.t > rc.inv && Math.abs(r[0] - rc.pos) < 0.34 && Math.abs(r[1] - rc.ly) < 0.5) { r[2] = true; rc.bumps++; S.flames = Math.max(0, S.flames - 1); rc.slow = S.t + 0.7; rc.inv = S.t + 1.1; rc.shake = S.t; S.llSpin = S.t;
+        if (audio()) { tone(120, 0, 0.2, 0.25, 'square', 70); tone(80, 0.05, 0.25, 0.18, 'triangle'); } burst(LLX + 20, laneY(r[1]) - 10, 14, '200,190,180', 120);
+        if (!rc.said) { rc.said = true; say('Oops! Stay away from the rocks.'); } if (S.flames <= 0) showEarn(); } });
+      if (rc.pos >= lv.len + 0.9) { if (rc.got >= rc.need) winNow(); else { rc.failT = S.t; say('So close! We need more sparks. Let us run again.'); if (audio()) tone(260, 0, 0.3, 0.12, 'triangle', 200); } }
+    }
+    if (rc.failT && S.t - rc.failT > 2.8) { var tr = rc.tries + 1, nd = Math.max(1, Math.floor(rc.need * 0.8)); loadLevel(S.li); S.rc.tries = tr; S.rc.need = nd; rc = S.rc; }
+    drawScene(dt, S.won ? 1 : prog * 0.4, winE);
+    var ex = colX(lv.len + 1.7), ey = laneY(1), llx = S.won ? LLX + (Math.min(ex - 86, W - 200) - LLX) * Math.min(1, (S.t - S.wonT) / 0.7) : LLX, lly = laneY(rc.ly) - 30; rc.llx = llx;
+    nightOver((0.62 - 0.32 * prog) * (1 - winE), function () { glow(dctx, llx, lly, 220, '0,0,0', 0.95);
+      lv.sp.forEach(function (s) { if (!s[2]) { var x = colX(s[0]); if (x > llx && x < W + 60) glow(dctx, x, laneY(s[1]) - 14, 54, '0,0,0', 0.4); } });
+      if (ex < W + 200) glow(dctx, ex, ey - 60, 150 + (S.won ? 200 : 0), '0,0,0', 0.7); });
+    S.level.poles.forEach(function (c, j) { drawPoleFx(j); });
+    // the three lanes, and the ground rushing by
+    ctx.strokeStyle = 'rgba(255,225,170,.10)'; ctx.lineWidth = 1.5; for (i = 0; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(0, OY + i * CH); ctx.lineTo(W, OY + i * CH); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,235,200,.13)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (i = 0; i < 16; i++) { var sx = W + 80 - ((rc.pos * CELL + i * 211) % (W + 160)), sy = OY + ((i * 37) % 100) / 100 * 3 * CH; if (sx < -80) sx += W + 160; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 26 + (i % 3) * 12, sy); ctx.stroke(); }
+    // rocks, sparks and the lantern at the end of the run, back to front
+    var objs = [];
+    lv.rk.forEach(function (r) { var x = colX(r[0]); if (x > -90 && x < W + 90) objs.push([r[1], function () { var cx = r[0] - rc.pos + 1, p = cellXY(cx, r[1]); scaled(p[0], p[1], function () { drawRock([cx, r[1]]); }); }]); });
+    lv.sp.forEach(function (s, j) { var x = colX(s[0]); if (!s[2] && x > -40 && x < W + 40) objs.push([s[1] + 0.05, function () { var y = laneY(s[1]) - 14 + Math.sin(S.t * 3 + j) * 4, tw = 0.8 + 0.2 * Math.sin(S.t * 6 + j * 1.3), r = 15 * tw, k;
+      ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 36, '255,200,90', 0.5); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#fff3c0'; ctx.beginPath(); for (k = 0; k < 8; k++) { var rr = k % 2 ? r * 0.38 : r, an = k * Math.PI / 4 - Math.PI / 2; ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); }]); });
+    if (ex < W + 160) objs.push([1.2, function () { var im = S.won ? IMG.lanOn : IMG.lanOff, hh = 190, ww = im.ok ? hh * im.naturalWidth / im.naturalHeight : 80; shadow(ex, ey + 34, 52, 12, 0.5);
+      if (S.won) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, ex, ey - 62, 230, '255,180,70', 0.4); glow(ctx, ex, ey - 62, 80, '255,235,160', 0.5); rays(ex, ey - 62, 10, 240, 0.08, S.t * 0.1); ctx.globalCompositeOperation = 'source-over'; }
+      if (im.ok) ctx.drawImage(im, ex - ww / 2, ey + 36 - hh, ww, hh); }]);
+    objs.sort(function (p, q) { return p[0] - q[0]; }).forEach(function (o) { o[1](); });
+    // Little Light runs, leaving a trail of light
+    if (!S.won && !S.earnOpen && !rc.failT && Math.random() < dt * 40) S.parts.push({ x: llx - 14, y: lly + 6 + (Math.random() - 0.5) * 14, vx: -140 - Math.random() * 120, vy: -10 - Math.random() * 20, life: 0, max: 0.5, r: 1.6, col: '255,220,140' });
+    drawParts(dt);
+    var blink = S.t < rc.inv && Math.floor(S.t * 12) % 2 === 0, shake = Math.max(0, 1 - (S.t - (rc.shake || -9)) / 0.4);
+    if (!blink) { ctx.save(); ctx.translate(llx + Math.sin(S.t * 60) * 5 * shake, lly); ctx.rotate(S.won ? 0 : 0.14); ctx.scale(0.9, 0.9); drawLittleLight(0, 0, S.won ? 'cheer' : ''); ctx.restore(); }
+    if (winE > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,' + 0.10 * winE + ')'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
+    if (rc.pos < 0.4 && !S.won) { var rt = rc.pos + 3.4, word = rc.pos < -1 ? 'Ready?' : 'Go!'; text(word, W / 2, OY - 40, 64, 'rgba(255,226,160,' + Math.min(1, rc.pos < -1 ? rt : (0.4 - rc.pos)) + ')', 'center', true); }
+    if (rc.failT) ribbon(OY - 150, 'So close!', 'We need ' + rc.need + ' sparks. Let us run again.', Math.min(1, (S.t - rc.failT) * 3));
+    drawHud(0); if (S.won) drawWin();
+  }
+
   // ---------- frame ----------
   var last = performance.now();
   function frame(now) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
-    if (S.screen === 'title' || S.screen === 'who') { drawTitle(); requestAnimationFrame(frame); return; }
-    if (S.screen === 'map') { drawMap(); requestAnimationFrame(frame); return; }
+    if (S.screen === 'title' || S.screen === 'who') { drawTitle(dt); requestAnimationFrame(frame); return; }
+    if (S.screen === 'map') { drawMap(dt); requestAnimationFrame(frame); return; }
+    if (S.screen === 'finale') { drawFinale(dt); requestAnimationFrame(frame); return; }
     if (S.screen === 'story') { drawStory(); requestAnimationFrame(frame); return; }
     if (S.screen === 'memory') { drawMemory(dt); requestAnimationFrame(frame); return; }
+    if (S.type === 'P') { framePath(dt); requestAnimationFrame(frame); return; }
+    if (S.type === 'R') { frameRace(dt); requestAnimationFrame(frame); return; }
     if (S.L.bgI.ok) ctx.drawImage(S.L.bgI, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
     // the painted scene itself brightens: fade toward the fully lit painting as lanterns are lit
     var winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.6) : 0;
@@ -739,16 +953,26 @@
 
   function drawHud(litCount) {
     var g = ctx.createLinearGradient(0, 0, 0, 96); g.addColorStop(0, 'rgba(8,8,28,.92)'); g.addColorStop(1, 'rgba(8,8,28,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 96);
-    pill(UI.back, '\u2039 Map'); text(S.L.name, 172, 30, 26, '#ffe2a0', 'left', true); text('Story ' + S.L.ep + '  \u00b7  ' + MODES[S.mode || 0] + '  \u00b7  Puzzle ' + (S.li + 1) + ' of ' + S.levels.length, 172, 60, 18, 'rgba(255,240,215,.85)');
+    pill(UI.back, '\u2039 Map'); text(S.L.name, 172, 30, 26, '#ffe2a0', 'left', true); text('Story ' + S.L.ep + '  \u00b7  ' + MODES[S.mode || 0] + '  \u00b7  ' + KIND[S.type] + '  \u00b7  ' + (S.li + 1) + ' of ' + S.levels.length, 172, 60, 18, 'rgba(255,240,215,.85)');
     // flames: one for each turn the child may still make
     var fn = Math.max(S.budget, S.flames), fx0 = W / 2 - (fn - 1) * 13;
     for (var fi = 0; fi < fn; fi++) drawFlame(fx0 + fi * 26, 82, fi < S.flames, fi);
     if (S.flames <= 2 && !S.won) text(S.flames === 0 ? 'No flames left' : S.flames === 1 ? '1 flame left' : '', W / 2 + fn * 13 + 14, 80, 16, '#ffb38a', 'left');
     var ng = S.gemAt.length; if (ng) { var gotN = S.gemAt.filter(Boolean).length; text('\u25c6 ' + gotN + ' / ' + ng, W / 2 + 70 + (S.level.poles.length - 1) * 22, 37, 20, gotN === ng ? '#ffd66e' : '#9fd8ff', 'left', true); }
+    if (S.type === 'P') { // one dot for every stone
+      var pn = S.pp.n, stp = Math.min(24, 360 / pn), px0 = W / 2 - (pn - 1) * stp / 2;
+      for (var pi = 0; pi < pn; pi++) { var pon = pi < S.pp.trail.length; if (pon) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, px0 + pi * stp, 38, 13, '255,190,80', 0.6); ctx.globalCompositeOperation = 'source-over'; } ctx.fillStyle = pon ? '#ffd66e' : 'rgba(120,130,170,.6)'; ctx.beginPath(); ctx.ellipse(px0 + pi * stp, 38, 7.5, 5.5, 0, 0, 6.283); ctx.fill(); }
+    } else if (S.type === 'R') { // how far the run has come, and the sparks collected
+      var rc = S.rc, bx0 = W / 2 - 190, bw = 290, pr = Math.max(0, Math.min(1, rc.pos / S.level.len)); ctx.strokeStyle = 'rgba(200,205,230,.45)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx0, 38); ctx.lineTo(bx0 + bw, 38); ctx.stroke();
+      ctx.strokeStyle = '#ffd66e'; ctx.beginPath(); ctx.moveTo(bx0, 38); ctx.lineTo(bx0 + bw * pr, 38); ctx.stroke(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, bx0 + bw * pr, 38, 16, '255,220,140', 0.8); ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = S.won ? '#ffd66e' : 'rgba(150,160,200,.85)'; roundRect(bx0 + bw + 10, 25, 16, 26, 4); ctx.fill();
+      text('\u2726 ' + rc.got + ' / ' + rc.need, bx0 + bw + 42, 38, 20, rc.got >= rc.need ? '#ffd66e' : '#fff3d6', 'left', true);
+    } else {
     // lantern counter
     var n = S.level.poles.length, x0 = W / 2 - (n - 1) * 22;
     for (var i = 0; i < n; i++) { var on = i < litCount, x = x0 + i * 44; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, 36, 26, '255,190,80', 0.6); ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.55)'; ctx.beginPath(); ctx.moveTo(x - 9, 24); ctx.lineTo(x + 9, 24); ctx.lineTo(x + 7, 50); ctx.lineTo(x - 7, 50); ctx.closePath(); ctx.fill(); ctx.strokeStyle = on ? '#fff3c4' : 'rgba(200,205,230,.5)'; ctx.lineWidth = 2; ctx.stroke(); }
+    }
     button(BTN.say, 'say'); button(BTN.hint, 'hint'); button(BTN.restart, 'restart'); button(BTN.sound, 'sound', S.sound);
     // Little Light's tip
     var age = S.t - S.msgT; if (S.msg && age < 6 && !S.won) { var a = Math.min(1, age * 3) * Math.min(1, (6 - age) * 2); ctx.globalAlpha = a; ctx.font = '20px Georgia, serif'; var w = ctx.measureText(S.msg).width + 44;
@@ -759,18 +983,22 @@
   function drawWin() {
     var a = Math.min(1, (S.t - S.wonT - 2.6) * 1.6); if (a <= 0) return; ctx.globalAlpha = a; ctx.save(); ctx.translate(0, 232);
     ctx.fillStyle = 'rgba(18,14,40,.82)'; roundRect(W / 2 - 250, 250, 500, 210, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
-    text(S.li + 1 < S.levels.length ? (S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : S.L.done, W / 2, 296, 32, '#ffe2a0', 'center', true);
+    text(S.li + 1 < S.levels.length ? (S.type === 'P' ? 'Every stone is glowing!' : S.type === 'R' ? 'You reached the lantern!' : S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : S.L.done, W / 2, 296, 32, '#ffe2a0', 'center', true);
     var stars = starsNow();
     for (var i = 0; i < 3; i++) { var x = W / 2 - 62 + i * 62, on = i < stars, sc = on ? 1 + 0.08 * Math.sin(S.t * 5 + i) : 1; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, 356, 34, '255,200,90', 0.6); ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.45)'; ctx.beginPath(); for (var k = 0; k < 10; k++) { var r = (k % 2 ? 9 : 21) * sc, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * r, 356 + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); }
-    var ngw = S.gemAt.length, gw = S.gemAt.filter(Boolean).length; text(S.moves + (S.moves === 1 ? ' turn' : ' turns') + '   ' + S.flames + (S.flames === 1 ? ' flame left' : ' flames left') + (ngw ? '   \u25c6 ' + gw + ' of ' + ngw + ' gems' : ''), W / 2, 402, 19, 'rgba(255,240,215,.85)', 'center');
+    var ngw = S.gemAt.length, gw = S.gemAt.filter(Boolean).length, fl = S.flames + (S.flames === 1 ? ' flame left' : ' flames left');
+    text(S.type === 'P' ? S.pp.backs + (S.pp.backs === 1 ? ' step back' : ' steps back') + '   ' + fl : S.type === 'R' ? '\u2726 ' + S.rc.got + ' of ' + S.level.sp.length + ' sparks   ' + S.rc.bumps + (S.rc.bumps === 1 ? ' bump' : ' bumps') : S.moves + (S.moves === 1 ? ' turn' : ' turns') + '   ' + fl + (ngw ? '   \u25c6 ' + gw + ' of ' + ngw + ' gems' : ''), W / 2, 402, 19, 'rgba(255,240,215,.85)', 'center');
     if (S.t - S.wonT > 3.2) text(S.li + 1 < S.levels.length ? 'Tap to carry the light onward' : 'Tap for the lantern game', W / 2, 434, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center');
     ctx.restore(); ctx.globalAlpha = 1;
   }
   function rays(x, y, n, len, a, spin) { ctx.save(); ctx.translate(x, y); ctx.rotate(spin);
     for (var k = 0; k < n; k++) { ctx.rotate(6.283 / n); var L = len * (0.75 + 0.25 * Math.sin(S.t * 1.3 + k * 2.1)); var g = ctx.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,236,170,' + a + ')'); g.addColorStop(1, 'rgba(255,220,140,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, -L * 0.035); ctx.lineTo(L, L * 0.035); ctx.closePath(); ctx.fill(); } ctx.restore(); }
-  function starsNow() { var d = S.d, gemsAll = S.gemAt.every(Boolean), slack = d <= 1 ? 2 : d >= 3 ? 0 : 1; return S.refills > 0 ? 1 : (S.moves <= S.par + slack && gemsAll) ? 3 : 2; }
+  function starsNow() { var d = S.d, gemsAll = S.gemAt.every(Boolean), slack = d <= 1 ? 2 : d >= 3 ? 0 : 1;
+    if (S.type === 'P') return S.refills > 0 ? 1 : S.pp.backs <= (d <= 1 ? 1 : 0) ? 3 : 2;
+    if (S.type === 'R') return (S.refills > 0 || S.rc.tries > 0) ? 1 : (S.rc.bumps <= (d <= 1 ? 1 : 0) && S.rc.got >= Math.ceil(S.level.sp.length * 0.9)) ? 3 : 2;
+    return S.refills > 0 ? 1 : (S.moves <= S.par + slack && gemsAll) ? 3 : 2; }
   function drawFlame(x, y, on, i) {
     var fl = on ? 1 + 0.12 * Math.sin(S.t * 9 + i * 1.9) : 0.85;
     if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 15, '255,170,60', 0.5); ctx.globalCompositeOperation = 'source-over'; }
@@ -807,96 +1035,239 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.translate(W / 2, 560); if (!M.done || S.t - M.doneT < 1.6) drawLittleLight(0, 0, M.done ? 'cheer' : ''); ctx.restore();
   }
+  // a small sign for each kind of game: a mirror, a path of stones, a running flame
+  function kindIcon(t, x, y, on, next) {
+    if (next) { ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + 0.5 * Math.sin(S.t * 4)) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 26, 0, 6.283); ctx.stroke(); }
+    ctx.fillStyle = on ? '#ffd66e' : 'rgba(20,18,46,.9)'; ctx.beginPath(); ctx.arc(x, y, 21, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke();
+    var col = on ? '#5a3605' : '#ffe2a0'; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (t === 'M') { ctx.beginPath(); ctx.moveTo(x - 9, y + 9); ctx.lineTo(x + 9, y - 9); ctx.stroke(); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 13, y); ctx.lineTo(x - 2, y); ctx.moveTo(x, y - 2); ctx.lineTo(x, y - 13); ctx.stroke(); }
+    else if (t === 'P') { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 9, y + 7); ctx.lineTo(x, y + 7); ctx.lineTo(x, y - 6); ctx.lineTo(x + 9, y - 6); ctx.stroke(); [[-9, 7], [0, 7], [0, -6], [9, -6]].forEach(function (q) { ctx.beginPath(); ctx.arc(x + q[0], y + q[1], 3.6, 0, 6.283); ctx.fill(); }); }
+    else { ctx.beginPath(); ctx.moveTo(x + 4, y - 11); ctx.bezierCurveTo(x + 11, y - 3, x + 10, y + 8, x + 4, y + 8); ctx.bezierCurveTo(x - 2, y + 8, x - 3, y - 3, x + 4, y - 11); ctx.fill(); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 12, y - 3); ctx.lineTo(x - 5, y - 3); ctx.moveTo(x - 13, y + 4); ctx.lineTo(x - 6, y + 4); ctx.stroke(); }
+  }
   function drawStory() {
     var l = LAND[S.card], done = S.done[S.card], im = done ? l.litI : l.bgI, a = Math.min(1, (S.t - S.cardT) * 2.5);
     if (im.ok) ctx.drawImage(im, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
     ctx.fillStyle = 'rgba(6,8,30,' + (l.puzzle ? 0.45 : 0.3) + ')'; ctx.fillRect(0, 0, W, H);
     pill(UI.back, '\u2039 Map');
-    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(18,14,40,.86)'; roundRect(W / 2 - 360, 200, 720, l.puzzle ? 436 : 380, 28); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(18,14,40,.86)'; roundRect(W / 2 - 360, 200, 720, l.puzzle ? 482 : 380, 28); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
     text('Story ' + l.ep + '  \u00b7  ' + l.name, W / 2, 246, 22, 'rgba(255,240,215,.9)', 'center');
     text(l.hook, W / 2, 304, 40, '#ffe2a0', 'center', true);
     text(l.title, W / 2, 356, 22, 'rgba(255,243,214,.85)', 'center');
     var wd = watched(l.ep), qd = quizDone(l.ep), newsOn = S.cardNews && S.t - S.cardNewsT < 6;
     text(newsOn ? S.cardNews : !wd ? storyLine(l) : !qd ? 'Now answer the questions about the story.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Now carry the light here.') : 'The light travels on.', W / 2, 416, 21, newsOn ? '#ffd66e' : '#fff3d6', 'center', newsOn);
     text((wd ? '\u2713 Story watched' : (twoParts(l) && partsSeen(l.ep)) ? '\u25cb Story: part one watched' : '\u25cb Story') + '     ' + (qd ? '\u2713 Questions answered' : '\u25cb Questions'), W / 2, 450, 16, 'rgba(255,243,214,.75)', 'center');
-    var pu = 0.5 + 0.5 * Math.sin(S.t * 4), rs = (S.resume && S.resume.land === S.card) ? S.resume.li : 0, next = wd ? (!qd ? UI.quiz : UI.play) : !twoParts(l) ? UI.watch : (rs >= 4 || (rs >= 2 && !partsSeen(l.ep))) ? UI.watch : UI.play;
+    var pu = 0.5 + 0.5 * Math.sin(S.t * 4), rs = (S.resume && S.resume.land === S.card) ? S.resume.li : 0, next = wd ? (!qd ? UI.quiz : UI.play) : !l.puzzle ? UI.watch : (rs >= 4 || (rs >= 2 && !partsSeen(l.ep))) ? UI.watch : UI.play;
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, next[0] + next[2] / 2, next[1] + next[3] / 2, 150, '255,190,80', 0.18 + 0.14 * pu); ctx.globalCompositeOperation = 'source-over';
-    pill(UI.watch, wd ? '\u25b6 Watch again' : !twoParts(l) ? '\u25b6 Watch the story' : partsSeen(l.ep) ? '\u25b6 Story, part two' : '\u25b6 Story, part one'); ctx.globalAlpha = a * (wd ? 1 : 0.5); pill(UI.quiz, qd ? 'Questions \u2713' : 'Questions'); ctx.globalAlpha = a; pill(UI.play, l.puzzle ? 'Play the puzzles' : 'Carry the light on');
+    pill(UI.watch, wd ? '\u25b6 Watch again' : !twoParts(l) ? '\u25b6 Watch the story' : partsSeen(l.ep) ? '\u25b6 Story, part two' : '\u25b6 Story, part one'); ctx.globalAlpha = a * (wd ? 1 : 0.5); pill(UI.quiz, qd ? 'Questions \u2713' : 'Questions'); ctx.globalAlpha = a; pill(UI.play, l.puzzle ? 'Play the games' : 'Carry the light on');
     ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + 0.5 * pu) + ')'; ctx.lineWidth = 3.5; roundRect(next[0] - 4, next[1] - 4, next[2] + 8, next[3] + 8, 28); ctx.stroke();
     if (l.puzzle) { text('Level', W / 2 - 200, 588, 18, 'rgba(255,243,214,.8)', 'center');
       for (var mi = 0; mi < 3; mi++) { var mb = UI.modes[mi], locked = mi === 2 && !hardOpen(l.ep), sel = (S.mode || 0) === mi, cl = ME && ME.clear[l.ep + '-' + mi];
         ctx.globalAlpha = a * (locked ? 0.45 : 1); ctx.fillStyle = sel ? 'rgba(255,214,120,.95)' : 'rgba(20,18,46,.82)'; roundRect(mb[0], mb[1], mb[2], mb[3], 22); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke();
         ctx.font = 'bold 18px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = sel ? '#2a1a05' : '#ffe2a0'; ctx.fillText((locked ? '\uD83D\uDD12 ' : cl ? '\u2713 ' : '') + MODES[mi], mb[0] + mb[2] / 2, mb[1] + mb[3] / 2 + 1); }
       ctx.globalAlpha = a; }
+    if (l.puzzle) { text('Games', W / 2 - 200, 646, 18, 'rgba(255,243,214,.8)', 'center'); var li0 = S.card, nx = -1;
+      for (var gk = 0; gk < 5; gk++) { var gd = !!(ME && ME.stars[l.ep + '-' + gk + '-' + (S.mode || 0)]); if (!gd && nx < 0) nx = gk; kindIcon(typeAt(li0, gk), W / 2 - 96 + gk * 62, 646, gd, gk === nx); } }
     button(BTN.sound, 'say');
     ctx.save(); ctx.translate(W / 2 - 420, 300); drawLittleLight(0, 0, done ? 'cheer' : ''); ctx.restore();
     ctx.globalAlpha = 1;
   }
-  function drawTitle() {
-    if (IMG.opening.ok) ctx.drawImage(IMG.opening, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
-    // The painting already holds the light. We only reveal it: night first, then the light spreads outward from its source.
-    var rise = Math.min(1, S.t / 5), e = rise * rise * (3 - 2 * rise), lx = 842, ly = 405;
-    dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H); dctx.fillStyle = 'rgba(5,7,26,' + (0.88 - 0.88 * e * e) + ')'; dctx.fillRect(0, 0, W, H);
-    dctx.globalCompositeOperation = 'destination-out'; var R = 40 + 1500 * e, hg = dctx.createRadialGradient(lx, ly, 0, lx, ly, R);
-    hg.addColorStop(0, 'rgba(0,0,0,1)'); hg.addColorStop(0.45, 'rgba(0,0,0,.8)'); hg.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = hg; dctx.fillRect(0, 0, W, H);
-    ctx.drawImage(dark, 0, 0);
-    ctx.globalCompositeOperation = 'lighter';
-    var br = 0.5 + 0.5 * Math.sin(S.t * 1.1); // slow breathing, very gentle
-    glow(ctx, lx, ly, 230 + 30 * br, '255,222,150', 0.05 + 0.04 * br * e);
-    rays(lx, ly, 11, 520, 0.022 + 0.018 * br * e, S.t * 0.02);
-    motes.forEach(function (m) { m.x += 0.10 * m.s; m.y -= 0.09 * m.s; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; var near = Math.max(0, 1 - Math.hypot(m.x - lx, m.y - ly) / 620); glow(ctx, m.x, m.y, 1.8 * m.s + 0.8, '255,238,200', (0.10 + 0.30 * near) * (0.6 + 0.4 * Math.sin(S.t * 2 + m.p)) * e); });
+  // ---------- the camera over the journey map ----------
+  var ZALL = W / MW, CAM = { x: 600, y: 435, z: 0.8 }, CT = { x: 600, y: 435, z: ZALL };
+  function camClamp(c) { var hw = W / 2 / c.z, hh = H / 2 / c.z; c.x = hw >= MW / 2 ? MW / 2 : Math.max(hw, Math.min(MW - hw, c.x)); c.y = hh >= MH / 2 ? MH / 2 : Math.max(hh, Math.min(MH - hh, c.y)); }
+  function camTo(x, y, z, snap) { CT.x = x; CT.y = y; CT.z = z; camClamp(CT); if (snap) { CAM.x = CT.x; CAM.y = CT.y; CAM.z = CT.z; } }
+  function camStep(dt, k) { var f = 1 - Math.exp(-dt * (k || 2.6)); CAM.x += (CT.x - CAM.x) * f; CAM.y += (CT.y - CAM.y) * f; CAM.z += (CT.z - CAM.z) * f; }
+  function m2s(p) { return [(p[0] - CAM.x) * CAM.z + W / 2, (p[1] - CAM.y) * CAM.z + H / 2]; }
+  function lead() { var k = S.done.indexOf(false); return k < 0 ? LAND.length : k; } // how many stories are glowing, counted from the first
+  function tipGoal() { var k = lead(); return k >= LAND.length ? RLEN : LAND[k].rd; } // the light has travelled as far as the story that is waiting
+  function placesLit() { var n = lead(), c = 0; PLACE.forEach(function (p) { if (n >= p.need) c++; }); return c; }
+  function camHome(snap) { var k = lead(), q = routeAt(k >= LAND.length ? RLEN : LAND[k].rd + 40); if (S.view === 'all') camTo(600, 435, ZALL, snap); else camTo(q[0], q[1] - 10, 2, snap); } // the camera follows the road, a little ahead of the story that is waiting
+  function goMap(how) { // how: 'land' right after a finished land, 'quiet' when the child only steps back to look
+    S.screen = 'map'; S.mapT = S.t; S.cele = null; S.drag = null; S.earnOpen = false; earn.style.display = 'none'; stopMusic(); if (how === 'quiet') hush();
+    var lc = placesLit();
+    if (ME) { if (ME.seen === undefined) { ME.seen = Math.min(lc, PLACE.length - 1); savePlayers(); } // a returning player does not sit through every place again: only the ending, once
+      if (lc > ME.seen) S.cele = { k: ME.seen, to: lc, phase: 'go', t0: S.t }; }
+    if (S.tip === undefined || S.tip > tipGoal()) S.tip = tipGoal();
+    if (S.cele) S.tip = Math.min(S.tip, Math.max(0, PLACE[S.cele.k].rd - 110));
+    else { camHome(); if (how === 'land') S.follow = S.t + 0.8; }
+    // the first time a child sees the map, Little Light says what the journey is
+    var say1 = []; if (ME && !ME.intro) { ME.intro = 1; savePlayers(); S.mapMsg = JOURNEY; S.mapMsgT = S.t; say1.push(JOURNEY); }
+    if (how === 'land' && !S.cele) say1.push('Follow the Light!'); if (say1.length) speak(say1);
+  }
+  var JOURNEY = 'Look, this is our journey! Light the story lanterns, one by one, and follow the light to the end of the road.';
+  function darkSprite(p) { if (p.dk || !p.im.ok) return p.dk; var c = document.createElement('canvas'); c.width = p.im.naturalWidth; c.height = p.im.naturalHeight; var x = c.getContext('2d');
+    x.drawImage(p.im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(8,12,44,.68)'; x.fillRect(0, 0, c.width, c.height); p.dk = c; return c; }
+  function drawParts(dt) { ctx.globalCompositeOperation = 'lighter';
+    for (var k = S.parts.length - 1; k >= 0; k--) { var P = S.parts[k]; P.life += dt; if (P.life > P.max) { S.parts.splice(k, 1); continue; } P.vy += 60 * dt; P.x += P.vx * dt; P.y += P.vy * dt; glow(ctx, P.x, P.y, P.r * 3.2, P.col, 1 - P.life / P.max); }
+    ctx.globalCompositeOperation = 'source-over'; }
+  // The map itself: the painted land, the night over it, the road of light, the ten places and the first lantern.
+  function drawWorld(A, tip, labels) {
+    var z = CAM.z, zf = Math.sqrt(z / ZALL), i, q;
+    ctx.fillStyle = '#070a1e'; ctx.fillRect(0, 0, W, H);
+    var o0 = m2s([0, 0]); if (IMG.map.ok) ctx.drawImage(IMG.map, o0[0], o0[1], MW * z, MH * z);
+    // night lies over the map, and the light opens it: around the first lantern, along the road already travelled, and around every place it has reached
+    if (A > 0.005) {
+      dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H); dctx.fillStyle = 'rgba(8,12,44,' + A + ')'; dctx.fillRect(0, 0, W, H); dctx.globalCompositeOperation = 'destination-out';
+      q = m2s(START); glow(dctx, q[0], q[1], 125 * z, '0,0,0', 0.96);
+      if (tip > 0) for (i = 0; i <= tip; i += 18) { q = m2s(routeAt(i)); if (q[0] > -80 * z && q[0] < W + 80 * z && q[1] > -80 * z && q[1] < H + 80 * z) glow(dctx, q[0], q[1], 78 * z, '0,0,0', 0.5); }
+      PLACE.forEach(function (p) { if (p.glow > 0.01) { var s = m2s([p.x, p.y - p.w * 0.3]); glow(dctx, s[0], s[1], p.w * (p.id === 'mecca' ? 2.4 : 2) * z, '0,0,0', 0.97 * p.glow); } });
+      dctx.globalCompositeOperation = 'source-over'; ctx.drawImage(dark, 0, 0);
+    }
+    // the road that still waits for light
+    if (tip < RLEN - 1) { ctx.setLineDash([2.5 * zf, 9 * zf]); strokePath(ctx, routePts(Math.max(0, tip), RLEN).map(m2s), 3.2 * zf, 'rgba(228,234,255,' + (0.25 + 0.5 * Math.min(1, A / 0.6)) + ')'); ctx.setLineDash([]); }
+    // the road of light
+    if (tip > 0) { var lit = routePts(0, tip).map(m2s); ctx.globalCompositeOperation = 'lighter';
+      strokePath(ctx, lit, 18 * zf, 'rgba(255,170,60,.10)'); strokePath(ctx, lit, 10 * zf, 'rgba(255,190,80,.18)'); ctx.globalCompositeOperation = 'source-over';
+      strokePath(ctx, lit, 5 * zf, 'rgba(255,208,96,.96)'); strokePath(ctx, lit, 2 * zf, 'rgba(255,252,236,.96)');
+      ctx.globalCompositeOperation = 'lighter';
+      for (i = 0; i < tip / 130; i++) { q = m2s(routeAt((S.t * 46 + i * 130) % Math.max(1, tip))); glow(ctx, q[0], q[1], 7 * zf, '255,255,235', 0.8); }
+      q = m2s(routeAt(tip)); glow(ctx, q[0], q[1], 17 * zf, '255,240,190', 0.55); ctx.globalCompositeOperation = 'source-over'; }
+    // the places: dark until the light reaches them
+    PLACE.forEach(function (p) {
+      var ww = p.w * z, hh = p.im.ok ? ww * p.im.naturalHeight / p.im.naturalWidth : ww * 0.82, s = m2s([p.x, p.y]), x0 = s[0] - ww / 2, y0 = s[1] - hh * 0.86, g = p.glow;
+      if (x0 > W + ww || x0 + ww < -ww || y0 > H + hh || y0 + hh < -hh) return;
+      if (g > 0.01) { ctx.globalCompositeOperation = 'lighter'; var pu = 0.5 + 0.5 * Math.sin(S.t * 1.7 + p.x); glow(ctx, s[0], s[1] - hh * 0.4, ww * (1.0 + 0.07 * pu), '255,205,110', 0.26 * g);
+        var fresh = Math.max(0, 1 - (S.t - p.litT) / 8); if (fresh > 0) rays(s[0], s[1] - hh * 0.45, 12, ww * 1.7, 0.16 * g * fresh, S.t * 0.07);
+        ctx.globalCompositeOperation = 'source-over'; }
+      ctx.fillStyle = 'rgba(40,24,8,.26)'; ctx.beginPath(); ctx.ellipse(s[0] + 3 * zf, s[1] + hh * 0.09, ww * 0.46, hh * 0.08, 0, 0, 6.283); ctx.fill();
+      if (!p.im.ok) return;
+      ctx.drawImage(p.im, x0, y0, ww, hh);
+      var da = (1 - g) * Math.min(1, A / 0.6); if (da > 0.01 && darkSprite(p)) { ctx.globalAlpha = da; ctx.drawImage(p.dk, x0, y0, ww, hh); ctx.globalAlpha = 1; }
+    });
+    // the first lantern, far in the east
+    q = m2s(START); var lh = 46 * z, lw = IMG.lanOn.ok ? lh * IMG.lanOn.naturalWidth / IMG.lanOn.naturalHeight : lh * 0.5;
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, q[0], q[1], 62 * z * (1 + 0.05 * Math.sin(S.t * 2)), '255,200,100', 0.42); rays(q[0], q[1], 9, 70 * z, 0.06, S.t * 0.05); ctx.globalCompositeOperation = 'source-over';
+    if (IMG.lanOn.ok) ctx.drawImage(IMG.lanOn, q[0] - lw / 2, q[1] - lh * 0.55, lw, lh);
+    if (labels) PLACE.forEach(function (p) { var s = m2s([p.x, p.y]), ww = p.w * z, fs = Math.round(15 * zf); ctx.font = 'bold ' + fs + 'px Georgia, serif';
+      var tw = ctx.measureText(p.name).width, bw = tw + 18 * zf, bh = fs + 10 * zf, bx = p.side > 0 ? s[0] + ww / 2 + 3 * zf : s[0] - ww / 2 - 3 * zf - bw, by = s[1] - 20 * z - bh / 2, on = p.glow > 0.5;
+      ctx.fillStyle = on ? 'rgba(255,246,220,.94)' : 'rgba(22,22,56,.8)'; roundRect(bx, by, bw, bh, bh / 2); ctx.fill(); ctx.strokeStyle = on ? 'rgba(160,104,20,.95)' : 'rgba(190,200,240,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = on ? '#4a2c04' : 'rgba(225,232,255,.88)'; ctx.fillText(p.name, bx + bw / 2, by + bh / 2 + 1); });
+  }
+  // the story lanterns along the road: glowing when finished, pulsing when it is the next one, dark while still waiting
+  function drawStops() {
+    var zf = Math.sqrt(CAM.z / ZALL), cur = S.cele ? -1 : S.done.indexOf(false); S.labelBox = null;
+    LAND.forEach(function (l, i) {
+      var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], isCur = i === cur, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4), lit = S.done[i] && S.tip >= l.rd - 2;
+      if (c[0] < -60 || c[0] > W + 60 || c[1] < -60 || c[1] > H + 60) return;
+      if (!open) { ctx.fillStyle = 'rgba(24,26,60,.92)'; ctx.beginPath(); ctx.arc(c[0], c[1], 11 * zf, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.75)'; ctx.lineWidth = 2; ctx.stroke(); text(String(l.ep), c[0], c[1] + 1, Math.round(12 * zf), 'rgba(220,228,255,.9)', 'center', true); return; }
+      if (isCur) { ctx.strokeStyle = 'rgba(255,224,150,' + (0.95 - 0.6 * pu) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c[0], c[1], (22 + 15 * pu) * zf, 0, 6.283); ctx.stroke(); }
+      var r = (isCur ? 19 : 14) * zf;
+      if (lit) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0], c[1], r * 2.3, '255,200,100', 0.4); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.fillStyle = lit ? '#ffd66e' : 'rgba(30,24,56,.96)'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.283); ctx.fill(); ctx.strokeStyle = lit ? '#8a5a10' : '#ffe2a0'; ctx.lineWidth = 2.5; ctx.stroke();
+      text(String(l.ep), c[0], c[1] + 1, Math.round((isCur ? 19 : 14) * zf), lit ? '#5a3605' : '#ffe2a0', 'center', true);
+      if (watched(l.ep) && quizDone(l.ep)) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0] + r * 0.8, c[1] - r * 0.9, 12, '255,240,170', 0.8); ctx.globalCompositeOperation = 'source-over'; text('\u2605', c[0] + r * 0.8, c[1] - r * 0.9, 15, '#fff6cf', 'center', true); }
+    });
+    if (cur >= 0) { var l = LAND[cur], c = m2s(l.map);
+      ctx.font = 'bold 22px Georgia, serif'; var lw = Math.max(ctx.measureText(l.hook).width, 190) + 40, bx = 0, by = 0, bestS = 1e9, bestK = 0, z = CAM.z;
+      // the label looks for a free spot: not over other lanterns, not over a place, not over Little Light
+      var score = function (q) { var x2 = Math.max(16, Math.min(W - 16 - lw, q[0])), y2 = Math.max(116, Math.min(H - 134, q[1])), sc = Math.abs(x2 - q[0]) + Math.abs(y2 - q[1]);
+        LAND.forEach(function (o, j) { if (j === cur) return; var s = m2s(o.map); if (s[0] > x2 - 18 && s[0] < x2 + lw + 18 && s[1] > y2 - 18 && s[1] < y2 + 78) sc += 200; });
+        PLACE.forEach(function (p) { var s = m2s([p.x, p.y]), ww = p.w * z, hh = ww * 0.82; if (s[0] + ww / 2 > x2 && s[0] - ww / 2 < x2 + lw && s[1] + hh * 0.14 > y2 && s[1] - hh * 0.86 < y2 + 60) sc += 160; });
+        if (c[0] + 34 > x2 && c[0] - 34 < x2 + lw && c[1] + 24 > y2 && c[1] - 104 < y2 + 60) sc += 400; return [sc, x2, y2]; };
+      var cands = [[c[0] + 44, c[1] - 30], [c[0] - 44 - lw, c[1] - 30], [c[0] + 44, c[1] + 16], [c[0] - 44 - lw, c[1] + 16], [c[0] + 44, c[1] - 96], [c[0] - 44 - lw, c[1] - 96], [c[0] - lw / 2, c[1] + 40], [c[0] - lw / 2, c[1] - 176]].map(score);
+      cands.forEach(function (q, k) { if (q[0] < bestS) { bestS = q[0]; bestK = k; } });
+      if (S.lab && S.lab.cur === cur && cands[S.lab.k][0] < bestS + 120) bestK = S.lab.k; S.lab = { cur: cur, k: bestK }; bx = cands[bestK][1]; by = cands[bestK][2];
+      ctx.fillStyle = 'rgba(20,18,46,.92)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
+      text(l.hook, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.ep + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
+      ctx.save(); ctx.translate(c[0] + 2, c[1] - 58); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, ''); ctx.restore(); }
+    else if (!S.cele && lead() >= LAND.length) { var e = m2s(LAND[LAND.length - 1].map); ctx.save(); ctx.translate(e[0] + 4, e[1] - 54); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, 'cheer'); ctx.restore(); }
+  }
+  function ribbon(y, big, small, a) { ctx.globalAlpha = a; ctx.font = 'bold 40px Georgia, serif'; var w = Math.max(ctx.measureText(big).width, small ? 300 : 0) + 110, h = small ? 108 : 76;
+    ctx.fillStyle = 'rgba(18,14,40,.9)'; roundRect(W / 2 - w / 2, y, w, h, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.95)'; ctx.lineWidth = 2.5; ctx.stroke();
+    text(big, W / 2, y + 40, 40, '#ffe2a0', 'center', true); if (small) text(small, W / 2, y + 82, 21, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
+  var ZOOM = [W - 54, H - 40, 28];
+  function drawMap(dt) {
+    var nd = S.done.filter(Boolean).length, c = S.cele, i;
+    // the light travels along the road to the story that is waiting (and stops at a place while that place is lighting up)
+    var goal = c ? Math.min(tipGoal(), PLACE[c.k].rd) : tipGoal(); if (S.tip === undefined || S.tip > goal) S.tip = goal; S.tip = Math.min(goal, S.tip + dt * 120);
+    var shown = c ? c.k + (c.phase === 'lit' ? 1 : 0) : placesLit();
+    PLACE.forEach(function (p, k) { p.glow += ((k < shown ? 1 : 0) - p.glow) * Math.min(1, dt * 1.8); });
+    if (c) { var p = PLACE[c.k], fin = c.k === PLACE.length - 1, ct = S.t - c.t0;
+      if (c.phase === 'go') { camTo(p.x, p.y - p.w * 0.3, fin ? 2.5 : 2.7); if (S.tip >= p.rd - 1.5 && ct > 1.7) { c.phase = 'lit'; c.t0 = S.t; p.litT = S.t; var s = m2s([p.x, p.y - p.w * 0.4]); sfxWin(); if (fin && audio()) [0, 2, 4, 5].forEach(function (k, j) { bell(SCALE[k] * 2, 1.4 + j * 0.22, 0.12); });
+          for (i = 0; i < (fin ? 10 : 5); i++) { var an = fin ? i * 0.628 : Math.random() * 6.283, rr = fin ? p.w * CAM.z * 0.95 : 60 + Math.random() * 60; burst(s[0] + Math.cos(an) * rr * 1.15, s[1] + Math.sin(an) * rr * 0.7, fin ? 16 : 26, i % 2 ? '255,230,150' : '255,246,214', fin ? 70 : 150); } // at the Kaaba the sparks rise around the place, never over it
+          speak(fin ? 'The light has reached the end of the road!' : ['The light has reached a new place!', 'Follow the Light!']); } }
+      else if (ct > (fin ? 8 : 7.5)) celeNext();
+    }
+    camStep(dt);
+    var allLit = lead() >= LAND.length && !c;
+    if (S.night === undefined) S.night = 0.62; S.night += ((allLit ? 0 : 0.62) - S.night) * Math.min(1, dt * 0.9);
+    drawWorld(S.night, S.tip, true);
+    drawStops();
+    ctx.globalCompositeOperation = 'lighter'; motes.forEach(function (m) { m.x += 0.1 * m.s; m.y -= 0.06; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; glow(ctx, m.x, m.y, 2 * m.s + 1, '255,235,190', 0.12 + 0.1 * Math.sin(S.t * 2 + m.p)); }); ctx.globalCompositeOperation = 'source-over';
+    drawParts(dt);
+    if (c) { // a place lights up: its name, and the words of the journey
+      if (c.phase === 'lit') { var t2 = S.t - c.t0, pl = PLACE[c.k], last = c.k === PLACE.length - 1; ribbon(H - 190, pl.name, last ? 'The light has reached the end of the road!' : 'The light has reached ' + pl.name + '!', Math.min(1, t2 * 2));
+        if (!last && t2 > 2.6) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, W / 2, 86, 260, '255,200,90', 0.16); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', W / 2, 86, 54, 'rgba(255,226,160,' + Math.min(1, (t2 - 2.6) * 1.5) + ')', 'center', true); }
+        if (t2 > 2.4) text('Tap to go on', W / 2, H - 50, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center'); }
+      return;
+    }
+    // the name of the game and how far the light has come (top left, over the sea, away from the road)
+    ctx.fillStyle = 'rgba(16,14,40,.86)'; roundRect(18, 14, 396, 92, 22); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
+    text('Journey of Light', 40, 46, 34, '#ffe2a0', 'left', true);
+    text(nd + ' of ' + LAND.length + ' stories glowing   \u00b7   ' + placesLit() + ' of ' + PLACE.length + ' places lit', 40, 84, 17, '#fff3d6', 'left');
+    var fa = S.follow ? S.t - S.follow : 99; if (fa > 0 && fa < 5) { var a = Math.min(1, fa * 2) * Math.min(1, (5 - fa) * 1.5); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 790, 610, 250, '255,200,90', 0.14 * a); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', 790, 610, 50, 'rgba(255,226,160,' + a + ')', 'center', true); }
+    var ma = S.mapMsg ? S.t - S.mapMsgT : 99; if (ma < 9) { ctx.globalAlpha = Math.min(1, ma * 2) * Math.min(1, (9 - ma) * 1.5); ctx.font = '20px Georgia, serif'; var mw = ctx.measureText(S.mapMsg).width + 48; ctx.fillStyle = 'rgba(20,18,46,.9)'; roundRect(W / 2 - mw / 2, H - 132, mw, 46, 23); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); text(S.mapMsg, W / 2, H - 108, 20, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
+    if (ME) { ctx.font = '17px Georgia, serif'; var pt = ME.name + '  \u00b7  \u2605 ' + totalStars() + '  \u00b7  lanterns ' + lanterns() + '  \u00b7  change player', pw = ctx.measureText(pt).width + 32, px = W - 100 - pw; ctx.fillStyle = 'rgba(20,18,46,.84)'; roundRect(px, H - 58, pw, 38, 19); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, px + 16, H - 39, 17, '#fff3d6', 'left'); S.whoBtn = [px, H - 58, pw, 38]; }
+    // look closer, or see the whole journey
+    var zb = ZOOM; ctx.fillStyle = 'rgba(20,18,46,.84)'; ctx.beginPath(); ctx.arc(zb[0], zb[1], zb[2], 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(zb[0] - 3, zb[1] - 3, 10, 0, 6.283); ctx.moveTo(zb[0] + 5, zb[1] + 5); ctx.lineTo(zb[0] + 13, zb[1] + 13); ctx.moveTo(zb[0] - 8, zb[1] - 3); ctx.lineTo(zb[0] + 2, zb[1] - 3); if (S.view === 'all') { ctx.moveTo(zb[0] - 3, zb[1] - 8); ctx.lineTo(zb[0] - 3, zb[1] + 2); } ctx.stroke();
+  }
+  function celeNext() { var c = S.cele; if (!c) return; if (c.k + 1 < c.to) { c.k++; c.phase = 'go'; c.t0 = S.t; return; }
+    var fin = c.to === PLACE.length; if (ME) { ME.seen = c.to; savePlayers(); } S.cele = null; if (fin) startFinale(); else { camHome(); S.follow = S.t + 0.6; } }
+  // ---------- the end of the road: the light has reached the Kaaba ----------
+  var FIN = null;
+  function startFinale() { if (!FIN) FIN = img('opening.jpg'); S.screen = 'finale'; S.finT = S.t; S.parts = []; if (ME) { ME.fin = true; savePlayers(); }
+    speak(['You lit the whole road!', 'Every lantern is glowing, from the first story to the last.', 'Follow the Light!']);
+    if (audio()) { [0, 2, 4, 5, 4, 2, 4, 5].forEach(function (k, i) { bell(SCALE[k] * (i > 3 ? 2 : 1), 0.4 + i * 0.34, 0.15); }); tone(130.8, 0.4, 5, 0.12, 'sine'); tone(196, 0.4, 5, 0.08, 'sine'); tone(261.6, 3.1, 3.4, 0.07, 'sine'); } }
+  function drawFinale(dt) {
+    var t = S.t - S.finT, lx = 842, ly = 405, e = Math.min(1, t / 7); e = e * e * (3 - 2 * e);
+    if (FIN && FIN.ok) ctx.drawImage(FIN, 0, 0, W, H); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, 0, W, H); }
+    // the painting already holds the light. We only reveal it: night first, then the light spreads outward.
+    dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H); dctx.fillStyle = 'rgba(5,7,26,' + (0.9 - 0.9 * e * e) + ')'; dctx.fillRect(0, 0, W, H);
+    dctx.globalCompositeOperation = 'destination-out'; var R = 40 + 1500 * e, hg = dctx.createRadialGradient(lx, ly, 0, lx, ly, R); hg.addColorStop(0, 'rgba(0,0,0,1)'); hg.addColorStop(0.45, 'rgba(0,0,0,.8)'); hg.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = hg; dctx.fillRect(0, 0, W, H);
+    dctx.globalCompositeOperation = 'source-over'; ctx.drawImage(dark, 0, 0);
+    ctx.globalCompositeOperation = 'lighter'; var br = 0.5 + 0.5 * Math.sin(S.t * 1.1);
+    glow(ctx, lx, ly, 260 + 40 * br, '255,222,150', (0.06 + 0.05 * br) * e); rays(lx, ly, 13, 620, (0.03 + 0.025 * br) * e, S.t * 0.02);
+    motes.forEach(function (m) { m.x += 0.10 * m.s; m.y -= 0.14 * m.s; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; var near = Math.max(0, 1 - Math.hypot(m.x - lx, m.y - ly) / 700); glow(ctx, m.x, m.y, 2 * m.s + 1, '255,238,200', (0.14 + 0.4 * near) * (0.6 + 0.4 * Math.sin(S.t * 2 + m.p)) * e); });
     ctx.globalCompositeOperation = 'source-over';
-    var g = ctx.createLinearGradient(0, 0, 0, 240); g.addColorStop(0, 'rgba(6,8,30,.75)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 240);
-    ctx.globalAlpha = Math.min(1, Math.max(0, (S.t - 2.2) / 1.8));
-    text('Carry the Light', W / 2, 96, 68, '#ffe2a0', 'center', true);
-    text('To every corner of the world, one story at a time', W / 2, 156, 24, '#fff3d6', 'center');
+    // a lantern for every story rises into the sky, one after another
+    if (t > 2.5 && t < 14 && Math.random() < dt * 5) S.parts.push({ x: 120 + Math.random() * 1040, y: 470 + Math.random() * 200, vx: (Math.random() - 0.5) * 14, vy: -60 - Math.random() * 40, life: 0, max: 3.2 + Math.random() * 2, r: 1.6 + Math.random() * 1.8, col: '255,226,150' });
+    ctx.globalCompositeOperation = 'lighter'; for (var k = S.parts.length - 1; k >= 0; k--) { var P = S.parts[k]; P.life += dt; if (P.life > P.max) { S.parts.splice(k, 1); continue; } P.x += P.vx * dt; P.y += P.vy * dt; glow(ctx, P.x, P.y, P.r * 3.4, P.col, Math.min(1, P.life * 2) * (1 - P.life / P.max)); } ctx.globalCompositeOperation = 'source-over';
+    var g = ctx.createLinearGradient(0, 0, 0, 250); g.addColorStop(0, 'rgba(6,8,30,.72)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 250);
+    var fade = function (t0) { return Math.max(0, Math.min(1, (t - t0) / 1.4)); };
+    ctx.globalAlpha = fade(1.6); text('You lit the whole road!', W / 2, 92, 62, '#ffe2a0', 'center', true);
+    ctx.globalAlpha = fade(4.2); text('Every lantern is glowing, from the first story to the last.', W / 2, 152, 24, '#fff3d6', 'center');
+    ctx.globalAlpha = fade(7.4); ctx.globalCompositeOperation = 'lighter'; glow(ctx, W / 2, 626, 300, '255,200,90', 0.14); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', W / 2, 622, 60, '#ffe9b0', 'center', true);
+    ctx.globalAlpha = fade(9.5); if (ME) text(ME.name + '   \u00b7   \u2605 ' + totalStars() + '   \u00b7   lanterns ' + lanterns(), W / 2, 196, 20, 'rgba(255,243,214,.9)', 'center');
+    text('More stories are coming. Tap to see your journey.', W / 2, H - 28, 19, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center');
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(150, 610); drawLittleLight(0, 0, 'cheer'); ctx.restore();
+  }
+  // ---------- the opening: the whole journey, still in the dark ----------
+  function drawTitle(dt) {
+    PLACE.forEach(function (p) { p.glow += (0 - p.glow) * Math.min(1, dt * 3); });
+    CAM.x = 600; CAM.y = 450; CAM.z = 0.8; // the whole map, like an old map lying on a table at night
+    drawWorld(0.72, 0, false);
+    // one spark runs the whole road, again and again: from the first lantern to the end of the journey
+    ctx.globalCompositeOperation = 'lighter';
+    var d = (S.t * 170) % (RLEN + 700), k, q;
+    for (k = 0; k < 14; k++) { var dd = d - k * 13; if (dd > 0 && dd < RLEN) { q = m2s(routeAt(dd)); glow(ctx, q[0], q[1], (15 - k) * 1.1, k ? '255,214,130' : '255,252,235', 0.75 - k * 0.05); } }
+    q = m2s([PLACE[9].x, PLACE[9].y - 30]); var gl = 0.5 + 0.5 * Math.sin(S.t * 1.3), hit = Math.max(0, 1 - Math.abs(d - RLEN - 120) / 260); glow(ctx, q[0], q[1], 70 + 50 * hit, '255,214,130', 0.10 + 0.05 * gl + 0.3 * hit);
+    motes.forEach(function (m) { m.x += 0.10 * m.s; m.y -= 0.07 * m.s; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; glow(ctx, m.x, m.y, 1.8 * m.s + 0.8, '255,238,200', 0.10 + 0.12 * Math.sin(S.t * 2 + m.p)); });
+    ctx.globalCompositeOperation = 'source-over';
+    var g = ctx.createLinearGradient(0, 0, 0, 190); g.addColorStop(0, 'rgba(6,8,30,.8)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 190);
+    ctx.globalAlpha = Math.min(1, Math.max(0, (S.t - 0.6) / 1.6));
+    text('Journey of Light', W / 2, 62, 66, '#ffe2a0', 'center', true);
+    text('Follow the Light, one story at a time', W / 2, 116, 24, '#fff3d6', 'center');
     var pu = 0.5 + 0.5 * Math.sin(S.t * 3);
-    
-    ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = 'rgba(24,18,46,.9)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 21. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
-  }
-  function drawMap() {
-    if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
-    ctx.fillStyle = 'rgba(6,8,30,.38)'; ctx.fillRect(0, 0, W, H);
-    var age = S.t - (S.mapT || 0), M = MAP, stops = LAND.map(function (l) { return l.map; }), cur = S.done.indexOf(false), nd = S.done.filter(Boolean).length;
-    var road = [M.mecca].concat(stops.slice(0, cur < 0 ? stops.length : cur + 1));
-    var total = pathLen(road), prev = pathLen(road.slice(0, Math.max(1, road.length - 1))), vis = partial(road, Math.min(total, prev + age * 90));
-    // roads still waiting for light
-    ctx.setLineDash([3, 10]); strokePath(ctx, [M.mecca].concat(stops), 3, 'rgba(210,220,255,.35)'); strokePath(ctx, [M.medina, M.more[0], M.more[1]], 3, 'rgba(210,220,255,.35)'); ctx.setLineDash([]);
-    ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, M.mecca[0], M.mecca[1], 64 + 5 * Math.sin(S.t * 2), '255,205,110', 0.30); glow(ctx, M.mecca[0], M.mecca[1], 18, '255,250,225', 0.45); rays(M.mecca[0], M.mecca[1], 10, 70, 0.07, S.t * 0.06);
-    ctx.filter = 'blur(4px)'; strokePath(ctx, vis, 9, 'rgba(255,180,70,.32)'); ctx.filter = 'none'; strokePath(ctx, vis, 3.5, 'rgba(255,236,180,.8)'); strokePath(ctx, vis, 1.4, 'rgba(255,255,255,.9)');
-    var tip = vis[vis.length - 1]; glow(ctx, tip[0], tip[1], 12, '255,240,190', 0.5);
-    LAND.forEach(function (l, i) { if (S.done[i]) glow(ctx, l.map[0], l.map[1], 30, '255,200,100', 0.28); });
-    motes.forEach(function (m) { m.x += 0.1 * m.s; m.y -= 0.06; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; glow(ctx, m.x, m.y, 2.2 * m.s + 1, '255,235,190', 0.2 + 0.15 * Math.sin(S.t * 2 + m.p)); });
-    ctx.globalCompositeOperation = 'source-over';
-    M.more.forEach(function (p) { ctx.fillStyle = 'rgba(24,26,60,.85)'; ctx.beginPath(); ctx.arc(p[0], p[1], 11, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.7)'; ctx.lineWidth = 2; ctx.stroke(); });
-    // the stops, one per story: glowing when finished, pulsing when it is the next one, dark while still waiting
-    S.labelBox = null;
-    LAND.forEach(function (l, i) {
-      var c = l.map, open = i === 0 || S.done[i - 1] || S.done[i], isCur = i === cur, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4);
-      if (!open) { ctx.fillStyle = 'rgba(24,26,60,.9)'; ctx.beginPath(); ctx.arc(c[0], c[1], 12, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.7)'; ctx.lineWidth = 2; ctx.stroke(); text(String(l.ep), c[0], c[1] + 1, 13, 'rgba(220,228,255,.85)', 'center', true); return; }
-      if (isCur) { ctx.strokeStyle = 'rgba(255,224,150,' + (0.9 - 0.6 * pu) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c[0], c[1], 24 + 16 * pu, 0, 6.283); ctx.stroke(); }
-      var r = isCur ? 20 : 15;
-      ctx.fillStyle = S.done[i] ? '#ffd66e' : 'rgba(30,24,56,.95)'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.stroke();
-      text(String(l.ep), c[0], c[1] + 1, isCur ? 20 : 15, S.done[i] ? '#5a3605' : '#ffe2a0', 'center', true);
-      if (watched(l.ep) && quizDone(l.ep)) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0] + r * 0.8, c[1] - r * 0.9, 12, '255,240,170', 0.8); ctx.globalCompositeOperation = 'source-over'; text('\u2605', c[0] + r * 0.8, c[1] - r * 0.9, 15, '#fff6cf', 'center', true); }
-      if (isCur) {
-        ctx.font = 'bold 22px Georgia, serif'; var lw = Math.max(ctx.measureText(l.hook).width, 190) + 40, bx = c[0] + 44, by = c[1] + 6; if (bx + lw > W - 16) bx = c[0] - 44 - lw;
-        ctx.fillStyle = 'rgba(20,18,46,.9)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
-        text(l.hook, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.ep + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
-        ctx.save(); ctx.translate(c[0] - 6, c[1] - 62); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, ''); ctx.restore();
-      }
-    });
-    if (cur < 0) { var lastS = stops[stops.length - 1]; ctx.save(); ctx.translate(lastS[0] + 60 > W - 50 ? lastS[0] - 8 : lastS[0] + 60, lastS[0] + 60 > W - 50 ? lastS[1] - 62 : lastS[1] - 30); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, 'cheer'); ctx.restore(); }
-    var g = ctx.createLinearGradient(0, 0, 0, 130); g.addColorStop(0, 'rgba(6,8,30,.85)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 130);
-    text('The Journey of Light', W / 2, 46, 38, '#ffe2a0', 'center', true);
-    text(cur < 0 ? 'Every story so far is glowing. The light travels on. More stories are coming.' : nd > 0 ? nd + ' of ' + LAND.length + ' stories are glowing. Carry the light onward.' : 'The light has begun its journey. Follow it, one story at a time.', W / 2, 90, 20, '#fff3d6', 'center');
-    if (ME) { ctx.font = '17px Georgia, serif'; var pt = ME.name + '  \u00b7  \u2605 ' + totalStars() + '  \u00b7  lanterns ' + lanterns() + '  \u00b7  change player', pw = ctx.measureText(pt).width + 32; ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(22, H - 58, pw, 38, 19); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, 38, H - 39, 17, '#fff3d6', 'left'); S.whoBtn = [22, H - 58, pw, 38]; }
+    text('Preview 22. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   // test hooks
-  window.__game = { partsSeen: partsSeen, group: group, mathQ: mathQ, showEarn: showEarn, MEMX: MEMX, MEMY: MEMY, ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
+  window.__game = { me: function () { return ME; }, goMap: goMap, mapXY: function (i) { return m2s(LAND[i].map); }, PLACE: PLACE, CAM: CAM, celeNext: celeNext, startFinale: startFinale, typeAt: typeAt, placesLit: placesLit, lead: lead,
+    pathNext: function () { var j = pathSolve(); if (j < 0) return null; var c = S.level.cells[j]; return cellXY(c[0], c[1]); },
+    raceY: function () { var c = Math.max(0, Math.min(S.level.len, Math.ceil(S.rc.pos - 0.42))); return OY + (S.level.path[c] + 0.5) * CH; },
+    partsSeen: partsSeen, group: group, mathQ: mathQ, showEarn: showEarn, MEMX: MEMX, MEMY: MEMY, ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
   requestAnimationFrame(frame);
 })();
