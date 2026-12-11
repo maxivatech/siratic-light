@@ -7,7 +7,7 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=19'), lanOn: img('lantern_on.png?v=19') };
+  var IMG = { opening: img('opening.jpg'), map: img('map.jpg'), lanOff: img('lantern_off.png?v=20'), lanOn: img('lantern_on.png?v=20') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
@@ -37,9 +37,9 @@
     { ep: 22, hook: 'Words That Made Him Cry', title: 'At the Banquet of the Caliph', yt: 'RKi516zUHsc', name: 'The Sleeping City', bg: 's22.jpg', lit: 's22_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The sleeping city is glowing!', tip: 'It is very dark here. Let the light in.', map: [1178, 196], puzzle: true, p: 18 },
     { ep: 23, hook: 'A City in Tears', title: 'A Splendid Eid Prayer', yt: 'NLqFpmB8DWA', name: 'The Streets of Marw', bg: 's23.jpg', lit: 's23_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The streets of Marw are glowing!', tip: 'The last one. Use everything you have learned.', map: [1214, 216], puzzle: true, p: 19 }
   ];
-  // Stories whose video is longer than five minutes are left out for now (2, 15, 22, 23),
+  // Stories whose video is longer than six minutes are left out for now (15 and 23),
   // and so are the stories whose place is not painted yet (13 and later).
-  var IN_GAME = { 1: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1 };
+  var IN_GAME = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1 };
   LAND = LAND.filter(function (l) { return IN_GAME[l.ep]; });
   var FIRST_PUZZLE = 0; LAND.some(function (l, i) { if (l.puzzle) { FIRST_PUZZLE = i; return true; } return false; });
   // paintings load only when their story is first opened, so the game starts fast
@@ -98,7 +98,7 @@
     ME = p; PL.last = PL.players.indexOf(p); if (!p.done || Array.isArray(p.done)) p.done = {}; if (!p.stars) p.stars = {}; if (!p.clear) p.clear = {}; if (!p.lan) p.lan = {}; if (!p.mode) p.mode = {};
     S.done = LAND.map(function (l) { return !!p.done[l.ep]; }); savePlayers();
     who.style.display = 'none'; S.screen = 'map'; S.mapT = S.t; sfxLit(0);
-    speak(S.done.some(Boolean) ? 'Welcome back, ' + p.name + '. Tap the glowing story.' : 'Hello ' + p.name + '. A lamp was lit at dawn, and I am its little flame. Tap the glowing story to begin.');
+    speak(S.done.some(Boolean) ? 'Welcome back! Tap the glowing story.' : 'Hello! A lamp was lit at dawn, and I am its little flame. Tap the glowing story to begin.');
   }
   var who = document.createElement('div');
   who.style.cssText = 'display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,460px);max-height:92vh;overflow:auto;box-sizing:border-box;padding:22px 24px;border-radius:22px;background:rgba(18,14,40,.94);border:2px solid rgba(255,214,120,.9);color:#fff3d6;font-family:Georgia,serif;text-align:center;box-shadow:0 0 50px rgba(255,190,90,.25)';
@@ -191,11 +191,22 @@
   var VOICE = null;
   function pickVoice() { try { var vs = window.speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); }); VOICE = vs.filter(function (v) { return /samantha|female|zira|google us|karen|moira/i.test(v.name); })[0] || vs[0] || null; } catch (e) {} }
   try { if (window.speechSynthesis) { pickVoice(); window.speechSynthesis.onvoiceschanged = pickVoice; } } catch (e) {}
-  function hush() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
+  // Recorded narration first (voice/<id>.mp3, listed in voice.js); the device's own voice only when a line has no recording.
+  var NAR = { q: [], a: null, token: 0 };
+  function hush() { NAR.token++; NAR.q = []; try { if (NAR.a) { NAR.a.pause(); NAR.a = null; } } catch (e) {} try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
+  function deviceSay(m, next) {
+    try { if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { next(); return; }
+      var u = new window.SpeechSynthesisUtterance(String(m).replace(/[\u2713\u25cb\u25b6\u2605\u00b7]/g, ' ')); if (VOICE) u.voice = VOICE; u.lang = 'en-US'; u.rate = 0.92; u.pitch = 1.15; u.onend = next; u.onerror = next; window.speechSynthesis.speak(u); } catch (e) { next(); }
+  }
+  function playNext(tok) {
+    if (tok !== NAR.token || !NAR.q.length) return; var m = NAR.q.shift(), id = window.VOX && window.VOX[m], went = false, next = function () { if (!went) { went = true; playNext(tok); } };
+    if (!id) { deviceSay(m, next); return; }
+    try { var a = new window.Audio('voice/' + id + '.mp3'); NAR.a = a; a.volume = 1; a.onended = next; a.onerror = function () { if (tok === NAR.token && !went) deviceSay(m, next); };
+      var pr = a.play(); if (pr && pr.catch) pr.catch(function () { next(); }); } catch (e) { deviceSay(m, next); }
+  }
   function speak(m, again) {
     if (!m || vid.style.display === 'flex') return; if (!again) S.lastSaid = m; S.saidN = (S.saidN || 0) + 1;
-    try { if (!S.sound || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return; hush();
-      var u = new window.SpeechSynthesisUtterance(String(m).replace(/[\u2713\u25cb\u25b6\u2605\u00b7]/g, ' ')); if (VOICE) u.voice = VOICE; u.lang = 'en-US'; u.rate = 0.92; u.pitch = 1.15; window.speechSynthesis.speak(u); } catch (e) {}
+    if (!S.sound) return; hush(); NAR.q = (Array.isArray(m) ? m : [m]).slice(); playNext(NAR.token);
   }
   function news(m) { S.cardNews = m; S.cardNewsT = S.t; speak(m); }
 
@@ -376,7 +387,7 @@
     var m = mathQ();
     earn.appendChild(el('div', 'font-size:18px;margin-bottom:10px', 'Answer this to earn 3 flames:'));
     earn.appendChild(el('div', 'font:bold 44px Georgia,serif;color:#fff3d6;margin:6px 0 12px', m.q + ' = ?'));
-    speak('I need more flames. What is ' + m.sp + '?');
+    speak('I need more flames! Answer the number question to earn three more.');
     var msg = el('div', 'font-size:16px;min-height:22px;color:#ffd0a0;margin-top:4px', '');
     m.opts.forEach(function (v) { var b = el('button', BTNCSS + ';font-size:26px;min-width:96px;padding:14px 10px', String(v)); b.className = 'earn-opt'; b.setAttribute('data-right', v === m.ans ? '1' : '0');
       b.onclick = function () { if (v === m.ans) giveFlames(); else { b.disabled = true; b.style.opacity = 0.35; msg.textContent = 'Not that one. Try again.'; speak('Not that one. Try again.', true); if (audio()) tone(220, 0, 0.2, 0.12, 'triangle'); } };
@@ -445,10 +456,10 @@
     if (S.screen === 'map') {
       if (S.whoBtn && x >= S.whoBtn[0] && x <= S.whoBtn[0] + S.whoBtn[2] && y >= S.whoBtn[1] - 6 && y <= S.whoBtn[1] + S.whoBtn[3] + 6) { showWho(); return; }
       var pick = -1, pd = 30;
-      LAND.forEach(function (l, i) { var open = i === 0 || S.done[i - 1], d = Math.hypot(x - l.map[0], y - l.map[1]); if (open && d < pd) { pd = d; pick = i; } });
+      LAND.forEach(function (l, i) { var open = i === 0 || S.done[i - 1] || S.done[i], d = Math.hypot(x - l.map[0], y - l.map[1]); if (open && d < pd) { pd = d; pick = i; } });
       if (pick < 0) { var cur = S.done.indexOf(false); if (cur >= 0 && S.labelBox && x >= S.labelBox[0] && x <= S.labelBox[0] + S.labelBox[2] && y >= S.labelBox[1] && y <= S.labelBox[1] + S.labelBox[3]) pick = cur; } // the label is tappable too
       if (pick >= 0) { S.screen = 'story'; S.card = pick; S.cardT = S.t; S.cardNews = ''; sfxLit(2); var pl = LAND[pick]; S.mode = (ME && ME.mode[pl.ep]) || 0; if (S.mode === 2 && !hardOpen(pl.ep)) S.mode = 1;
-        speak('Story ' + pl.ep + '. ' + pl.hook + ' ' + (!watched(pl.ep) ? 'First, watch the story.' : !quizDone(pl.ep) ? 'Now answer the questions about the story.' : pl.puzzle ? 'Choose a level and play the puzzles.' : 'Tap, carry the light on.')); }
+        speak(['Story ' + pl.ep + '. ' + pl.hook, !watched(pl.ep) ? 'First, watch the story.' : !quizDone(pl.ep) ? 'Now answer the questions about the story.' : pl.puzzle ? 'Choose a level and play the puzzles.' : 'Tap, carry the light on.']); }
       return;
     }
     if (S.screen === 'memory') {
@@ -822,7 +833,7 @@
     ctx.fillStyle = 'rgba(24,18,46,.86)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 19. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 20. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   function drawMap() {
     if (IMG.map.ok) ctx.drawImage(IMG.map, 0, 0, W, H); else { ctx.fillStyle = '#1b2748'; ctx.fillRect(0, 0, W, H); }
@@ -843,7 +854,7 @@
     // the stops, one per story: glowing when finished, pulsing when it is the next one, dark while still waiting
     S.labelBox = null;
     LAND.forEach(function (l, i) {
-      var c = l.map, open = i === 0 || S.done[i - 1], isCur = i === cur, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4);
+      var c = l.map, open = i === 0 || S.done[i - 1] || S.done[i], isCur = i === cur, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4);
       if (!open) { ctx.fillStyle = 'rgba(24,26,60,.9)'; ctx.beginPath(); ctx.arc(c[0], c[1], 12, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.7)'; ctx.lineWidth = 2; ctx.stroke(); text(String(l.ep), c[0], c[1] + 1, 13, 'rgba(220,228,255,.85)', 'center', true); return; }
       if (isCur) { ctx.strokeStyle = 'rgba(255,224,150,' + (0.9 - 0.6 * pu) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c[0], c[1], 24 + 16 * pu, 0, 6.283); ctx.stroke(); }
       var r = isCur ? 20 : 15;
