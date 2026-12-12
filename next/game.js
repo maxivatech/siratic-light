@@ -7,7 +7,7 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { map: img('journey.jpg'), lanOff: img('lantern_off.png?v=23'), lanOn: img('lantern_on.png?v=23') };
+  var IMG = { map: img('journey_s.jpg'), lanOff: img('lantern_off.png?v=24'), lanOn: img('lantern_on.png?v=24') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
@@ -53,12 +53,13 @@
   var BEGIN = [W / 2 - 140, 596, 280, 68];
   // ---------- the journey map ----------
   // The light begins far in the east and travels west, past ten places, to the Kaaba, where the journey ends.
+  // The map is drawn with south at the top, the way many old maps were: the light travels to the right and upward, and the Kaaba stands at the top.
   // The places are scenery only: they are never tappable and no game is played inside them.
-  var MW = 1200, MH = 900, START = [1105, 135];
-  var PLACE = [['mashhad', 'Mashhad', 931, 185, 74, 1], ['qom', 'Qom', 671, 243, 62, 1], ['samarra', 'Samarra', 452, 226, 60, -1], ['kadhimiya', 'Kadhimiya', 514, 270, 60, 1], ['karbala', 'Karbala', 432, 322, 70, -1],
-    ['najaf', 'Najaf', 496, 368, 58, 1], ['damascus', 'Damascus', 254, 284, 62, 1], ['jerusalem', 'Jerusalem', 212, 350, 76, -1], ['medina', 'Medina', 335, 606, 74, 1], ['mecca', 'Mecca', 347, 752, 108, 1]]
+  var MW = 1200, MH = 900, START = [86, 738];
+  var PLACE = [['mashhad', 'Mashhad', 236, 690, 74, -2], ['qom', 'Qom', 529, 634, 62, 1], ['samarra', 'Samarra', 775, 652, 60, 1], ['kadhimiya', 'Kadhimiya', 659, 608, 60, -2], ['karbala', 'Karbala', 809, 577, 70, 2],
+    ['najaf', 'Najaf', 678, 510, 58, -1], ['damascus', 'Damascus', 974, 596, 62, 1], ['jerusalem', 'Jerusalem', 920, 516, 76, 1], ['medina', 'Medina', 832, 290, 74, -1], ['mecca', 'Mecca', 853, 196, 108, 1]]
     .map(function (p) { return { id: p[0], name: p[1], x: p[2], y: p[3], w: p[4], side: p[5], im: img('places/' + p[0] + '.png'), dk: null, glow: 0, litT: -99 }; });
-  var RW = [START, [1030, 205], [931, 200], [800, 262], [671, 256], [560, 212], [452, 238], [486, 262], [514, 282], [474, 306], [432, 334], [462, 360], [496, 380], [468, 404], [400, 392], [330, 348], [282, 306], [254, 294], [262, 322], [248, 358], [232, 430], [262, 505], [300, 565], [335, 616], [322, 672], [347, 728]];
+  var RW = [START, [176, 696], [269, 700], [400, 638], [529, 644], [640, 688], [748, 662], [714, 638], [686, 618], [726, 594], [768, 566], [738, 540], [704, 520], [732, 496], [800, 508], [870, 552], [918, 594], [946, 606], [936, 572], [954, 526], [968, 456], [938, 395], [900, 345], [865, 300], [880, 246], [853, 200]];
   var RWP = [2, 4, 6, 8, 10, 12, 17, 19, 23, 25], RN = 14; // the waypoint each place stands at
   var RT = (function () { var p = [RW[0]].concat(RW, [RW[RW.length - 1]]), out = [];
     for (var i = 1; i < p.length - 2; i++) for (var s = 0; s < RN; s++) { var t = s / RN, a = p[i - 1], b = p[i], c = p[i + 1], d = p[i + 2];
@@ -687,6 +688,7 @@
     ctx.beginPath(); ctx.arc(0, 8, mood === 'cheer' || spin > 0 ? 9 : 7, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
     ctx.restore();
   }
+  function plain(s, x, y, size, col) { ctx.font = 'bold ' + size + 'px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); } // crisp, with no shadow: for numbers on the story lanterns
   function text(s, x, y, size, col, align, bold) { ctx.font = (bold ? 'bold ' : '') + size + 'px Georgia, serif'; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(s, x + 1.5, y + 2); ctx.fillStyle = col; ctx.fillText(s, x, y); }
   function button(b, icon, on) { ctx.fillStyle = 'rgba(20,18,46,.72)'; ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = ctx.fillStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; var x = b[0], y = b[1];
@@ -1117,10 +1119,12 @@
   function camStep(dt, k) { var f = 1 - Math.exp(-dt * (k || 2.6)); CAM.x += (CT.x - CAM.x) * f; CAM.y += (CT.y - CAM.y) * f; CAM.z += (CT.z - CAM.z) * f; }
   function m2s(p) { return [(p[0] - CAM.x) * CAM.z + W / 2, (p[1] - CAM.y) * CAM.z + H / 2]; }
   function llSpot(c, key) { // Little Light stands by the story lantern, and never over one of the ten places
-    var z = CAM.z, offs = [[2, -58], [58, -14], [-58, -14], [2, 68]], best = 0, bestS = 1e9, sc = [], k;
+    var z = CAM.z, offs = [[2, -58], [58, -14], [-58, -14], [2, 68], [46, -50], [-46, -50], [48, 54], [-48, 54], [86, -30], [-86, -30], [86, 34], [-86, 34], [2, -98], [2, 104], [118, -8], [-118, -8], [100, -76], [-100, -76], [100, 86], [-100, 86], [2, -136], [2, 140]], best = 0, bestS = 1e9, sc = [], k;
     for (k = 0; k < offs.length; k++) { var x = c[0] + offs[k][0], y = c[1] + offs[k][1], v = k;
       PLACE.forEach(function (p) { var q = m2s([p.x, p.y]), ww = p.w * z, hh = p.im.ok ? ww * p.im.naturalHeight / p.im.naturalWidth : ww * 0.82,
         ox = Math.min(x + 32, q[0] + ww / 2) - Math.max(x - 32, q[0] - ww / 2), oy = Math.min(y + 32, q[1] + hh * 0.14) - Math.max(y - 46, q[1] - hh * 0.86); if (ox > 0 && oy > 0) v += 40 + ox * oy; });
+      LAND.forEach(function (o, j) { if (j === (key >= 0 ? key : LAND.length - 1)) return; var q = m2s(o.map); if (Math.abs(q[0] - x) < 36 && q[1] > y - 50 && q[1] < y + 36) v += 220; }); // never on another lantern's number
+      PLACE.forEach(function (p) { var b = p.lb; if (b && x + 22 > b[0] && x - 22 < b[0] + b[2] && y + 24 > b[1] && y - 38 < b[1] + b[3]) v += 120; }); // nor on the name of a place
       if (x < 40 || x > W - 40 || y < 120 || y > H - 70) v += 30;
       sc.push(v); if (v < bestS) { bestS = v; best = k; } }
     if (S.llk && S.llk.key === key && sc[S.llk.k] < bestS + 30) best = S.llk.k; S.llk = { key: key, k: best };
@@ -1128,7 +1132,7 @@
   function lead() { var k = S.done.indexOf(false); return k < 0 ? LAND.length : k; } // how many stories are glowing, counted from the first
   function tipGoal() { var k = lead(); return k >= LAND.length ? RLEN : LAND[k].rd; } // the light has travelled as far as the story that is waiting
   function placesLit() { var n = lead(), c = 0; PLACE.forEach(function (p) { if (n >= p.need) c++; }); return c; }
-  function camHome(snap) { var k = lead(), q = routeAt(k >= LAND.length ? RLEN : LAND[k].rd + 40); if (S.view === 'all') camTo(600, 435, ZALL, snap); else camTo(q[0], q[1] - 10, 2, snap); } // the camera follows the road, a little ahead of the story that is waiting
+  function camHome(snap) { var k = lead(), q = routeAt(k >= LAND.length ? RLEN : LAND[k].rd + 40); if (S.view === 'all') camTo(600, 432, ZALL, snap); else camTo(q[0], q[1] - 10, 2, snap); } // the camera follows the road, a little ahead of the story that is waiting
   function goMap(how) { // how: 'land' right after a finished land, 'quiet' when the child only steps back to look
     S.screen = 'map'; S.mapT = S.t; S.cele = null; S.drag = null; S.earnOpen = false; earn.style.display = 'none'; stopMusic(); if (how === 'quiet') hush();
     var lc = placesLit();
@@ -1186,35 +1190,50 @@
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, q[0], q[1], 62 * z * (1 + 0.05 * Math.sin(S.t * 2)), '255,200,100', 0.42); rays(q[0], q[1], 9, 70 * z, 0.06, S.t * 0.05); ctx.globalCompositeOperation = 'source-over';
     if (IMG.lanOn.ok) ctx.drawImage(IMG.lanOn, q[0] - lw / 2, q[1] - lh * 0.55, lw, lh);
     if (labels) PLACE.forEach(function (p) { var s = m2s([p.x, p.y]), ww = p.w * z, fs = Math.round(15 * zf); ctx.font = 'bold ' + fs + 'px Georgia, serif';
-      var tw = ctx.measureText(p.name).width, bw = tw + 18 * zf, bh = fs + 10 * zf, bx = p.side > 0 ? s[0] + ww / 2 + 3 * zf : s[0] - ww / 2 - 3 * zf - bw, by = s[1] - 20 * z - bh / 2, on = p.glow > 0.5;
+      var tw = ctx.measureText(p.name).width, bw = tw + 18 * zf, bh = fs + 10 * zf, hp = p.im.ok ? ww * p.im.naturalHeight / p.im.naturalWidth : ww * 0.82, bx = p.side === 1 ? s[0] + ww / 2 + 3 * zf : p.side === -1 ? s[0] - ww / 2 - 3 * zf - bw : s[0] - bw / 2, by = p.side === 2 ? s[1] + hp * 0.14 + 2 * zf : p.side === -2 ? s[1] - hp * 0.86 - bh - 2 * zf : s[1] - 20 * z - bh / 2, on = p.glow > 0.5;
       ctx.fillStyle = on ? 'rgba(255,246,220,.94)' : 'rgba(22,22,56,.8)'; roundRect(bx, by, bw, bh, bh / 2); ctx.fill(); ctx.strokeStyle = on ? 'rgba(160,104,20,.95)' : 'rgba(190,200,240,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = on ? '#4a2c04' : 'rgba(225,232,255,.88)'; ctx.fillText(p.name, bx + bw / 2, by + bh / 2 + 1); });
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = on ? '#4a2c04' : 'rgba(225,232,255,.88)'; ctx.fillText(p.name, bx + bw / 2, by + bh / 2 + 1); p.lb = [bx, by, bw, bh]; });
   }
   // the story lanterns along the road: glowing when finished, pulsing when it is the next one, dark while still waiting
   function drawStops() {
     var zf = Math.sqrt(CAM.z / ZALL), cur = S.cele ? -1 : S.done.indexOf(false); S.labelBox = null;
-    LAND.forEach(function (l, i) {
-      var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], isCur = i === cur, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4), lit = S.done[i] && S.tip >= l.rd - 2;
-      if (c[0] < -60 || c[0] > W + 60 || c[1] < -60 || c[1] > H + 60) return;
-      if (!open) { ctx.fillStyle = 'rgba(24,26,60,.92)'; ctx.beginPath(); ctx.arc(c[0], c[1], 11 * zf, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.75)'; ctx.lineWidth = 2; ctx.stroke(); text(String(l.ep), c[0], c[1] + 1, Math.round(12 * zf), 'rgba(220,228,255,.9)', 'center', true); return; }
-      if (isCur) { ctx.strokeStyle = 'rgba(255,224,150,' + (0.95 - 0.6 * pu) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c[0], c[1], (22 + 15 * pu) * zf, 0, 6.283); ctx.stroke(); }
-      var r = (isCur ? 19 : 14) * zf;
-      if (lit) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0], c[1], r * 2.3, '255,200,100', 0.4); ctx.globalCompositeOperation = 'source-over'; }
-      ctx.fillStyle = lit ? '#ffd66e' : 'rgba(30,24,56,.96)'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.283); ctx.fill(); ctx.strokeStyle = lit ? '#8a5a10' : '#ffe2a0'; ctx.lineWidth = 2.5; ctx.stroke();
-      text(String(l.ep), c[0], c[1] + 1, Math.round((isCur ? 19 : 14) * zf), lit ? '#5a3605' : '#ffe2a0', 'center', true);
-      if (watched(l.ep) && quizDone(l.ep)) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0] + r * 0.8, c[1] - r * 0.9, 12, '255,240,170', 0.8); ctx.globalCompositeOperation = 'source-over'; text('\u2605', c[0] + r * 0.8, c[1] - r * 0.9, 15, '#fff6cf', 'center', true); }
-    });
-    if (cur >= 0) { var l = LAND[cur], c = m2s(l.map);
+    var lab = false; // the label of the waiting story: its spot is chosen first, so its joining line can be drawn under the lanterns
+    if (cur >= 0) { lab = true; var l = LAND[cur], c = m2s(l.map);
       ctx.font = 'bold 22px Georgia, serif'; var lw = Math.max(ctx.measureText(l.hook).width, 190) + 40, bx = 0, by = 0, bestS = 1e9, bestK = 0, z = CAM.z;
       // the label looks for a free spot: not over other lanterns, not over a place, not over Little Light
       var LL = llSpot(c, cur);
       var score = function (q) { var x2 = Math.max(16, Math.min(W - 16 - lw, q[0])), y2 = Math.max(116, Math.min(H - 134, q[1])), sc = Math.abs(x2 - q[0]) + Math.abs(y2 - q[1]);
         LAND.forEach(function (o, j) { if (j === cur) return; var s = m2s(o.map); if (s[0] > x2 - 18 && s[0] < x2 + lw + 18 && s[1] > y2 - 18 && s[1] < y2 + 78) sc += 200; });
         PLACE.forEach(function (p) { var s = m2s([p.x, p.y]), ww = p.w * z, hh = ww * 0.82; if (s[0] + ww / 2 > x2 && s[0] - ww / 2 < x2 + lw && s[1] + hh * 0.14 > y2 && s[1] - hh * 0.86 < y2 + 60) sc += 320; });
+        PLACE.forEach(function (p) { var b = p.lb; if (b && b[0] + b[2] > x2 - 4 && b[0] < x2 + lw + 4 && b[1] + b[3] > y2 - 4 && b[1] < y2 + 64) sc += 250; });
         if (LL[0] + 36 > x2 && LL[0] - 36 < x2 + lw && LL[1] + 36 > y2 && LL[1] - 48 < y2 + 60) sc += 400; return [sc, x2, y2]; };
       var cands = [[c[0] + 44, c[1] - 30], [c[0] - 44 - lw, c[1] - 30], [c[0] + 44, c[1] + 16], [c[0] - 44 - lw, c[1] + 16], [c[0] + 44, c[1] - 96], [c[0] - 44 - lw, c[1] - 96], [c[0] - lw / 2, c[1] + 40], [c[0] - lw / 2, c[1] - 176], [c[0] + 74, c[1] + 44], [c[0] - 74 - lw, c[1] + 44]].map(score);
+      // no room beside the lantern: look a little further away, all around it, and last of all at the sides of the screen
+      var far = [[16, H - 134], [W - 16 - lw, H - 134], [W - 16 - lw, 116], [440, 116]], ra, an; for (ra = 130; ra <= 250; ra += 60) for (an = 0; an < 12; an++) far.push([c[0] + Math.cos(an * 0.5236) * (ra + lw / 2) - lw / 2, c[1] + Math.sin(an * 0.5236) * ra - 30]);
+      // the thin line that joins a far label to its lantern must not cross a place, a place name, another lantern or Little Light
+      var lineCost = function (r) { var ex = Math.max(r[1], Math.min(r[1] + lw, c[0])), ey = Math.max(r[2], Math.min(r[2] + 60, c[1])), n = Math.ceil(Math.hypot(ex - c[0], ey - c[1]) / 6), hp = 0, hl = 0, hm = 0, t, x, y, k2, o, q2, ww, hh, b;
+        for (t = 4; t < n; t++) { x = c[0] + (ex - c[0]) * t / n; y = c[1] + (ey - c[1]) * t / n;
+          for (k2 = 0; k2 < PLACE.length && !hp; k2++) { o = PLACE[k2]; q2 = m2s([o.x, o.y]); ww = o.w * z; hh = ww * 0.82; b = o.lb; if ((x > q2[0] - ww * 0.42 && x < q2[0] + ww * 0.42 && y > q2[1] - hh * 0.8 && y < q2[1] + hh * 0.1) || (b && x > b[0] - 4 && x < b[0] + b[2] + 4 && y > b[1] - 4 && y < b[1] + b[3] + 4)) hp = 1; }
+          for (k2 = 0; k2 < LAND.length && !hl; k2++) { if (k2 === cur) continue; q2 = m2s(LAND[k2].map); if (Math.abs(q2[0] - x) < 15 * zf + 4 && Math.abs(q2[1] - y) < 15 * zf + 4) hl = 1; }
+          if (Math.abs(LL[0] - x) < 26 && y > LL[1] - 40 && y < LL[1] + 26) hm = 1; }
+        return hp * 300 + hl * 70 + hm * 90; };
+      cands = cands.concat(far.map(function (q, k) { var r = score(q); r[0] += (k < 4 ? 70 : 24) + Math.hypot(r[1] + lw / 2 - c[0], r[2] + 30 - c[1]) * 0.06; if (r[0] < 420) r[0] += lineCost(r); return r; }));
       cands.forEach(function (q, k) { if (q[0] < bestS) { bestS = q[0]; bestK = k; } });
       if (S.lab && S.lab.cur === cur && cands[S.lab.k][0] < bestS + 120) bestK = S.lab.k; S.lab = { cur: cur, k: bestK }; bx = cands[bestK][1]; by = cands[bestK][2];
+      if (bestK >= 10) { var ex = Math.max(bx, Math.min(bx + lw, c[0])), ey = Math.max(by, Math.min(by + 60, c[1])), el = Math.hypot(ex - c[0], ey - c[1]) || 1, er = 30 * zf; ctx.beginPath(); ctx.moveTo(c[0] + (ex - c[0]) / el * er, c[1] + (ey - c[1]) / el * er); ctx.lineTo(ex, ey); ctx.strokeStyle = 'rgba(20,18,46,.55)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = 'rgba(255,224,150,.95)'; ctx.lineWidth = 2; ctx.stroke(); } }
+    LAND.forEach(function (l, i) {
+      var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], isCur = i === cur, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4), lit = S.done[i] && S.tip >= l.rd - 2;
+      if (c[0] < -60 || c[0] > W + 60 || c[1] < -60 || c[1] > H + 60) return;
+      if (S.hush && S.cele && c[0] > S.hush[0] && c[0] < S.hush[2] && c[1] > S.hush[1] && c[1] < S.hush[3]) return;
+      if (!open) { ctx.fillStyle = 'rgba(24,26,60,.92)'; ctx.beginPath(); ctx.arc(c[0], c[1], 11 * zf, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.75)'; ctx.lineWidth = 2; ctx.stroke(); plain(String(l.ep), c[0], c[1] + 1, Math.round(12 * zf), 'rgba(220,228,255,.92)'); return; }
+      if (isCur) { ctx.strokeStyle = 'rgba(255,224,150,' + (0.95 - 0.6 * pu) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c[0], c[1], (22 + 9 * pu) * zf, 0, 6.283); ctx.stroke(); }
+      var r = (isCur ? 19 : 14) * zf;
+      if (lit) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0], c[1], r * 2.3, '255,200,100', 0.4); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.fillStyle = lit ? '#ffd66e' : 'rgba(30,24,56,.96)'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.283); ctx.fill(); ctx.strokeStyle = lit ? '#8a5a10' : '#ffe2a0'; ctx.lineWidth = 2.5; ctx.stroke();
+      plain(String(l.ep), c[0], c[1] + 1, Math.round((isCur ? 19 : 14) * zf), lit ? '#4a2c04' : '#ffe2a0');
+      if (watched(l.ep) && quizDone(l.ep)) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0] + r * 0.8, c[1] - r * 0.9, 12, '255,240,170', 0.8); ctx.globalCompositeOperation = 'source-over'; text('\u2605', c[0] + r * 0.8, c[1] - r * 0.9, 15, '#fff6cf', 'center', true); }
+    });
+    if (lab) {
       ctx.fillStyle = 'rgba(20,18,46,.92)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
       text(l.hook, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.ep + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
       ctx.save(); ctx.translate(LL[0], LL[1]); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, ''); ctx.restore(); }
@@ -1231,7 +1250,13 @@
     var shown = c ? c.k + (c.phase === 'lit' ? 1 : 0) : placesLit();
     PLACE.forEach(function (p, k) { p.glow += ((k < shown ? 1 : 0) - p.glow) * Math.min(1, dt * 1.8); });
     if (c) { var p = PLACE[c.k], fin = c.k === PLACE.length - 1, ct = S.t - c.t0;
-      if (c.phase === 'go') { camTo(p.x, p.y - p.w * 0.3, fin ? 2.5 : 2.7); if (S.tip >= p.rd - 1.5 && ct > 1.7) { c.phase = 'lit'; c.t0 = S.t; p.litT = S.t; var s = m2s([p.x, p.y - p.w * 0.4]); sfxWin(); if (fin && audio()) [0, 2, 4, 5].forEach(function (k, j) { bell(SCALE[k] * 2, 1.4 + j * 0.22, 0.12); });
+      if (c.phase === 'go') {
+        var cz = fin ? 2.5 : 2.7;
+        if (c.upK !== c.k) { c.upK = c.k; // where the words will stand is chosen from where the camera is going: under the place, or above it, with the camera a little to one side if a neighbour would be covered
+          var over = function (y0, y1) { var hit = false; PLACE.forEach(function (o) { var qx = (o.x - CT.x) * CT.z + W / 2, qy = (o.y - CT.y) * CT.z + H / 2, ww = o.w * CT.z, hh = o.im.ok ? ww * o.im.naturalHeight / o.im.naturalWidth : ww * 0.82; if (qx + ww * 0.42 + (o.side === 1 ? 120 : 0) > W / 2 - 215 && qx - ww * 0.42 - (o.side === -1 ? 120 : 0) < W / 2 + 215 && qy + (o.side === 2 ? 48 : hh * 0.06) > y0 && qy - hh * 0.78 - (o.side === -2 ? 44 : 0) < y1) hit = true; }); return hit; }, best = null;
+          [[0, 0, 22], [1, 0, -10], [1, 0, -40], [0, -34, 22], [0, 34, 22], [1, -34, -10], [1, 34, -10], [1, -34, -40], [1, 34, -40], [0, 0, 48], [1, 0, -64]].some(function (o) { camTo(p.x + o[1], p.y - p.w * 0.3 + o[2], cz); var hit = o[0] ? over(16, 222) : over(H - 256, H - 34); if (!hit) best = o; return !hit; });
+          if (!best) best = [0, 0, 22]; c.up = !!best[0]; c.dx = best[1]; c.dy = best[2]; }
+        camTo(p.x + (c.dx || 0), p.y - p.w * 0.3 + (c.dy === undefined ? 22 : c.dy), cz); if (S.tip >= p.rd - 1.5 && ct > 1.7) { c.phase = 'lit'; c.t0 = S.t; p.litT = S.t; var s = m2s([p.x, p.y - p.w * 0.4]); sfxWin(); if (fin && audio()) [0, 2, 4, 5].forEach(function (k, j) { bell(SCALE[k] * 2, 1.4 + j * 0.22, 0.12); });
           for (i = 0; i < (fin ? 10 : 5); i++) { var an = fin ? i * 0.628 : Math.random() * 6.283, rr = fin ? p.w * CAM.z * 0.95 : 60 + Math.random() * 60; burst(s[0] + Math.cos(an) * rr * 1.15, s[1] + Math.sin(an) * rr * 0.7, fin ? 16 : 26, i % 2 ? '255,230,150' : '255,246,214', fin ? 70 : 150); } // at the Kaaba the sparks rise around the place, never over it
           speak(fin ? 'The light has reached the end of the road!' : ['The light has reached a new place!', 'Follow the Light!']); } }
       else if (ct > (fin ? 8 : 7.5)) celeNext();
@@ -1240,22 +1265,32 @@
     var allLit = lead() >= LAND.length && !c;
     if (S.night === undefined) S.night = 0.62; S.night += ((allLit ? 0 : 0.62) - S.night) * Math.min(1, dt * 0.9);
     drawWorld(S.night, S.tip, true);
+    S.hush = null; if (c && c.phase === 'lit') { var hy = c.up ? (c.k === PLACE.length - 1 ? 30 : 84) : H - 190; S.hush = [W / 2 - 236, hy - 100, W / 2 + 236, hy + 150]; } // story lanterns step aside where the words of a celebration stand
     drawStops();
     ctx.globalCompositeOperation = 'lighter'; motes.forEach(function (m) { m.x += 0.1 * m.s; m.y -= 0.06; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; glow(ctx, m.x, m.y, 2 * m.s + 1, '255,235,190', 0.12 + 0.1 * Math.sin(S.t * 2 + m.p)); }); ctx.globalCompositeOperation = 'source-over';
     drawParts(dt);
     if (c) { // a place lights up: its name, and the words of the journey
-      if (c.phase === 'lit') { var t2 = S.t - c.t0, pl = PLACE[c.k], last = c.k === PLACE.length - 1; ribbon(H - 190, pl.name, last ? 'The light has reached the end of the road!' : 'The light has reached ' + pl.name + '!', Math.min(1, t2 * 2));
-        if (!last && t2 > 2.6) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, W / 2, 86, 260, '255,200,90', 0.16); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', W / 2, 86, 54, 'rgba(255,226,160,' + Math.min(1, (t2 - 2.6) * 1.5) + ')', 'center', true); }
-        if (t2 > 2.4) text('Tap to go on', W / 2, H - 50, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center'); }
+      if (c.phase === 'lit') { var t2 = S.t - c.t0, pl = PLACE[c.k], last = c.k === PLACE.length - 1;
+        // the words never lie over the picture of a place (c.up was chosen when the camera set off)
+        var ry = c.up ? (last ? 30 : 84) : H - 190, fy = ry - 32; // 'Follow the Light' stands just above the words, so both keep clear together
+        // a soft shade behind the words, so they read as one calm sign and never tangle with a lantern number under them
+        var sh = Math.min(1, t2 * 2); ctx.save(); ctx.translate(W / 2, ry + 28); ctx.scale(1, 0.4); var sg = ctx.createRadialGradient(0, 0, 40, 0, 0, 340); sg.addColorStop(0, 'rgba(12,10,30,' + 0.62 * sh + ')'); sg.addColorStop(1, 'rgba(12,10,30,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, 340, 0, 6.283); ctx.fill(); ctx.restore();
+        ribbon(ry, pl.name, last ? 'The light has reached the end of the road!' : 'The light has reached ' + pl.name + '!', Math.min(1, t2 * 2));
+        if (!last && t2 > 2.6) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, W / 2, fy, 230, '255,200,90', 0.16); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', W / 2, fy, 44, 'rgba(255,226,160,' + Math.min(1, (t2 - 2.6) * 1.5) + ')', 'center', true); }
+        if (t2 > 2.4) text('Tap to go on', W / 2, c.up ? ry + 132 : H - 50, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center'); }
       return;
     }
     // the name of the game and how far the light has come (top left, over the sea, away from the road)
-    ctx.fillStyle = 'rgba(16,14,40,.86)'; roundRect(18, 14, 396, 92, 22); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(16,14,40,.86)'; roundRect(18, 14, 446, 92, 22); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
     text('Journey of Light', 40, 46, 34, '#ffe2a0', 'left', true);
     text(nd + ' of ' + LAND.length + ' stories glowing   \u00b7   ' + placesLit() + ' of ' + PLACE.length + ' places lit', 40, 84, 17, '#fff3d6', 'left');
     var fa = S.follow ? S.t - S.follow : 99; if (fa > 0 && fa < 5) { var a = Math.min(1, fa * 2) * Math.min(1, (5 - fa) * 1.5); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 790, 610, 250, '255,200,90', 0.14 * a); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', 790, 610, 50, 'rgba(255,226,160,' + a + ')', 'center', true); }
     var ma = S.mapMsg ? S.t - S.mapMsgT : 99; if (ma < 9) { ctx.globalAlpha = Math.min(1, ma * 2) * Math.min(1, (9 - ma) * 1.5); ctx.font = '20px Georgia, serif'; var mw = ctx.measureText(S.mapMsg).width + 48; ctx.fillStyle = 'rgba(20,18,46,.9)'; roundRect(W / 2 - mw / 2, H - 132, mw, 46, 23); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); text(S.mapMsg, W / 2, H - 108, 20, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
     if (ME) { ctx.font = '17px Georgia, serif'; var pt = ME.name + '  \u00b7  \u2605 ' + totalStars() + '  \u00b7  lanterns ' + lanterns() + '  \u00b7  change player', pw = ctx.measureText(pt).width + 32, px = W - 100 - pw; ctx.fillStyle = 'rgba(20,18,46,.84)'; roundRect(px, H - 58, pw, 38, 19); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, px + 16, H - 39, 17, '#fff3d6', 'left'); S.whoBtn = [px, H - 58, pw, 38]; }
+    // a small compass in the name panel: this map has south at the top, so the needle points down to the north
+    var kx = 424, ky = 56; ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(kx, ky, 25, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,243,214,.5)'; ctx.beginPath(); ctx.moveTo(kx, ky - 19); ctx.lineTo(kx + 5, ky - 6); ctx.lineTo(kx - 5, ky - 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd66e'; ctx.beginPath(); ctx.moveTo(kx, ky + 6); ctx.lineTo(kx + 5, ky - 6); ctx.lineTo(kx - 5, ky - 6); ctx.closePath(); ctx.fill(); plain('N', kx, ky + 15, 13, '#ffe2a0');
     // look closer, or see the whole journey
     var zb = ZOOM; ctx.fillStyle = 'rgba(20,18,46,.84)'; ctx.beginPath(); ctx.arc(zb[0], zb[1], zb[2], 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(zb[0] - 3, zb[1] - 3, 10, 0, 6.283); ctx.moveTo(zb[0] + 5, zb[1] + 5); ctx.lineTo(zb[0] + 13, zb[1] + 13); ctx.moveTo(zb[0] - 8, zb[1] - 3); ctx.lineTo(zb[0] + 2, zb[1] - 3); if (S.view === 'all') { ctx.moveTo(zb[0] - 3, zb[1] - 8); ctx.lineTo(zb[0] - 3, zb[1] + 2); } ctx.stroke();
@@ -1305,13 +1340,13 @@
     ctx.globalCompositeOperation = 'source-over';
     var g = ctx.createLinearGradient(0, 0, 0, 190); g.addColorStop(0, 'rgba(6,8,30,.8)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 190);
     ctx.globalAlpha = Math.min(1, Math.max(0, (S.t - 0.6) / 1.6));
-    text('Journey of Light', W / 2, 62, 66, '#ffe2a0', 'center', true);
-    text('Follow the Light, one story at a time', W / 2, 116, 24, '#fff3d6', 'center');
+    text('Journey of Light', 480, 62, 62, '#ffe2a0', 'center', true);
+    text('Follow the Light, one story at a time', 480, 114, 24, '#fff3d6', 'center');
     var pu = 0.5 + 0.5 * Math.sin(S.t * 3);
     ctx.fillStyle = 'rgba(24,18,46,.9)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 23. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 24. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
   }
   // test hooks
   window.__game = { me: function () { return ME; }, goMap: goMap, mapXY: function (i) { return m2s(LAND[i].map); }, PLACE: PLACE, CAM: CAM, celeNext: celeNext, startFinale: startFinale, typeAt: typeAt, placesLit: placesLit, lead: lead,
