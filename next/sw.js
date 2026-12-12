@@ -19,8 +19,11 @@ function ranged(req, res) { // Safari asks for sound in pieces; give it the piec
     return new Response(buf.slice(a, b + 1), { status: 206, statusText: 'Partial Content', headers: { 'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg', 'Content-Range': 'bytes ' + a + '-' + b + '/' + size, 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes' } });
   });
 }
+function get(url) { // the whole file; if the browser's own store gives trouble (a sound it once loaded in pieces), ask the network afresh
+  return fetch(url, { credentials: 'same-origin' }).then(function (r) { if (r && r.status === 200) return r; throw new Error('status ' + (r && r.status)); }).catch(function () { return fetch(url, { credentials: 'same-origin', cache: 'reload' }); });
+}
 function fromNet(req, cacheName, key) { // fetch the whole file, keep a copy, answer
-  return fetch(key || req.url, { credentials: 'same-origin' }).then(function (res) {
+  return get(key || req.url).then(function (res) {
     if (res && res.status === 200) { var copy = res.clone(); caches.open(cacheName).then(function (c) { c.put(key || req.url, copy); }); }
     return res; });
 }
@@ -52,10 +55,10 @@ self.addEventListener('message', function (e) {
   var src = e.source;
   e.waitUntil(fetch('offline.json?v=' + V, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (list) {
     return caches.open(ART).then(function (c) {
-      var i = 0, okN = 0, bad = 0;
-      function one() { if (i >= list.length) return Promise.resolve(); var url = new URL(list[i++], self.location.href), key = url.origin + url.pathname;
-        return c.match(key).then(function (hit) { if (hit) { okN++; return; } return fetch(key).then(function (res) { if (res && res.status === 200) { okN++; return c.put(key, res); } bad++; }).catch(function () { bad++; }); }).then(one); }
-      return Promise.all([one(), one(), one(), one()]).then(function () { if (src) src.postMessage({ type: 'saved', ok: okN, bad: bad, total: list.length }); });
+      var i = 0, okN = 0, bad = 0, why = [];
+      function one() { if (i >= list.length) return Promise.resolve(); var name = list[i++], url = new URL(name, self.location.href), key = url.origin + url.pathname, miss = function (r) { bad++; if (why.length < 4) why.push(name + ': ' + r); };
+        return c.match(key).then(function (hit) { if (hit) { okN++; return; } return get(key).then(function (res) { if (res && res.status === 200) { okN++; return c.put(key, res); } miss('status ' + (res && res.status)); }).catch(function (e) { miss(String(e && e.message || e)); }); }).then(one); }
+      return Promise.all([one(), one(), one(), one()]).then(function () { if (src) src.postMessage({ type: 'saved', ok: okN, bad: bad, total: list.length, why: why }); });
     });
   }).catch(function () { if (src) src.postMessage({ type: 'saved', ok: 0, bad: 1, total: 0 }); }));
 });

@@ -6,15 +6,17 @@
   var mm = function (s) { try { return window.matchMedia(s).matches; } catch (e) { return false; } };
   var J = window.JOL = { v: V, saved: false, report: null, standalone: mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || window.navigator.standalone === true };
   try { J.saved = window.localStorage.getItem('jol-saved') === V; } catch (e) {}
+  var tries = 0, saveAll = function () { navigator.serviceWorker.ready.then(function (reg) { if (reg.active) reg.active.postMessage({ type: 'save-all' }); }).catch(function () {}); };
   if ('serviceWorker' in navigator && (!local || q.get('sw') === '1')) {
     navigator.serviceWorker.addEventListener('message', function (e) {
       if (!e.data || e.data.type !== 'saved') return; J.report = e.data;
       if (e.data.total && !e.data.bad) { J.saved = true; try { window.localStorage.setItem('jol-saved', V); } catch (x) {} }
+      else if (++tries < 4) setTimeout(saveAll, 12000 * tries); // some files did not arrive: ask again a little later
     });
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js?v=' + V).then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
         // the pictures and voices are saved a little later, so the first screen is not slowed down
-        setTimeout(function () { if (reg.active) reg.active.postMessage({ type: 'save-all' }); }, local ? 300 : 3500);
+        setTimeout(saveAll, local ? 300 : 3500);
       }).catch(function () {});
     });
   }

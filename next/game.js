@@ -7,7 +7,7 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = H; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { map: img('journey_s.jpg'), lanOff: img('lantern_off.png?v=25'), lanOn: img('lantern_on.png?v=25') };
+  var IMG = { map: img('journey_s.jpg'), lanOff: img('lantern_off.png?v=26'), lanOn: img('lantern_on.png?v=26') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
@@ -1662,7 +1662,7 @@
     ctx.fillStyle = 'rgba(24,18,46,.9)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], 34); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + 35, 32, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 25. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 26. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
     if (window.JOL && window.JOL.saved) text('\u2713 Saved on this device: the games play without internet', W / 2, H - 46, 15, 'rgba(255,226,160,.8)', 'center');
   }
   // test hooks
