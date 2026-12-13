@@ -3,6 +3,15 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 27 · 2026-12-13 · Tablet screen, safe progress, privacy notice (at /next/ only)
+- The mirror light glows the same on iPad and Safari (the glow no longer needs a browser blur, and the mirror game runs faster)
+- Progress is protected: a spare copy of the save, damaged saves are mended instead of stopping the game, and the browser is asked to keep the save
+- For grown-ups: a save code to keep progress or move it to another tablet, and a privacy notice for parents
+- Story video: the paused player stays in view, as YouTube asks; when the story ends the player is closed and the game's own card is shown
+- Tablets (4:3) use the whole screen: the map and opening fill it, puzzles keep their painting with the buttons above and Little Light's words below; larger buttons and small text
+- Tests for the preview added under tests/next/
+- The live game at the main address is unchanged
+
 ## Preview · 2026-12-10 · New look prototype at /next/
 - A separate playable preview of the new visual direction (opening, journey map, one land with three light puzzles). The live game at the main address is unchanged
 
