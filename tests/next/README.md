@@ -8,6 +8,8 @@ Clicks are given in the game's own units; `lib.mjs` turns them into page positio
     cd tests/next
     node land.mjs 8 0 1                  # age 8, Easy, one story: all five games, story, questions, lantern game
     VP=1024x768 node land.mjs 9 0 21     # the whole journey at tablet size (about 25 minutes)
+    node look28.mjs 0 9                  # pictures of Little Light in all five games, on the map and the story card (land, age)
+    node look28b.mjs                     # Little Light in race the dawn, on the story card and in the ending
     node look27.mjs                      # story video (paused player stays in view), save code, privacy notice, finale
     VP=1024x768 node look27.mjs
     node edge.mjs                        # out of flames, random taps, damaged saves, spare copy, blocked storage

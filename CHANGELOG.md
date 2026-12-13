@@ -3,6 +3,12 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 28 · 2026-12-13 · Little Light is a walking lantern (at /next/ only)
+- Little Light is now a small six-sided brass lantern with a round ball of light inside (two dot eyes and a smile), in place of the flame on a spouted oil lamp
+- The lantern walks on two short brass legs from stone to stone and runs in Race the dawn; its arms go up and the light shines out through small openings in the dome when it is happy
+- New home-screen icon with the walking lantern (new file names icon2-*.png, so tablets fetch it afresh; a tablet that already has the old icon keeps it until the game is added to the Home Screen again)
+- Nothing else changed: same games, stories, questions, voice and saves as Preview 27
+
 ## Preview 27 · 2026-12-13 · Tablet screen, safe progress, privacy notice (at /next/ only)
 - The mirror light glows the same on iPad and Safari (the glow no longer needs a browser blur, and the mirror game runs faster)
 - Progress is protected: a spare copy of the save, damaged saves are mended instead of stopping the game, and the browser is asked to keep the save

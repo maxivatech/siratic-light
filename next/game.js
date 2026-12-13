@@ -7,7 +7,7 @@
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = 960; var dctx = dark.getContext('2d');
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
-  var IMG = { map: img('journey_s.jpg'), lanOff: img('lantern_off.png?v=26'), lanOn: img('lantern_on.png?v=26') };
+  var IMG = { map: img('journey_s.jpg'), lanOff: img('lantern_off.png?v=26'), lanOn: img('lantern_on.png?v=26'), ll: img('ll.png') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
   // where the open ground starts, and the lanterns painted on its poles. Story 1 is set in a holy place, so it has no puzzle.
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
@@ -675,7 +675,7 @@
     if (S.type === 'W') { windowDown(x, y); return; }
     if (S.type === 'R') { raceTap(x, y); return; }
     if (inBtn(BTN.hint, x, y)) { if (S.hintsLeft <= 0) { say('No more hints here. You can do it!'); return; } S.hintsLeft--; S.hintsUsed++; var sol = solve(S.level, S.orient); for (var k = 0; k < sol.orient.length; k++) if (sol.orient[k] !== S.orient[k]) { S.hint = k; S.hintT = S.t; break; } say('Try the glowing mirror.'); tone(660, 0, 0.3, 0.1); return; }
-    var sp0 = cellXY(-0.9, S.level.src); if (Math.hypot(x - sp0[0], y - sp0[1]) < 54) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); burst(sp0[0], sp0[1], 16, '255,225,150', 110); say(['You can do it!', 'I love the light!', 'Look where the light turns.', 'Hee hee! That tickles.'][Math.floor(Math.random() * 4)]); return; }
+    var sp0 = cellXY(-0.9, S.level.src); if (onLL(x, y, sp0[0] + 6, sp0[1], llSize())) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); burst(sp0[0], sp0[1], 16, '255,225,150', 110); say(['You can do it!', 'I love the light!', 'Look where the light turns.', 'Hee hee! That tickles.'][Math.floor(Math.random() * 4)]); return; }
     var best = -1, bd = NR === 4 ? 50 : 60;
     S.level.mirrors.forEach(function (m, i) { var p = cellXY(m[0], m[1]); var d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = i; } });
     if (best >= 0 && S.level.mirrors[best][3] === 'f') { say('That mirror is bolted in place.'); tone(140, 0, 0.12, 0.2, 'square'); return; }
@@ -785,21 +785,54 @@
     var g = ctx.createLinearGradient(x - 40, y - 30, x + 40, y + 30); g.addColorStop(0, '#8d7a6a'); g.addColorStop(0.5, '#5b4c44'); g.addColorStop(1, '#2c2530'); ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(x - 42, y + 30); ctx.lineTo(x - 34, y - 8); ctx.lineTo(x - 10, y - 32); ctx.lineTo(x + 22, y - 26); ctx.lineTo(x + 42, y + 2); ctx.lineTo(x + 38, y + 30); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(25,18,22,.7)'; ctx.lineWidth = 2; ctx.stroke(); ctx.strokeStyle = 'rgba(255,240,220,.18)'; ctx.beginPath(); ctx.moveTo(x - 30, y - 6); ctx.lineTo(x - 8, y - 27); ctx.lineTo(x + 18, y - 22); ctx.stroke(); }
-  function drawLittleLight(x, y, mood) {
-    var kick = Math.max(0, 1 - (S.t - (S.llKick || -9)) / 0.45), spin = Math.max(0, 1 - (S.t - (S.llSpin || -9)) / 0.7);
-    var bob = Math.sin(S.t * 2.2) * 5 - Math.sin(kick * Math.PI) * 16; y += bob; var r = 23 + Math.sin(S.t * 3.1) * 1.2;
-    var sway = Math.sin(S.t * 5.3) * 3 + Math.sin(S.t * 8.1) * 1.5;
-    ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 110, '255,180,70', 0.26); glow(ctx, x, y, 54, '255,225,140', 0.55); ctx.globalCompositeOperation = 'source-over';
-    ctx.save(); ctx.translate(x, y); ctx.rotate(spin * spin * 6.283); ctx.scale(1 + 0.12 * Math.sin(kick * Math.PI), 1 - 0.1 * Math.sin(kick * Math.PI));
-    // flame body: round at the bottom, a dancing tip on top
-    var g = ctx.createRadialGradient(-5, 2, 2, 0, 2, r * 1.5); g.addColorStop(0, '#fffdf0'); g.addColorStop(0.5, '#ffe08a'); g.addColorStop(1, '#f08a22'); ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(sway, -r * 1.9); ctx.bezierCurveTo(r * 0.5 + sway * 0.4, -r * 1.2, r * 1.15, -r * 0.5, r, 4); ctx.bezierCurveTo(r, r * 1.0, -r, r * 1.0, -r, 4); ctx.bezierCurveTo(-r * 1.15, -r * 0.5, -r * 0.3 + sway * 0.4, -r * 1.1, sway, -r * 1.9); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,240,.55)'; ctx.beginPath(); ctx.moveTo(sway * 0.6, -r * 1.2); ctx.bezierCurveTo(r * 0.35, -r * 0.7, r * 0.4, -r * 0.3, 0, -r * 0.25); ctx.bezierCurveTo(-r * 0.4, -r * 0.3, -r * 0.3, -r * 0.7, sway * 0.6, -r * 1.2); ctx.fill();
-    var lx = 0, ly = 0; if (S.llLook && kick > 0) { var dx = S.llLook[0] - x, dy = S.llLook[1] - y, dd = Math.hypot(dx, dy) || 1; lx = dx / dd * 2.5; ly = dy / dd * 2; }
-    var blink = (S.t % 4.2) < 0.12; ctx.fillStyle = '#7a4a12'; ctx.strokeStyle = '#7a4a12'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-    if (mood === 'cheer' || blink || spin > 0) { [-8, 8].forEach(function (dx2) { ctx.beginPath(); ctx.arc(dx2, 3, 3.5, Math.PI, 0); ctx.stroke(); }); }
-    else { ctx.beginPath(); ctx.arc(-8 + lx, 2 + ly, 3, 0, 6.283); ctx.arc(8 + lx, 2 + ly, 3, 0, 6.283); ctx.fill(); }
-    ctx.beginPath(); ctx.arc(0, 8, mood === 'cheer' || spin > 0 ? 9 : 7, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  // Little Light is a small six-sided lantern of brass with a round ball of light inside, who walks on two short legs and lights the other lanterns.
+  // The lantern is a painting (ll.png). The face, the arms, the legs and the shine are drawn here, so that Little Light can blink, walk, wave and glow.
+  // (x, y) is the middle of the ball of light; the feet stand 61 below it and the ring on top is 104 above it.
+  var LLA = { x: null, y: 0, t: -9, ph: 0, mv: -9, dir: 1 }, LLOOK = null;
+  function llSize() { return Math.max(0.7, Math.min(1, CH / 100)); } // a little smaller where the rows of a puzzle are low
+  function onLL(px, py, x, y, k) { k = k || 1; return Math.abs(px - x) < 48 * k && py > y - 108 * k && py < y + 66 * k; } // was Little Light touched?
+  function llAt(x, y, k, mood, act) { if (S.llLook) LLOOK = [(S.llLook[0] - x) / k, (S.llLook[1] - y) / k]; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); drawLittleLight(0, 0, mood, act); ctx.restore(); LLOOK = null; }
+  function llLimb(x0, y0, cx, cy, x1, y1, w) { ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.strokeStyle = '#2a1a06'; ctx.lineWidth = w + 2.4; ctx.stroke(); ctx.strokeStyle = '#8f6c2a'; ctx.lineWidth = w; ctx.stroke(); ctx.strokeStyle = 'rgba(236,200,116,.5)'; ctx.lineWidth = w * 0.3; ctx.stroke(); }
+  function llBall(x, y, rx, ry, c0, c1) { var g = ctx.createRadialGradient(x - rx * 0.3, y - ry * 0.4, 0.5, x, y, rx * 1.1); g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.strokeStyle = '#2a1a06'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.stroke(); }
+  function drawLittleLight(x, y, mood, act) {
+    var t = S.t, m = ctx.getTransform ? ctx.getTransform() : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, sc = Math.hypot(m.a, m.b) || 1, wx = m.a * x + m.c * y + m.e, wy = m.b * x + m.d * y + m.f, rel = sc / (cv.width / W);
+    // the legs step when Little Light has moved since the last picture
+    var d = LLA.x === null || t - LLA.t > 0.25 ? 0 : Math.hypot(wx - LLA.x, wy - LLA.y) / sc; if (d > 120) d = 0;
+    if (act !== 'still' && d > 0.35) { LLA.mv = t; LLA.ph += Math.min(d, 12) * 0.1; if (Math.abs(wx - LLA.x) > 0.2 * sc) LLA.dir = wx > LLA.x ? 1 : -1; }
+    LLA.x = wx; LLA.y = wy; LLA.t = t;
+    var run = act === 'run', walk = run ? 1 : Math.max(0, Math.min(1, (0.26 - (t - LLA.mv)) / 0.14)), ph = run ? t * 15 : LLA.ph, dir = run ? 1 : LLA.dir;
+    var kick = Math.max(0, 1 - (t - (S.llKick || -9)) / 0.45), spin = Math.max(0, 1 - (t - (S.llSpin || -9)) / 0.7), cheer = mood === 'cheer';
+    var up = Math.max(cheer ? 1 : 0, Math.min(1, spin * 2.2), kick * 0.7); // how high the arms are
+    var joy = Math.max(cheer ? 1 : 0, spin, kick * 0.6); // Little Light shines more when happy
+    var jump = Math.sin(kick * Math.PI) * 13 + (cheer ? Math.abs(Math.sin(t * 5.2)) * 7 : 0), bob = Math.abs(Math.sin(ph)) * 2.4 * walk + Math.sin(t * 2.2) * 1.1 * (1 - walk), fl = 0.94 + 0.06 * Math.sin(t * 3.1);
+    shadow(x + 2, y + 61, Math.max(14, 30 - jump * 0.6), Math.max(3, 6.5 - jump * 0.14), Math.max(0.16, 0.4 - jump * 0.012));
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y - 14 - jump, 122, '255,180,70', (0.2 + 0.16 * joy) * fl); glow(ctx, x, y + 54, 58, '255,200,110', 0.12 + 0.08 * joy); ctx.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.translate(x, y - jump);
+    ctx.translate(0, 57); ctx.rotate(Math.sin(spin * Math.PI * 3) * 0.15 * spin + Math.sin(ph) * 0.04 * walk); ctx.scale(1 + 0.06 * Math.sin(kick * Math.PI), 1 - 0.05 * Math.sin(kick * Math.PI)); ctx.translate(0, -57);
+    // two short legs of brass with round feet
+    [-1, 1].forEach(function (sd) { var p2 = ph + (sd > 0 ? Math.PI : 0), fx = sd * 13 + dir * Math.sin(p2) * 7 * walk, lift = Math.max(0, Math.cos(p2)) * 6 * walk;
+      llLimb(sd * 12, 35 - bob, (sd * 12 + fx) / 2 + dir * 2.5 * walk + sd * 1.5, 47 - lift * 0.4, fx, 54 - lift, 4.2);
+      llBall(fx + (walk > 0.3 ? dir : sd) * 4, 57 - lift, 9.2, 5.4, '#b08a42', '#5a3d15'); });
+    // two thin arms of brass that end in round knobs
+    [-1, 1].forEach(function (sd) { var p2 = ph + (sd > 0 ? 0 : Math.PI), dx = sd * 47 + dir * Math.sin(p2) * 5 * walk + Math.sin(t * 1.7 + sd) * 1.2, dy = 27 - bob - Math.abs(Math.sin(p2)) * 2 * walk, ux = sd * 52 + Math.sin(t * 9 + sd * 1.3) * 3, uy = -32 - bob + Math.cos(t * 9 + sd) * 3;
+      var hx = dx + (ux - dx) * up, hy = dy + (uy - dy) * up;
+      llLimb(sd * 33, 4 - bob, sd * (50 + 9 * up), 10 - bob - 14 * up, hx, hy, 3.4); llBall(hx, hy, 5.2, 5.2, '#f5d98c', '#a2762a'); });
+    // the lantern
+    if (IMG.ll.ok) ctx.drawImage(IMG.ll, -41.9, -104.1 - bob, 84, 145.3);
+    else { var g0 = ctx.createRadialGradient(-4, -4 - bob, 2, 0, -bob, 18); g0.addColorStop(0, '#fffef4'); g0.addColorStop(0.6, '#ffe9a6'); g0.addColorStop(1, '#f2ae48'); ctx.fillStyle = g0; ctx.beginPath(); ctx.arc(0, -bob, 17, 0, 6.283); ctx.fill(); }
+    // the face on the ball of light: two dot eyes and a smile
+    var fs = Math.max(1, Math.min(1.4, 0.72 / rel)), lx = 0, ly = 0; if (LLOOK && kick > 0) { var dd = Math.hypot(LLOOK[0], LLOOK[1]) || 1; lx = LLOOK[0] / dd * 2; ly = LLOOK[1] / dd * 1.6; }
+    ctx.save(); ctx.translate(0, -bob); ctx.scale(fs, fs);
+    var blink = (t % 4.2) < 0.12; ctx.fillStyle = '#4e2e0c'; ctx.strokeStyle = '#4e2e0c'; ctx.lineWidth = 2.1; ctx.lineCap = 'round';
+    if (cheer || blink || spin > 0) { [-7, 7].forEach(function (ex) { ctx.beginPath(); ctx.arc(ex, -1.5, 2.9, Math.PI, 0); ctx.stroke(); }); }
+    else { ctx.beginPath(); ctx.arc(-7 + lx, -2.5 + ly, 2.5, 0, 6.283); ctx.arc(7 + lx, -2.5 + ly, 2.5, 0, 6.283); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0, cheer || spin > 0 ? -1 : 0, cheer || spin > 0 ? 7.2 : 5.8, 0.17 * Math.PI, 0.83 * Math.PI); ctx.stroke();
+    ctx.restore();
+    // the shine: from the ball of light, and up through the small openings of the dome
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -bob, 30, '255,236,170', (0.2 + 0.3 * joy) * fl); glow(ctx, 0, -74 - bob, 36, '255,214,130', (0.12 + 0.42 * joy) * fl);
+    if (joy > 0.05) { glow(ctx, 0, -96 - bob, 60, '255,220,140', 0.2 * joy * fl);
+      for (var i = 0; i < 7; i++) { var u = (t * 0.9 + i / 7) % 1, sx = (i - 3) * 8.5 + Math.sin(t * 2 + i * 1.7) * 3, sy = -80 - bob - u * 50, r1 = 4.2 * (1 - u * 0.5); ctx.fillStyle = 'rgba(255,236,170,' + joy * (1 - u) * 0.9 + ')'; ctx.beginPath(); for (var q = 0; q < 8; q++) { var rr = q % 2 ? r1 * 0.36 : r1, an = q * Math.PI / 4; ctx.lineTo(sx + Math.cos(an) * rr, sy + Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); } }
+    ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
   }
   function plain(s, x, y, size, col) { ctx.font = 'bold ' + size + 'px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); } // crisp, with no shadow: for numbers on the story lanterns
@@ -935,7 +968,7 @@
     var pts = pp.trail.slice(0, pp.trail.length - 1).map(ctr); pts.push([pp.x, a[1] + (b[1] - a[1]) * he]); if (pts.length > 1) lightLine(pts);
     ctx.globalCompositeOperation = 'lighter'; motes.forEach(function (m) { m.x += Math.sin(S.t * 0.3 + m.p) * 0.25 + 0.12 * m.s; m.y += Math.cos(S.t * 0.25 + m.p) * 0.2 - 0.05; if (m.x > W + 5) m.x = -5; if (m.y < -5) m.y = H + 5; glow(ctx, m.x, m.y, 2.2 * m.s + 1, '255,235,190', 0.10 + 0.25 * frac + 0.1 * Math.sin(S.t * 2 + m.p)); }); ctx.globalCompositeOperation = 'source-over';
     drawParts(dt);
-    var ks = (NR === 4 ? 0.8 : 0.92) * depth(pp.y); ctx.save(); ctx.translate(pp.x, pp.y - 40 * ks); ctx.scale(ks, ks); drawLittleLight(0, 0, S.won ? 'cheer' : ''); ctx.restore();
+    var ks = (NR === 4 ? 0.8 : 0.92) * depth(pp.y) * 0.66; llAt(pp.x, pp.y - 57 * ks, ks, S.won ? 'cheer' : ''); // Little Light stands on the stone
     if (winE > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,' + 0.10 * winE + ')'; ctx.fillRect(0, -YO, W, VH); ctx.globalCompositeOperation = 'source-over'; }
     drawHud(0); if (S.won) drawWin();
   }
@@ -998,7 +1031,7 @@
     if (!S.won && !S.earnOpen && !rc.failT && Math.random() < dt * 40) S.parts.push({ x: llx - 14, y: lly + 6 + (Math.random() - 0.5) * 14, vx: -140 - Math.random() * 120, vy: -10 - Math.random() * 20, life: 0, max: 0.5, r: 1.6, col: '255,220,140' });
     drawParts(dt);
     var blink = S.t < rc.inv && Math.floor(S.t * 12) % 2 === 0, shake = Math.max(0, 1 - (S.t - (rc.shake || -9)) / 0.4);
-    if (!blink) { ctx.save(); ctx.translate(llx + Math.sin(S.t * 60) * 5 * shake, lly); ctx.rotate(S.won ? 0 : 0.14); ctx.scale(0.9, 0.9); drawLittleLight(0, 0, S.won ? 'cheer' : ''); ctx.restore(); }
+    if (!blink) { ctx.save(); ctx.translate(llx + Math.sin(S.t * 60) * 5 * shake, lly); ctx.rotate(S.won ? 0 : 0.14); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, S.won ? 'cheer' : '', S.won ? '' : 'run'); ctx.restore(); }
     if (winE > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,' + 0.10 * winE + ')'; ctx.fillRect(0, -YO, W, VH); ctx.globalCompositeOperation = 'source-over'; }
     if (rc.pos < 0.4 && !S.won) { var rt = rc.pos + 3.4, word = rc.pos < -1 ? 'Ready?' : 'Go!'; text(word, W / 2, OY - 40, 64, 'rgba(255,226,160,' + Math.min(1, rc.pos < -1 ? rt : (0.4 - rc.pos)) + ')', 'center', true); }
     if (rc.failT) ribbon(OY - 150, 'So close!', 'We need ' + rc.need + ' sparks. Let us run again.', Math.min(1, (S.t - rc.failT) * 3));
@@ -1063,7 +1096,7 @@
   function courtTap(x, y) {
     var lv = S.level, cq = S.cq, n = lv.cols * lv.rows, best = -1, k, p; if (cq.winAt) return;
     for (k = 0; k < n; k++) { p = courtXY(k); if (Math.abs(x - p[0]) <= CELL / 2 && Math.abs(y - p[1]) <= CH / 2) best = k; }
-    if (best < 0) { p = cellXY(-0.9, 1); if (Math.hypot(x - p[0], y - p[1]) < 56) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); burst(p[0], p[1], 16, '255,225,150', 110); } return; }
+    if (best < 0) { p = cellXY(-0.9, 1); if (onLL(x, y, p[0] + 6, p[1], llSize())) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); burst(p[0], p[1], 16, '255,225,150', 110); } return; }
     if (lv.wall[best]) { say('A lamp cannot stand on a wall.'); tone(140, 0, 0.12, 0.2, 'square'); return; }
     p = courtXY(best);
     if (cq.lamp[best]) { // lifting a lamp uses one flame
@@ -1126,7 +1159,7 @@
         if (S.hint === k && S.t - S.hintT < 6) { ctx.strokeStyle = 'rgba(255,226,140,' + (0.55 + 0.45 * pu) + ')'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.ellipse(q[0], fy - hh * 0.45, ww * 0.62 + 4 * pu, hh * 0.56 + 4 * pu, 0, 0, 6.283); ctx.stroke(); } } }
     ctx.globalCompositeOperation = 'lighter'; motes.forEach(function (m) { m.x += Math.sin(S.t * 0.3 + m.p) * 0.25 + 0.12 * m.s; m.y += Math.cos(S.t * 0.25 + m.p) * 0.2 - 0.05; if (m.x > W + 5) m.x = -5; if (m.y < -5) m.y = H + 5; glow(ctx, m.x, m.y, 2.2 * m.s + 1, '255,235,190', 0.10 + 0.25 * frac + 0.1 * Math.sin(S.t * 2 + m.p)); }); ctx.globalCompositeOperation = 'source-over';
     drawParts(dt);
-    drawLamp(lp[0], lp[1] + 30); drawLittleLight(lp[0], lp[1] - 6, S.won ? 'cheer' : '');
+    llAt(lp[0] + 6, lp[1] - 2, llSize(), S.won ? 'cheer' : '');
     if (winE > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,' + 0.10 * winE + ')'; ctx.fillRect(0, -YO, W, VH); ctx.globalCompositeOperation = 'source-over'; }
     drawHud(0); if (S.won) drawWin();
   }
@@ -1212,7 +1245,7 @@
       if (wq.sel !== i) { wq.sel = i; sfxLit(1); if (lv.turn && ME && !(ME.tut && ME.tut.Wt)) { if (!ME.tut) ME.tut = {}; ME.tut.Wt = 1; savePlayers(); say('Tap the piece again to turn it.'); } }
       return; } }
     var cell = winCellAt(x, y); if (cell >= 0) { if (wq.sel < 0) { say('First tap a piece of glass.'); return; } windowTry(wq.sel, cell); return; }
-    if (Math.hypot(x - 150, y - 500) < 60) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); burst(150, 500, 16, '255,225,150', 110); }
+    if (onLL(x, y, 150, 498, 1)) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); burst(150, 500, 16, '255,225,150', 110); }
   }
   function windowMove(x, y) { var dg = S.wq && S.wq.drag; if (!dg) return; dg.x = x; dg.y = y; if (Math.hypot(x - dg.x0, y - dg.y0) > 16) dg.moved = true; }
   function windowUp(x, y) { var wq = S.wq, dg = wq && wq.drag; if (!dg) return; wq.drag = null; if (S.won || wq.winAt || S.earnOpen) return;
@@ -1280,7 +1313,7 @@
       drawPiece(pieceCells(pc, wq.rot[pi]), s[0] + sk, s[1], ct * (sel ? 1.08 : 1) * tw2, 1, hot ? 0.35 + 0.25 * pu : sel ? 0.22 : 0);
       if (sel && lv.turn) { var tx = s[0] + s[2] / 2 - 24, ty = s[1] - s[3] / 2 + 24; ctx.fillStyle = 'rgba(255,214,120,.95)'; ctx.beginPath(); ctx.arc(tx, ty, 14, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#3a2405'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(tx, ty, 7, -2.4, 1.6); ctx.stroke(); ctx.fillStyle = '#3a2405'; ctx.beginPath(); ctx.moveTo(tx - 9, ty + 1); ctx.lineTo(tx - 1, ty + 4); ctx.lineTo(tx - 6, ty + 10); ctx.closePath(); ctx.fill(); } });
     drawParts(dt);
-    drawLamp(150, 536); drawLittleLight(150, 500, S.won ? 'cheer' : '');
+    llAt(150, 498, 1, S.won ? 'cheer' : '');
     if (dg && dg.moved && wq.at[dg.p] < 0) drawPiece(pieceCells(lv.pieces[dg.p], wq.rot[dg.p]), dg.x, dg.y - 8, cs, 1, 0.3);
     if (winE > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,' + 0.08 * winE + ')'; ctx.fillRect(0, -YO, W, VH); ctx.globalCompositeOperation = 'source-over'; }
     drawHud(0); if (S.won) drawWin();
@@ -1379,8 +1412,7 @@
     // particles
     for (var k2 = S.parts.length - 1; k2 >= 0; k2--) { var P = S.parts[k2]; P.life += dt; if (P.life > P.max) { S.parts.splice(k2, 1); continue; } P.vy += 60 * dt; P.x += P.vx * dt; P.y += P.vy * dt; var al = 1 - P.life / P.max; glow(ctx, P.x, P.y, P.r * 3.2, P.col, al); }
     ctx.globalCompositeOperation = 'source-over';
-    drawLamp(src[0], src[1] + 30);
-    drawLittleLight(src[0], src[1] - 6, S.won ? 'cheer' : '');
+    llAt(src[0] + 6, src[1] - 2, llSize(), S.won ? 'cheer' : '');
 
     if (winE > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,' + 0.10 * winE + ')'; ctx.fillRect(0, -YO, W, VH); ctx.globalCompositeOperation = 'source-over'; }
     drawHud(litCount);
@@ -1471,13 +1503,6 @@
     ctx.restore();
   }
   // the light starts from a small brass lamp: the lamp that was lit at dawn, carried by Little Light
-  function drawLamp(x, y) {
-    shadow(x + 2, y + 22, 34, 8, 0.45);
-    var g = ctx.createLinearGradient(x - 30, 0, x + 30, 0); g.addColorStop(0, '#6b4310'); g.addColorStop(0.45, '#f0c868'); g.addColorStop(1, '#7a4c12'); ctx.fillStyle = g; ctx.strokeStyle = 'rgba(50,28,6,.85)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(x - 16, y + 22); ctx.lineTo(x + 16, y + 22); ctx.lineTo(x + 9, y + 14); ctx.lineTo(x - 9, y + 14); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x - 30, y + 2); ctx.quadraticCurveTo(x - 26, y + 16, x, y + 16); ctx.quadraticCurveTo(x + 24, y + 16, x + 30, y - 2); ctx.lineTo(x + 38, y - 6); ctx.lineTo(x + 36, y + 1); ctx.quadraticCurveTo(x + 14, y - 2, x - 6, y - 1); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x - 31, y + 6, 8, 0.6, 5.2); ctx.lineWidth = 3.5; ctx.strokeStyle = '#c99a3c'; ctx.stroke();
-  }
   function drawMemory(dt) {
     var M = S.mem, L = S.L;
     var CI = L.card ? L.cardI : L.litI; if (CI.ok) paint(CI); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, -YO, W, VH); }
@@ -1533,7 +1558,7 @@
     if (l.puzzle) { text('Games', W / 2 - 200, 646, 18, 'rgba(255,243,214,.8)', 'center'); var li0 = S.card, nx = -1;
       for (var gk = 0; gk < 5; gk++) { var gd = !!(ME && ME.stars[l.ep + '-' + gk + '-' + (S.mode || 0)]); if (!gd && nx < 0) nx = gk; kindIcon(typeAt(li0, gk), W / 2 - 96 + gk * 62, 646, gd, gk === nx); } }
     button(BTN.sound, 'say');
-    ctx.save(); ctx.translate(W / 2 - 420, 300); drawLittleLight(0, 0, done ? 'cheer' : ''); ctx.restore();
+    llAt(W / 2 - 438, 306, 0.92, done ? 'cheer' : '', 'still');
     ctx.globalAlpha = 1;
   }
   // ---------- the camera over the journey map ----------
@@ -1660,8 +1685,8 @@
     if (lab) {
       ctx.fillStyle = 'rgba(20,18,46,.92)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
       text(l.hook, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.ep + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
-      ctx.save(); ctx.translate(LL[0], LL[1]); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, ''); ctx.restore(); }
-    else if (!S.cele && lead() >= LAND.length) { var e = llSpot(m2s(LAND[LAND.length - 1].map), -1); ctx.save(); ctx.translate(e[0], e[1]); ctx.scale(0.62, 0.62); drawLittleLight(0, 0, 'cheer'); ctx.restore(); }
+      llAt(LL[0], LL[1] + 3, 0.47, '', 'still'); }
+    else if (!S.cele && lead() >= LAND.length) { var e = llSpot(m2s(LAND[LAND.length - 1].map), -1); llAt(e[0], e[1] + 3, 0.47, 'cheer', 'still'); }
   }
   function ribbon(y, big, small, a) { ctx.globalAlpha = a; ctx.font = 'bold 40px Georgia, serif'; var w = Math.max(ctx.measureText(big).width, small ? 300 : 0) + 110, h = small ? 108 : 76;
     ctx.fillStyle = 'rgba(18,14,40,.9)'; roundRect(W / 2 - w / 2, y, w, h, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.95)'; ctx.lineWidth = 2.5; ctx.stroke();
@@ -1775,7 +1800,7 @@
     ctx.fillStyle = 'rgba(24,18,46,.9)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], BEGIN[3] / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
     text('Begin', W / 2, BEGIN[1] + BEGIN[3] / 2 + 1, 32 * F, '#ffe2a0', 'center', true);
     ctx.globalAlpha = 1;
-    text('Preview 27. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
+    text('Preview 28. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
     if (window.JOL && window.JOL.saved) text('\u2713 Saved on this device: the games play without internet', W / 2, H - 46, 15, 'rgba(255,226,160,.8)', 'center');
   }
   // test hooks
