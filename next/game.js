@@ -6,6 +6,8 @@
   var patch = document.createElement('canvas'); patch.width = 420; patch.height = 420; var pctx = patch.getContext('2d');
   var cv = document.getElementById('game'), ctx = cv.getContext('2d');
   var dark = document.createElement('canvas'); dark.width = W; dark.height = 960; var dctx = dark.getContext('2d');
+  var FONT = '"Baloo 2", Verdana, sans-serif'; // the rounded letters of the game; the files are in fonts/ (no outside request)
+  try { ['500', '700', '800'].forEach(function (w) { document.fonts.load(w + ' 20px "Baloo 2"'); }); } catch (e) {}
   function img(src) { var i = new Image(); i.ok = false; i.onload = function () { i.ok = true; }; i.src = src; return i; }
   var IMG = { map: img('journey_s.jpg'), lanOff: img('lantern_off.png?v=26'), lanOn: img('lantern_on.png?v=26'), ll: img('ll.png') };
   // The journey, in the order of the stories of the book. Each stop is one story: its painting (dark and fully lit),
@@ -100,7 +102,7 @@
     var f = F, top = -(VH - 720) / 2;
     BTN.sound = [W - 60 * f, top + 40 * f, 30 * f]; BTN.restart = [W - 130 * f, top + 40 * f, 30 * f]; BTN.hint = [W - 200 * f, top + 40 * f, 30 * f]; BTN.say = [W - 270 * f, top + 40 * f, 30 * f];
     UI.back = [20, top + 13 * f, 140 * f, 56 * f];
-    ZOOM = [W - 26 - 28 * f, VH - 12 - 28 * f, 28 * f]; BEGIN = [W / 2 - 140 * f, VH - 56 - 68 * f, 280 * f, 68 * f];
+    ZOOM = [W - 26 - 28 * f, VH - 12 - 28 * f, 28 * f]; BEGIN = [W / 2 - 170 * f, VH - 78 * f - 100 * f, 340 * f, 100 * f];
   }
   function fit() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2), iw = Math.max(1, window.innerWidth), ih = Math.max(1, window.innerHeight);
@@ -137,11 +139,13 @@
     if (Array.isArray(p.done)) { var d = {}; p.done.forEach(function (v, i) { if (v) d[i + 1] = true; }); p.done = d; }
     ['done', 'stars', 'clear', 'lan', 'mode', 'pos', 'sec', 'watched', 'quiz', 'part'].forEach(function (f) { if (p[f] !== undefined && (!p[f] || typeof p[f] !== 'object' || Array.isArray(p[f]))) delete p[f]; });
     if (!p.done) p.done = {}; if (!p.stars) p.stars = {};
+    if (p.c !== undefined) { var c = Math.round(Number(p.c)); if (c >= 0 && c < 6) p.c = c; else delete p.c; }
     for (k in p.stars) { var v = Number(p.stars[k]); if (v >= 0 && v <= 9) p.stars[k] = Math.round(v); else delete p.stars[k]; }
     return p;
   }
   function readSave(raw) { try { var o = JSON.parse(raw); if (o && Array.isArray(o.players)) { var ps = o.players.map(cleanPlayer).filter(Boolean).slice(0, 6), la = Math.round(Number(o.last)); return { players: ps, last: la >= 0 && la < ps.length ? la : -1 }; } } catch (e) {} return null; }
   function store(key, val) { try { if (val === undefined) return window.localStorage.getItem(key); window.localStorage.setItem(key, val); } catch (e) {} return null; }
+  if (store('jol-sound') === '0') S.sound = false; // sound switched off stays off the next time the game opens
   (function () {
     var raw = store(KEY), main = raw ? readSave(raw) : null, bak = readSave(store(BAK) || 'null');
     if (main) PL = main; // the save is good
@@ -186,28 +190,34 @@
     if (!S.cele && !S.mapMsg) speak(S.done.some(Boolean) ? 'Welcome back! Tap the glowing story.' : 'Hello! I am Little Light. Tap the glowing story to begin.');
   }
   var who = document.createElement('div');
-  who.style.cssText = 'display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,520px);max-height:92vh;overflow:auto;box-sizing:border-box;padding:22px 24px;border-radius:22px;background:rgba(18,14,40,.94);border:2px solid rgba(255,214,120,.9);color:#fff3d6;font-family:Georgia,serif;text-align:center;box-shadow:0 0 50px rgba(255,190,90,.25)';
+  // the look of every card that opens over the game: a cream panel with a teal frame, teal words, and gold for the main button
+  who.style.cssText = 'display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,600px);max-height:92vh;overflow:auto;box-sizing:border-box;padding:22px 24px;border-radius:26px;background:#fcefd7;border:4px solid #05625e;color:#12403d;font-family:"Baloo 2",Verdana,sans-serif;font-weight:500;text-align:center;box-shadow:0 8px 0 rgba(3,40,38,.6),0 24px 60px rgba(0,0,0,.5),0 0 0 200vmax rgba(4,8,30,.5)';
   document.body.appendChild(who);
   function el(tag, css, txt) { var e = document.createElement(tag); e.style.cssText = css; if (txt) e.textContent = txt; return e; }
-  var BTNCSS = 'font:bold 20px Georgia,serif;color:#2a1a05;background:linear-gradient(#ffe9a8,#e0a93a);border:0;border-radius:14px;padding:12px 18px;margin:5px;cursor:pointer;min-width:56px;min-height:56px';
+  var BTNCSS = 'font:800 20px "Baloo 2",Verdana,sans-serif;color:#05403d;background:linear-gradient(#ffe08a,#fab82c);border:0;border-bottom:4px solid #a86400;border-radius:16px;padding:12px 18px;margin:5px;cursor:pointer;min-width:56px;min-height:56px';
+  var BTN2 = 'font:700 19px "Baloo 2",Verdana,sans-serif;color:#12403d;background:#fffdf6;border:3px solid #05625e;border-bottom-width:6px;border-radius:16px;padding:10px 16px;margin:5px;cursor:pointer;min-width:56px;min-height:56px'; // a choice among several
+  var LINK = 'font:600 16px "Baloo 2",Verdana,sans-serif;color:#05625e;background:none;border:0;text-decoration:underline;padding:12px 10px;cursor:pointer';
+  var LCOL = [['Gold', 0], ['Sea', 135], ['Rose', 315], ['Sky', 180], ['Leaf', 75], ['Plum', 245]]; // each player has a lantern of their own colour (the painted gold lantern, turned to another colour)
+  function colourOf(p) { var c = p && p.c; return c >= 0 && c < LCOL.length ? c : Math.max(0, PL.players.indexOf(p)) % LCOL.length; }
+  function lanternPic(c, h) { var i = el('img', 'display:block;margin:0 auto;height:' + h + 'px;width:auto;pointer-events:none;filter:hue-rotate(' + LCOL[c][1] + 'deg)' + (c ? ' saturate(1.15)' : '')); i.src = 'lantern_on.png?v=26'; i.alt = ''; i.draggable = false; return i; }
   // removing a player is for grown-ups: a small sum first, then a clear yes or no
   function showManage() {
     who.innerHTML = '';
-    who.appendChild(el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0;margin-bottom:8px', 'For grown-ups'));
+    who.appendChild(el('div', 'font:800 27px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:8px', 'For grown-ups'));
     var a = 6 + Math.floor(Math.random() * 4), b = 7 + Math.floor(Math.random() * 3);
     who.appendChild(el('div', 'font-size:18px;margin-bottom:8px', 'Please answer this first: ' + a + ' + ' + b + ' = ?'));
-    var inp = el('input', 'font:20px Georgia,serif;width:120px;padding:9px;border-radius:12px;border:2px solid #e0a93a;background:#fffaf0;color:#2a1a05;text-align:center'); inp.id = 'gate-answer'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; who.appendChild(inp);
+    var inp = el('input', 'font:20px "Baloo 2",Verdana,sans-serif;width:120px;padding:9px;border-radius:12px;border:2px solid #05625e;background:#fffdf6;color:#12403d;text-align:center'); inp.id = 'gate-answer'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; who.appendChild(inp);
     var go = el('button', BTNCSS, 'OK'); go.id = 'gate-ok'; who.appendChild(go);
-    var msg = el('div', 'font-size:15px;min-height:20px;margin-top:6px;color:#ffb3a0', ''); who.appendChild(msg);
-    var back = el('button', 'font:17px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;margin-top:6px;padding:12px;cursor:pointer', 'Back'); back.onclick = showWho; who.appendChild(back);
+    var msg = el('div', 'font-size:15px;min-height:20px;margin-top:6px;color:#b3261e', ''); who.appendChild(msg);
+    var back = el('button', 'font:17px "Baloo 2",Verdana,sans-serif;color:#05625e;background:none;border:0;text-decoration:underline;margin-top:6px;padding:12px;cursor:pointer', 'Back'); back.onclick = showWho; who.appendChild(back);
     go.onclick = function () { if (parseInt(inp.value, 10) === a + b) listRemove(); else { msg.textContent = 'That is not right. Please ask a grown-up.'; inp.value = ''; } };
   }
   function listRemove() {
     who.innerHTML = '';
-    who.appendChild(el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'For grown-ups'));
+    who.appendChild(el('div', 'font:800 27px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:10px', 'For grown-ups'));
     if (!PL.players.length) who.appendChild(el('div', 'font-size:17px;margin-bottom:8px', 'There are no players on this device.'));
     PL.players.forEach(function (p) {
-      var row = el('div', 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(255,214,120,.1)');
+      var row = el('div', 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(5,98,94,.09)');
       var stars = 0; for (var k in (p.stars || {})) stars += p.stars[k];
       row.appendChild(el('div', 'font-size:18px;text-align:left', p.name + '  \u00b7  age ' + p.age + '  \u00b7  \u2605 ' + stars));
       var rm = el('button', BTNCSS + ';font-size:16px;padding:8px 12px;background:linear-gradient(#ffd0c0,#e07a5a)', 'Remove'); rm.className = 'player-remove';
@@ -223,37 +233,37 @@
     var pv = el('button', BTNCSS + ';display:block;width:100%;margin:10px 0 0;box-sizing:border-box', 'Privacy notice'); pv.id = 'manage-privacy'; pv.onclick = showPrivacy; who.appendChild(pv);
     var done = el('button', BTNCSS + ';display:block;width:100%;margin:10px 0 0;box-sizing:border-box', 'Done'); done.id = 'manage-done'; done.onclick = showWho; who.appendChild(done);
   }
-  var NOTE = 'font-size:16px;line-height:1.45;text-align:left;margin:0 0 10px', AREA = 'font:14px/1.35 Menlo,Consolas,monospace;width:100%;box-sizing:border-box;height:92px;padding:10px;border-radius:12px;border:2px solid #e0a93a;background:#fffaf0;color:#2a1a05;resize:none;word-break:break-all';
+  var NOTE = 'font-size:16px;line-height:1.45;text-align:left;margin:0 0 10px', AREA = 'font:14px/1.35 Menlo,Consolas,monospace;width:100%;box-sizing:border-box;height:92px;padding:10px;border-radius:12px;border:2px solid #05625e;background:#fffdf6;color:#12403d;resize:none;word-break:break-all';
   function showCode() {
     who.innerHTML = '';
-    who.appendChild(el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'Save code'));
+    who.appendChild(el('div', 'font:800 27px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:10px', 'Save code'));
     if (PL.players.length) {
       who.appendChild(el('div', NOTE, 'This code holds the players on this device and all their stars. Keep it somewhere safe, for example in your notes. It can bring the progress back later, or move it to another tablet.'));
       var out = el('textarea', AREA); out.id = 'code-out'; out.readOnly = true; out.value = makeCode(); out.onfocus = function () { out.select(); }; who.appendChild(out);
       var cp = el('button', BTNCSS, 'Copy the code'); cp.id = 'code-copy'; who.appendChild(cp);
-      var cm = el('div', 'font-size:15px;min-height:20px;color:#ffe2a0', ''); who.appendChild(cm);
+      var cm = el('div', 'font-size:15px;min-height:20px;color:#05625e', ''); who.appendChild(cm);
       cp.onclick = function () { var ok = function () { cm.textContent = 'Copied. Paste it into your notes or a message to yourself.'; }, hand = function () { try { out.focus(); out.select(); out.setSelectionRange(0, out.value.length); if (document.execCommand('copy')) ok(); else cm.textContent = 'Press and hold the code, then choose Copy.'; } catch (e) { cm.textContent = 'Press and hold the code, then choose Copy.'; } };
         try { if (window.navigator.clipboard && window.navigator.clipboard.writeText) window.navigator.clipboard.writeText(out.value).then(ok, hand); else hand(); } catch (e) { hand(); } };
       who.appendChild(el('div', NOTE + ';font-size:14px;opacity:.8', 'The code contains each first name or nickname and age. It is made on this device and is not sent anywhere.'));
     }
-    who.appendChild(el('div', 'font:bold 20px Georgia,serif;color:#ffe2a0;margin:14px 0 8px', 'Bring progress back'));
+    who.appendChild(el('div', 'font:bold 20px "Baloo 2",Verdana,sans-serif;color:#05625e;margin:14px 0 8px', 'Bring progress back'));
     var inp = el('textarea', AREA); inp.id = 'code-in'; inp.placeholder = 'Paste a save code here'; inp.autocomplete = 'off'; inp.spellcheck = false; who.appendChild(inp);
     var go = el('button', BTNCSS, 'Read the code'); go.id = 'code-read'; who.appendChild(go);
-    var msg = el('div', 'font-size:16px;line-height:1.4;min-height:20px;margin-top:4px;color:#ffb3a0', ''); msg.id = 'code-msg'; who.appendChild(msg);
+    var msg = el('div', 'font-size:16px;line-height:1.4;min-height:20px;margin-top:4px;color:#b3261e', ''); msg.id = 'code-msg'; who.appendChild(msg);
     var back = el('button', BTNCSS + ';display:block;width:100%;margin:12px 0 0;box-sizing:border-box', 'Back'); back.id = 'code-back'; back.onclick = listRemove; who.appendChild(back);
     go.onclick = function () {
-      var ps = readCode(inp.value); if (!ps) { msg.style.color = '#ffb3a0'; msg.textContent = 'This code could not be read. Please copy the whole code and try again.'; return; }
+      var ps = readCode(inp.value); if (!ps) { msg.style.color = '#b3261e'; msg.textContent = 'This code could not be read. Please copy the whole code and try again.'; return; }
       var names = ps.map(function (p) { return p.name.toLowerCase(); }), stay = PL.players.filter(function (p) { return names.indexOf(p.name.toLowerCase()) < 0; });
-      if (stay.length + ps.length > 6) { msg.style.color = '#ffb3a0'; msg.textContent = 'There is room for 6 players on a device. Please remove a player first.'; return; }
+      if (stay.length + ps.length > 6) { msg.style.color = '#b3261e'; msg.textContent = 'There is room for 6 players on a device. Please remove a player first.'; return; }
       var swap = PL.players.length - stay.length;
-      msg.style.color = '#fff3d6'; msg.textContent = 'The code holds: ' + ps.map(function (p) { return p.name + ' (age ' + p.age + ', ★ ' + starsOf(p) + ')'; }).join(', ') + '. ' + (swap ? 'A player with the same name on this device will be replaced. ' : '') + 'Bring them back?';
+      msg.style.color = '#12403d'; msg.textContent = 'The code holds: ' + ps.map(function (p) { return p.name + ' (age ' + p.age + ', ★ ' + starsOf(p) + ')'; }).join(', ') + '. ' + (swap ? 'A player with the same name on this device will be replaced. ' : '') + 'Bring them back?';
       go.style.display = 'none'; var yes = el('button', BTNCSS, 'Yes, bring back'); yes.id = 'code-yes'; var no = el('button', BTNCSS, 'Cancel'); no.onclick = showCode; who.insertBefore(yes, msg); who.insertBefore(no, msg);
       yes.onclick = function () { PL.players = stay.concat(ps); PL.last = -1; ME = null; savePlayers(true); keepSafe(); listRemove(); };
     };
   }
   function showPrivacy() {
     who.innerHTML = '';
-    who.appendChild(el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'Privacy notice for parents'));
+    who.appendChild(el('div', 'font:800 27px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:10px', 'Privacy notice for parents'));
     ['Journey of Light is made for children. It has no accounts, no advertising and no tracking.',
       'What is kept: the first name or nickname and the age you enter, and each player\'s progress (stars, lanterns, stories watched). This is kept only in this browser, on this device. It is not sent to Maxiva or to anyone else.',
       'Save codes: a save code is made on this device only when a grown-up asks for it. It goes nowhere unless you share it yourself.',
@@ -263,24 +273,51 @@
       'Questions: Maxiva LLC, maxiva.tech. Last updated December 2026.'].forEach(function (t) { who.appendChild(el('div', NOTE, t)); });
     var back = el('button', BTNCSS + ';display:block;width:100%;margin:12px 0 0;box-sizing:border-box', 'Back'); back.id = 'privacy-back'; back.onclick = listRemove; who.appendChild(back);
   }
-  function showWho() {
+  function showWho(add) {
     S.screen = 'who'; who.innerHTML = ''; who.style.display = 'block';
-    who.appendChild(el('div', 'font:bold 28px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'Who is playing?'));
-    PL.players.forEach(function (p, i) { var b = el('button', BTNCSS + ';display:block;width:100%;margin:6px 0', p.name + '  \u00b7  age ' + p.age); b.className = 'who-player'; b.onclick = function () { choosePlayer(p); }; who.appendChild(b); });
-    function manageLink() { var m = el('button', 'font:16px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;margin-top:6px;padding:12px 10px;cursor:pointer;opacity:.85', 'For grown-ups: players, save code, privacy'); m.id = 'who-manage'; m.onclick = showManage; who.appendChild(m); }
-    if (PL.players.length >= 6) { who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:10px', 'Saved only on this device.')); manageLink(); return; }
-    who.appendChild(el('div', 'font-size:17px;margin:14px 0 6px;opacity:.9', PL.players.length ? 'Or add a new player' : 'Tell Little Light your name'));
-    var name = el('input', 'font:20px Georgia,serif;width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:2px solid #e0a93a;background:#fffaf0;color:#2a1a05;text-align:center'); name.id = 'who-name'; name.maxLength = 14; name.placeholder = 'First name or nickname'; name.autocomplete = 'off'; who.appendChild(name);
-    who.appendChild(el('div', 'font-size:17px;margin:14px 0 4px;opacity:.9', 'How old are you?'));
+    var full = PL.players.length >= 6, form = add === true || !PL.players.length;
+    function manageLink() { var m = el('button', LINK + ';display:block;margin:6px auto 0;opacity:.9', '🔒 For grown-ups: players, save code, privacy'); m.id = 'who-manage'; m.onclick = showManage; who.appendChild(m); }
+    if (!form) { // tap your lantern
+      who.appendChild(el('div', 'font:800 30px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:10px', 'Who is playing?'));
+      var grid = el('div', 'display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:4px 0 8px'); who.appendChild(grid);
+      PL.players.forEach(function (p) {
+        var b = el('button', 'width:156px;box-sizing:border-box;padding:12px 8px 10px;border-radius:20px;border:3px solid #05625e;border-bottom-width:7px;background:#fffdf6;cursor:pointer;font-family:"Baloo 2",Verdana,sans-serif;color:#12403d'); b.className = 'who-player';
+        b.appendChild(lanternPic(colourOf(p), 104));
+        b.appendChild(el('div', 'font:800 22px/1.15 "Baloo 2",Verdana,sans-serif;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', p.name));
+        b.appendChild(el('div', 'font:600 15px "Baloo 2",Verdana,sans-serif;color:#05625e', '★ ' + starsOf(p) + '  ·  age ' + p.age));
+        b.onclick = function () { choosePlayer(p); }; grid.appendChild(b); });
+      if (!full) { var nb = el('button', 'width:156px;box-sizing:border-box;padding:12px 8px 10px;border-radius:20px;border:3px dashed #05625e;background:rgba(5,98,94,.07);cursor:pointer;font-family:"Baloo 2",Verdana,sans-serif;color:#05625e'); nb.id = 'who-new';
+        var dim = lanternPic(0, 104); dim.src = 'lantern_off.png?v=26'; dim.style.filter = 'none'; dim.style.opacity = '.75'; nb.appendChild(dim);
+        nb.appendChild(el('div', 'font:800 22px/1.15 "Baloo 2",Verdana,sans-serif;margin-top:6px', 'New player')); nb.appendChild(el('div', 'font:600 15px "Baloo 2",Verdana,sans-serif', '+ add'));
+        nb.onclick = function () { showWho(true); }; grid.appendChild(nb); }
+      who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:6px', 'Saved only on this device.')); manageLink();
+      if (S.t - (S.whoSaid || -99) > 20) { S.whoSaid = S.t; speak('Who is playing? Tap your lantern.'); }
+      return;
+    }
+    // a new player: pick a lantern, tap your age, and go. A name is welcome but not needed.
+    who.appendChild(el('div', 'font:800 30px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:6px', PL.players.length ? 'New player' : 'Welcome!'));
+    var used = PL.players.map(colourOf), col = 0; while (col < LCOL.length - 1 && used.indexOf(col) >= 0) col++;
+    who.appendChild(el('div', 'font:700 19px "Baloo 2",Verdana,sans-serif;margin:8px 0 4px', 'Pick your lantern'));
+    var lrow = el('div', 'display:flex;justify-content:center;gap:6px;flex-wrap:wrap'), lbtn = []; who.appendChild(lrow);
+    LCOL.forEach(function (c, i) { var b = el('button', 'width:74px;padding:8px 0 6px;border-radius:16px;border:3px solid transparent;background:none;cursor:pointer'); b.className = 'who-lantern'; b.setAttribute('data-c', i); b.setAttribute('aria-label', c[0] + ' lantern'); b.appendChild(lanternPic(i, 84)); lbtn.push(b);
+      b.onclick = function () { col = i; mark(); if (audio()) sfxChime(i); }; lrow.appendChild(b); });
+    function mark() { lbtn.forEach(function (x, i) { x.style.borderColor = i === col ? '#05625e' : 'transparent'; x.style.background = i === col ? '#fffdf6' : 'none'; x.style.transform = i === col ? 'scale(1.06)' : 'none'; }); }
+    mark();
+    who.appendChild(el('div', 'font:700 19px "Baloo 2",Verdana,sans-serif;margin:12px 0 4px', 'How old are you?'));
     var age = 0, row = el('div', ''), ageBtns = []; who.appendChild(row);
-    [6, 7, 8, 9, 10, 11, 12].forEach(function (a) { var b = el('button', BTNCSS + ';margin:3px;padding:11px 0;min-width:58px', String(a)); b.className = 'who-age'; b.setAttribute('data-a', a); ageBtns.push(b);
-      b.onclick = function () { age = a; ageBtns.forEach(function (x) { x.style.outline = x === b ? '4px solid #fff' : 'none'; }); check(); }; row.appendChild(b); });
-    var go = el('button', BTNCSS + ';display:block;width:100%;margin:16px 0 4px;font-size:22px', 'Start'); go.id = 'who-start'; who.appendChild(go);
-    function check() { var ok = name.value.trim().length > 0 && age > 0; go.disabled = !ok; go.style.opacity = ok ? 1 : 0.45; }
-    name.oninput = check; check();
-    go.onclick = function () { var n = name.value.trim().slice(0, 14); if (!n || !age) return; var p = { name: n, age: age, done: {}, stars: {} }; PL.players.push(p); choosePlayer(p); savePlayers(true); };
-    who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:8px', 'Saved only on this device. No account needed.'));
+    [6, 7, 8, 9, 10, 11, 12].forEach(function (a) { var b = el('button', BTN2 + ';margin:3px;padding:8px 0;min-width:60px;font-size:22px', String(a)); b.className = 'who-age'; b.setAttribute('data-a', a); ageBtns.push(b);
+      b.onclick = function () { age = a; ageBtns.forEach(function (x) { var on = x === b; x.style.background = on ? 'linear-gradient(#ffe08a,#fab82c)' : '#fffdf6'; x.style.borderColor = on ? '#a86400' : '#05625e'; }); check(); }; row.appendChild(b); });
+    var name = el('input', 'font:600 19px "Baloo 2",Verdana,sans-serif;width:min(100%,340px);box-sizing:border-box;padding:10px 14px;margin-top:14px;border-radius:14px;border:2px solid #05625e;background:#fffdf6;color:#12403d;text-align:center'); name.id = 'who-name'; name.maxLength = 14; name.placeholder = 'Your name (if you like)'; name.autocomplete = 'off'; name.setAttribute('aria-label', 'Your name, if you like'); who.appendChild(name);
+    var go = el('button', BTNCSS + ';display:block;width:min(100%,340px);margin:14px auto 4px;font-size:26px;min-height:64px', '▶  Start'); go.id = 'who-start'; who.appendChild(go);
+    function check() { var ok = age > 0; go.disabled = !ok; go.style.opacity = ok ? 1 : 0.45; }
+    check();
+    go.onclick = function () { if (!age) return; var n = name.value.replace(/\s+/g, ' ').trim().slice(0, 14);
+      if (!n) { var base = LCOL[col][0] + ' lantern', k = 1, taken = PL.players.map(function (q) { return q.name.toLowerCase(); }); n = base; while (taken.indexOf(n.toLowerCase()) >= 0) n = (base + ' ' + (++k)).slice(0, 14); } // no name given: the lantern's own name
+      var p = { name: n, age: age, c: col, done: {}, stars: {} }; PL.players.push(p); choosePlayer(p); savePlayers(true); };
+    if (PL.players.length) { var back = el('button', LINK, 'Back'); back.id = 'who-back'; back.onclick = function () { showWho(); }; who.appendChild(back); }
+    who.appendChild(el('div', 'font-size:14px;opacity:.75;margin-top:4px', 'Saved only on this device. No account needed.'));
     manageLink();
+    if (!PL.players.length && S.t - (S.whoSaid || -99) > 20) { S.whoSaid = S.t; speak('Pick your lantern, and tap how old you are.'); }
   }
 
   function loadLevel(i, land) {
@@ -374,20 +411,9 @@
   function sfxGiggle() { if (!audio()) return; [880, 1175, 988, 1319, 1568].forEach(function (f, i) { tone(f, i * 0.07, 0.12, 0.09, 'triangle', f * 1.12); }); }
   function sfxFlame() { if (!audio()) return; [659, 784, 988].forEach(function (f, i) { bell(f, i * 0.12, 0.14); }); }
   // a small tune for each land: a soft plucked pattern in that land's own key and speed
-  var MUS = { timer: 0, step: 0, land: -1 };
-  var KEYS = [[220, [0, 3, 5, 7, 10]], [196, [0, 2, 4, 7, 9]], [246.9, [0, 3, 5, 7, 10]], [174.6, [0, 2, 5, 7, 9]], [207.7, [0, 1, 5, 7, 8]], [233.1, [0, 2, 4, 7, 9]]];
-  function startMusic() {
-    if (MUS.land === S.land && MUS.timer) return; stopMusic(); MUS.land = S.land; MUS.step = 0;
-    var k = KEYS[S.land % KEYS.length], beat = 420 + (S.land % 3) * 70, motif = []; var r = S.land * 7 + 3;
-    for (var i = 0; i < 8; i++) { r = (r * 73 + 11) % 97; motif.push(r % 6 === 5 ? -1 : r % 5); }
-    MUS.timer = setInterval(function () {
-      if (!AC || S.screen !== 'play' || !S.sound || vid.style.display === 'flex') return;
-      var n = motif[MUS.step % 8], bar = Math.floor(MUS.step / 8) % 4; MUS.step++;
-      if (n < 0) return; var f = k[0] * Math.pow(2, (k[1][n] + (bar === 3 ? 12 : 0)) / 12) * 2;
-      tone(f, 0, 0.9, 0.04, 'triangle'); tone(f * 2, 0, 0.4, 0.012, 'sine'); if (MUS.step % 8 === 1) tone(k[0], 0, 1.8, 0.04, 'sine');
-    }, beat);
-  }
-  function stopMusic() { if (MUS.timer) clearInterval(MUS.timer); MUS.timer = 0; MUS.land = -1; }
+  // The background is calm sound only (the owner's choice, Dec 14 2026): the desert wind and the low hum of ambient(), and the chimes of the game itself. There is no tune.
+  function startMusic() {}
+  function stopMusic() {}
   function ambient() {
     // soft night drone + faint desert wind
     [110, 164.8, 220.5].forEach(function (f, i) {
@@ -412,8 +438,12 @@
 
   // ---------- input ----------
   var BTN = { sound: [W - 60, 40, 30], restart: [W - 130, 40, 30], hint: [W - 200, 40, 30], say: [W - 270, 40, 30] }; // large enough for small fingers on a tablet
-  var UI = { back: [20, 13, 140, 56], watch: [W / 2 - 345, 478, 220, 66], quiz: [W / 2 - 110, 478, 220, 66], play: [W / 2 + 125, 478, 220, 66],
-    modes: [[W / 2 - 150, 562, 124, 52], [W / 2 - 12, 562, 124, 52], [W / 2 + 126, 562, 124, 52]], skip: [W - 190, H - 78, 164, 56] };
+  // the story card: a row of steps (two games, the story, the questions, three more games) and one large button for the next step
+  var UI = { back: [20, 13, 140, 56], play: [W / 2 - 180, 414, 360, 92], watch: [W / 2 - 92 - 36, 318 - 36, 72, 72], quiz: [W / 2 - 36, 318 - 36, 72, 72], games: [],
+    modes: [[W / 2 - 200, 540, 124, 56], [W / 2 - 62, 540, 124, 56], [W / 2 + 76, 540, 124, 56]], skip: [W - 190, H - 78, 164, 56] };
+  function cardSteps(l) { return l.puzzle ? ['G', 'G', 'S', 'Q', 'G', 'G', 'G'] : ['S', 'Q']; }
+  function cardNext(l) { var wd = watched(l.ep), rs = placeIn(S.card); return wd ? (!ready(l.ep) ? 'quiz' : 'play') : !l.puzzle ? 'watch' : (rs >= 4 || (rs >= 2 && !partsSeen(l.ep))) ? 'watch' : 'play'; }
+  function cardPlace(l) { var st = cardSteps(l), n = st.length, gi = 0; UI.games = []; st.forEach(function (k, i) { var x = W / 2 + (i - (n - 1) / 2) * 92, b = [x - 36, 318 - 36, 72, 72]; if (k === 'S') UI.watch = b; else if (k === 'Q') UI.quiz = b; else UI.games[gi++] = b; }); return st; }
   function inBox(b, x, y) { return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]; }
   // the story's own video, shown inside the game (no link out)
   var vid = document.createElement('div');
@@ -452,8 +482,8 @@
     speak('The story needs the internet. Ask a grown-up to connect, then come back to watch it.'); vid.style.display = 'flex'; // said first: while the card is up, nothing else speaks
     var box = el('div', 'width:min(92vw,640px);box-sizing:border-box;padding:30px 26px;border:2px solid rgba(255,214,120,.9);border-radius:18px;background:radial-gradient(circle at 50% 30%,#2a2350,#0b0c22);text-align:center'); box.id = 'story-offline';
     box.appendChild(el('div', 'width:64px;height:64px;border-radius:50%;margin:0 auto 16px;background:radial-gradient(circle at 40% 35%,#fffdf0,#ffe08a 55%,#f5a83a);box-shadow:0 0 40px 12px rgba(255,200,90,.55)', ''));
-    box.appendChild(el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'The story needs the internet'));
-    box.appendChild(el('div', 'font:19px Georgia,serif;color:#fff3d6;line-height:1.45', 'Ask a grown-up to connect, then come back to watch it. Everything you have done is saved.'));
+    box.appendChild(el('div', 'font:bold 26px "Baloo 2",Verdana,sans-serif;color:#ffe2a0;margin-bottom:10px', 'The story needs the internet'));
+    box.appendChild(el('div', 'font:19px "Baloo 2",Verdana,sans-serif;color:#fff3d6;line-height:1.45', 'Ask a grown-up to connect, then come back to watch it. Everything you have done is saved.'));
     var c = el('button', BTNCSS + ';margin-top:18px;font-size:20px', 'Back to the game'); c.id = 'video-close';
     c.onclick = function () { hush(); vid.style.display = 'none'; vid.innerHTML = ''; if (master) master.gain.value = S.sound ? 0.9 : 0; S.cardT = S.t - 9; };
     box.appendChild(c); vid.appendChild(box);
@@ -462,11 +492,11 @@
     if (window.navigator.onLine === false) { offlineCard(l); return; }
     if (master) master.gain.value = 0; hush();
     vid.innerHTML = ''; vid.style.display = 'flex';
-    var box = el('div', 'width:min(94vw,150vh);aspect-ratio:16/9;max-height:78vh;border:2px solid rgba(255,214,120,.9);border-radius:14px;background:#000;overflow:hidden'); box.id = 'story-video';
+    var box = el('div', 'width:min(94vw,138vh);aspect-ratio:16/9;border:2px solid rgba(255,214,120,.9);border-radius:14px;background:#000;overflow:hidden'); box.id = 'story-video';
     var holder = el('div', 'width:100%;height:100%'); box.appendChild(holder); box.style.position = 'relative';
-    var card = el('div', 'display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 40%,#2a2350,#0b0c22);pointer-events:none'), cardT = el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0', '');
+    var card = el('div', 'display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 40%,#2a2350,#0b0c22);pointer-events:none'), cardT = el('div', 'font:bold 26px "Baloo 2",Verdana,sans-serif;color:#ffe2a0', '');
     card.appendChild(el('div', 'width:64px;height:64px;border-radius:50%;margin-bottom:14px;background:radial-gradient(circle at 40% 35%,#fffdf0,#ffe08a 55%,#f5a83a);box-shadow:0 0 40px 12px rgba(255,200,90,.55)', '')); card.appendChild(cardT); box.appendChild(card);
-    var bar = el('div', 'font:17px Georgia,serif;color:#fff3d6;margin-top:10px;min-height:22px', watched(l.ep) ? 'You have watched this story.' : 'Watch the story to light its lantern.');
+    var bar = el('div', 'font:17px "Baloo 2",Verdana,sans-serif;color:#fff3d6;margin-top:10px;min-height:22px', watched(l.ep) ? 'You have watched this story.' : 'Watch the story to light its lantern.');
     var c = el('button', BTNCSS + ';margin-top:10px;font-size:20px', 'Back to the game'); c.id = 'video-close';
     var was = watched(l.ep), part = (!was && twoParts(l)) ? partsSeen(l.ep) : -1, cut = cutAt(l), from = part === 1 ? Math.max(0, cut - 2) : (!was && ME && ME.pos && ME.pos[l.ep]) ? Math.max(0, ME.pos[l.ep] - 3) : 0; // part -1 = the whole story; a story left in the middle goes on from the same place
     if (part === 0) bar.textContent = 'Story, part one.'; else if (part === 1) bar.textContent = 'Story, part two.';
@@ -517,17 +547,17 @@
       quiz.innerHTML = ''; quiz.style.display = 'block';
       if (qi >= items.length) {
         if (ME) { if (!ME.quiz) ME.quiz = {}; ME.quiz[l.ep] = true; ME.stars['q' + l.ep] = Math.max(ME.stars['q' + l.ep] || 0, firstTry === items.length ? 3 : 2); savePlayers(); }
-        quiz.appendChild(el('div', 'font:bold 28px Georgia,serif;color:#ffe2a0;margin-bottom:8px', 'Well done!')); speak('Well done! You answered every question.');
+        quiz.appendChild(el('div', 'font:800 29px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:8px', 'Well done!')); speak('Well done! You answered every question.');
         quiz.appendChild(el('div', 'font-size:19px;margin-bottom:14px', 'You answered every question. ' + (firstTry === items.length ? 'Three' : 'Two') + ' bonus stars for you!'));
         var ok = el('button', BTNCSS + ';font-size:20px', 'Back to the story'); ok.id = 'quiz-done'; ok.onclick = function () { quiz.style.display = 'none'; news('Questions answered! Bonus stars added.'); sfxWin(); }; quiz.appendChild(ok); return;
       }
       var it = items[qi], tried = false; speak(it.q);
       quiz.appendChild(el('div', 'font-size:15px;opacity:.75;margin-bottom:6px', 'Question ' + (qi + 1) + ' of ' + items.length));
-      quiz.appendChild(el('div', 'font:bold 23px Georgia,serif;color:#ffe2a0;margin-bottom:12px;line-height:1.3', it.q));
-      var hint = el('div', 'display:none;font-size:17px;font-style:italic;line-height:1.4;background:rgba(255,214,120,.12);border-radius:12px;padding:10px 12px;margin:8px 0');
+      quiz.appendChild(el('div', 'font:bold 23px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:12px;line-height:1.3', it.q));
+      var hint = el('div', 'display:none;font-size:17px;font-style:italic;line-height:1.4;background:rgba(5,98,94,.1);border-radius:12px;padding:10px 12px;margin:8px 0');
       var order = it.a.map(function (a, k) { return k; }).sort(function () { return Math.random() - 0.5; });
       order.forEach(function (k) {
-        var b = el('button', BTNCSS + ';display:block;width:100%;margin:8px 0;font-size:20px;text-align:left;box-sizing:border-box', (it.pic && it.pic[k] ? it.pic[k] + '  ' : '') + it.a[k]); b.className = 'quiz-opt'; b.setAttribute('data-right', k === 0 ? '1' : '0');
+        var b = el('button', BTN2 + ';display:block;width:100%;margin:8px 0;font-size:20px;text-align:left;box-sizing:border-box', (it.pic && it.pic[k] ? it.pic[k] + '  ' : '') + it.a[k]); b.className = 'quiz-opt'; b.setAttribute('data-right', k === 0 ? '1' : '0');
         b.onclick = function () {
           if (k === 0) { if (!tried) firstTry++; if (audio()) { bell(SCALE[3], 0, 0.2); bell(SCALE[5], 0.12, 0.16); } qi++; draw(); }
           else { tried = true; b.disabled = true; b.style.opacity = 0.4; hint.style.display = 'block'; hint.textContent = 'Listen again to the story: ' + it.src; if (audio()) tone(220, 0, 0.2, 0.12, 'triangle'); }
@@ -535,14 +565,14 @@
         quiz.appendChild(b);
       });
       quiz.appendChild(hint);
-      var later = el('button', 'font:17px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;margin-top:6px;padding:12px;cursor:pointer', 'Come back later'); later.onclick = function () { quiz.style.display = 'none'; }; quiz.appendChild(later);
+      var later = el('button', 'font:17px "Baloo 2",Verdana,sans-serif;color:#05625e;background:none;border:0;text-decoration:underline;margin-top:6px;padding:12px;cursor:pointer', 'Come back later'); later.onclick = function () { quiz.style.display = 'none'; }; quiz.appendChild(later);
     }
     draw();
   }
   // out of flames: never a fail. Little Light offers a number question for the child's age (or listening, when a recording is there) to earn three more.
   var earn = document.createElement('div');
   earn.style.cssText = who.style.cssText + ';width:min(94vw,560px);z-index:6'; earn.style.display = 'none'; document.body.appendChild(earn);
-  var SAL = null; try { SAL = new window.Audio(); SAL.preload = 'auto'; SAL.ok = false; SAL.addEventListener('canplaythrough', function () { SAL.ok = true; }); SAL.addEventListener('error', function () { SAL.ok = false; }); SAL.src = 'salawat.mp3'; } catch (e) { SAL = null; }
+  var SALAWAT_IN_GAME = false, SAL = null; if (SALAWAT_IN_GAME) try { SAL = new window.Audio(); SAL.preload = 'auto'; SAL.ok = false; SAL.addEventListener('canplaythrough', function () { SAL.ok = true; }); SAL.addEventListener('error', function () { SAL.ok = false; }); SAL.src = 'salawat.mp3'; } catch (e) { SAL = null; }
   function mathQ() {
     var g = group(), r = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }, a, b, q, ans, sp;
     var kind = g === 0 ? r(0, 1) : g === 1 ? r(0, 2) : r(1, 3);
@@ -556,13 +586,13 @@
   function giveFlames() { S.flames += 3; S.refills++; S.earnOpen = false; S.outT = 0; S.lastMoveT = S.t; earn.style.display = 'none'; sfxFlame(); say('Three more flames! Keep going.'); if (master) master.gain.value = S.sound ? 0.9 : 0; }
   function showEarn() {
     S.earnOpen = true; earn.innerHTML = ''; earn.style.display = 'block';
-    earn.appendChild(el('div', 'font:bold 27px Georgia,serif;color:#ffe2a0;margin-bottom:6px', 'Little Light needs more flames'));
+    earn.appendChild(el('div', 'font:800 27px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:6px', 'Little Light needs more flames'));
     var m = mathQ();
     earn.appendChild(el('div', 'font-size:18px;margin-bottom:10px', 'Answer this to earn 3 flames:'));
-    earn.appendChild(el('div', 'font:bold 44px Georgia,serif;color:#fff3d6;margin:6px 0 12px', m.q + ' = ?'));
+    earn.appendChild(el('div', 'font:bold 44px "Baloo 2",Verdana,sans-serif;color:#12403d;margin:6px 0 12px', m.q + ' = ?'));
     speak('I need more flames! Answer the number question to earn three more.');
-    var msg = el('div', 'font-size:16px;min-height:22px;color:#ffd0a0;margin-top:4px', '');
-    m.opts.forEach(function (v) { var b = el('button', BTNCSS + ';font-size:26px;min-width:96px;padding:14px 10px', String(v)); b.className = 'earn-opt'; b.setAttribute('data-right', v === m.ans ? '1' : '0');
+    var msg = el('div', 'font-size:16px;min-height:22px;color:#b3261e;margin-top:4px', '');
+    m.opts.forEach(function (v) { var b = el('button', BTN2 + ';font-size:28px;min-width:100px;padding:12px 10px', String(v)); b.className = 'earn-opt'; b.setAttribute('data-right', v === m.ans ? '1' : '0');
       b.onclick = function () { if (v === m.ans) giveFlames(); else { b.disabled = true; b.style.opacity = 0.35; msg.textContent = 'Not that one. Try again.'; speak('Not that one. Try again.', true); if (audio()) tone(220, 0, 0.2, 0.12, 'triangle'); } };
       earn.appendChild(b); });
     earn.appendChild(msg);
@@ -570,19 +600,39 @@
       earn.appendChild(el('div', 'font-size:16px;opacity:.8;margin:10px 0 4px', 'or'));
       var lb = el('button', BTNCSS + ';font-size:19px', '\u266b  Listen and earn 3 flames'); lb.id = 'earn-listen'; lb.onclick = showListen; earn.appendChild(lb);
     }
-    var again = el('button', 'display:block;margin:6px auto 0;padding:12px;font:17px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;cursor:pointer', 'Start this puzzle again instead'); again.id = 'earn-restart';
+    earn.appendChild(el('div', 'font-size:16px;opacity:.8;margin:10px 0 2px', 'or'));
+    var hb = el('button', BTN2 + ';font-size:19px', '\uD83D\uDCA1  Start again with a hint'); hb.id = 'earn-hint';
+    hb.onclick = function () { S.earnOpen = false; earn.style.display = 'none'; if (master) master.gain.value = S.sound ? 0.9 : 0; loadLevel(S.li); S.hintsLeft = Math.max(1, S.hintsLeft); pointer({ fake: [BTN.hint[0], BTN.hint[1]] }); }; earn.appendChild(hb);
+    var again = el('button', 'display:block;margin:6px auto 0;padding:12px;font:17px "Baloo 2",Verdana,sans-serif;color:#05625e;background:none;border:0;text-decoration:underline;cursor:pointer', 'Start this puzzle again'); again.id = 'earn-restart';
     again.onclick = function () { S.earnOpen = false; earn.style.display = 'none'; loadLevel(S.li); }; earn.appendChild(again);
   }
   function showListen() {
     earn.innerHTML = ''; hush(); if (master) master.gain.value = 0;
-    earn.appendChild(el('div', 'font:bold 26px Georgia,serif;color:#ffe2a0;margin-bottom:10px', 'Listen to the salawat'));
+    earn.appendChild(el('div', 'font:800 27px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:10px', 'Listen to the salawat'));
     earn.appendChild(el('div', 'width:74px;height:74px;border-radius:50%;margin:8px auto 14px;background:radial-gradient(circle at 40% 35%,#fffdf0,#ffe08a 55%,#f5a83a);box-shadow:0 0 44px 14px rgba(255,200,90,.5)', ''));
     var note = el('div', 'font-size:18px;min-height:24px', 'Listen quietly to the end. Then the flames come.'); earn.appendChild(note);
     var fin = false, done = function () { if (fin) return; fin = true; SAL.removeEventListener('ended', done); giveFlames(); };
     SAL.addEventListener('ended', done);
     try { SAL.currentTime = 0; var pr = SAL.play(); if (pr && pr.catch) pr.catch(function () { note.textContent = 'The recording could not play. Try the number question.'; }); } catch (e) {}
-    var back = el('button', 'display:block;margin:14px auto 0;font:15px Georgia,serif;color:#fff3d6;background:none;border:0;text-decoration:underline;cursor:pointer', 'Back'); back.onclick = function () { fin = true; SAL.removeEventListener('ended', done); try { SAL.pause(); } catch (e) {} if (master) master.gain.value = S.sound ? 0.9 : 0; showEarn(); }; earn.appendChild(back);
+    var back = el('button', 'display:block;margin:14px auto 0;font:15px "Baloo 2",Verdana,sans-serif;color:#05625e;background:none;border:0;text-decoration:underline;cursor:pointer', 'Back'); back.onclick = function () { fin = true; SAL.removeEventListener('ended', done); try { SAL.pause(); } catch (e) {} if (master) master.gain.value = S.sound ? 0.9 : 0; showEarn(); }; earn.appendChild(back);
   }
+  // a game can wait: the child asks to leave, or the tablet goes to another app in the middle of a run. Time stands still while the card is open.
+  var pause = document.createElement('div');
+  pause.style.cssText = who.style.cssText + ';width:min(94vw,520px);z-index:6'; pause.style.display = 'none'; document.body.appendChild(pause);
+  function closePause() { S.pauseOpen = false; pause.style.display = 'none'; if (master) master.gain.value = S.sound ? 0.9 : 0; if (S.rc) S.rc.inv = S.t + 1.2; }
+  function showPause(why) {
+    if (S.pauseOpen || S.screen !== 'play' || S.won || S.earnOpen) return;
+    S.pauseOpen = true; hush(); pause.innerHTML = ''; pause.style.display = 'block';
+    pause.appendChild(el('div', 'font:800 29px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:6px', why === 'leave' ? 'Leave this game?' : 'The game is waiting'));
+    pause.appendChild(el('div', 'font-size:18px;line-height:1.4;margin-bottom:12px', why === 'leave' ? 'This game will start again next time. The games you finished are saved.' : 'Nothing is lost. Tap when you are ready.'));
+    var go = el('button', BTNCSS + ';display:block;width:min(100%,340px);margin:8px auto;font-size:24px;min-height:64px', '\u25b6  Keep playing'); go.id = 'pause-go'; go.onclick = closePause; pause.appendChild(go);
+    var mp = el('button', BTN2 + ';display:block;width:min(100%,340px);margin:8px auto;font-size:20px', 'Go to the map'); mp.id = 'pause-map'; mp.onclick = function () { closePause(); goMap('quiet'); }; pause.appendChild(mp);
+    if (why === 'leave') speak('Do you want to leave this game?');
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hush(); if (S.screen === 'play' && S.type === 'R' && !S.won) showPause('away'); if (AC && AC.state === 'running' && AC.suspend) AC.suspend(); }
+    else if (AC && AC.state === 'suspended' && AC.resume) AC.resume();
+  });
   // when a land is finished: it glows on the map, its level is marked, and its lantern joins the collection
   function finishLand() {
     var ep = S.L.ep, first = !(ME && ME.lan && ME.lan[ep]); S.done[S.land] = true;
@@ -602,9 +652,9 @@
   }
   function inBtn(b, x, y) { return Math.hypot(x - b[0], y - b[1]) <= b[2] + 6; }
   function pointer(e) {
-    var q0 = evXY(e), x = q0[0], y = q0[1];
+    var q0 = e.fake || evXY(e), x = q0[0], y = q0[1];
     audio(); if (AC && AC.state === 'suspended') AC.resume();
-    if (S.screen === 'title') { if (x >= BEGIN[0] && x <= BEGIN[0] + BEGIN[2] && y >= BEGIN[1] && y <= BEGIN[1] + BEGIN[3]) { showWho(); } return; }
+    if (S.screen === 'title') { var tl = tpLL(); if (inBox(BEGIN, x, y)) showWho(); else if (onLL(x, y, tl.x, tl.y, tl.k)) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); } return; }
     if (S.screen === 'who') return;
     if (S.screen === 'finale') { if (S.t - S.finT > 7) goMap('quiet'); return; }
     if (S.screen === 'story') {
@@ -615,12 +665,13 @@
         if (mi === 2 && !hardOpen(cl.ep)) { news('Finish Medium here to open Hard.'); tone(300, 0, 0.15, 0.1); return; }
         if (S.mode !== mi) { S.mode = mi; if (ME) { ME.mode[cl.ep] = mi; savePlayers(); } if (S.resume && S.resume.land === S.card) S.resume = null; sfxLit(mi); speak(MODES[mi]); }
         return; }
-      if (inBox(UI.watch, x, y)) { showVideo(cl); return; }
-      if (inBox(UI.quiz, x, y)) { if (watched(cl.ep)) showQuiz(cl); else { news('Watch the story first, then the questions open.'); tone(300, 0, 0.15, 0.1); } return; }
-      if (inBox(UI.play, x, y)) {
+      cardPlace(cl);
+      var act = inBox(UI.play, x, y) ? cardNext(cl) : inBox(UI.watch, x, y) ? 'watch' : inBox(UI.quiz, x, y) ? 'quiz' : UI.games.some(function (q) { return inBox(q, x, y); }) ? 'play' : '';
+      if (act === 'watch') { showVideo(cl); return; }
+      if (act === 'quiz') { if (watched(cl.ep) && window.QUIZ && window.QUIZ[cl.ep] && window.QUIZ[cl.ep].length) showQuiz(cl); else { news('Watch the story first, then the questions open.'); tone(300, 0, 0.15, 0.1); } return; }
+      if (act === 'play') {
         if (cl.puzzle) {
           var st0 = placeIn(S.card), lastI = LANDS[cl.p].tiers[0].length - 1;
-          if (st0 >= 2 && st0 < lastI && twoParts(cl) && !partsSeen(cl.ep)) { news('Watch part one of the story to open the next puzzle.'); tone(300, 0, 0.15, 0.1); return; }
           if (st0 >= lastI && !ready(cl.ep)) { news(watched(cl.ep) ? 'Answer the questions to open the last game.' : 'Watch the story to open the last game.'); tone(300, 0, 0.15, 0.1); return; }
           S.resume = null; S.screen = 'play'; loadLevel(st0, S.card); sfxLit(3); }
         else if (!ready(cl.ep)) { news(watched(cl.ep) ? 'Answer the questions, then the light travels on.' : 'Watch the story first, then the light travels on.'); tone(300, 0, 0.15, 0.1); }
@@ -652,13 +703,13 @@
         return; }
       return;
     }
-    if (S.earnOpen) return;
-    if (inBtn(BTN.sound, x, y)) { S.sound = !S.sound; if (master) master.gain.value = S.sound ? 0.9 : 0; if (!S.sound) hush(); return; }
+    if (S.earnOpen || S.pauseOpen) return;
+    if (inBtn(BTN.sound, x, y)) { S.sound = !S.sound; store('jol-sound', S.sound ? '1' : '0'); if (master) master.gain.value = S.sound ? 0.9 : 0; if (!S.sound) hush(); return; }
     if (inBtn(BTN.say, x, y)) { S.msgT = S.t; speak(S.lastSaid, true); return; }
     if (inBtn(BTN.restart, x, y)) { var keepD = S.d; loadLevel(S.li); sfxTurn(); return; }
-    if (inBox(UI.back, x, y) && !S.won) { if (S.warm) { endWarm(); return; } goMap('quiet'); return; }
+    if (inBox(UI.back, x, y) && !S.won) { if (S.warm) { endWarm(); return; } showPause('leave'); return; }
     if (S.won) {
-      if (S.t - S.wonT > 3.2) { if (S.li + 1 < S.levels.length) {
+      if (S.t - S.wonT > 1.7) { if (S.li + 1 < S.levels.length) {
           // one soft gate: the last puzzle of a story opens once its video has been watched
           if (S.warm) { endWarm(); return; }
           if (S.li + 1 === 2 && !watched(S.L.ep)) { S.resume = { land: S.land, li: 2 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); S.cardNews = 'Story time!'; S.cardNewsT = S.t; showVideo(S.L); }
@@ -821,7 +872,7 @@
     if (IMG.ll.ok) ctx.drawImage(IMG.ll, -41.9, -104.1 - bob, 84, 145.3);
     else { var g0 = ctx.createRadialGradient(-4, -4 - bob, 2, 0, -bob, 18); g0.addColorStop(0, '#fffef4'); g0.addColorStop(0.6, '#ffe9a6'); g0.addColorStop(1, '#f2ae48'); ctx.fillStyle = g0; ctx.beginPath(); ctx.arc(0, -bob, 17, 0, 6.283); ctx.fill(); }
     // the face on the ball of light: two dot eyes and a smile
-    var fs = Math.max(1, Math.min(1.4, 0.72 / rel)), lx = 0, ly = 0; if (LLOOK && kick > 0) { var dd = Math.hypot(LLOOK[0], LLOOK[1]) || 1; lx = LLOOK[0] / dd * 2; ly = LLOOK[1] / dd * 1.6; }
+    var fs = Math.max(1, Math.min(1.4, 0.72 / rel)), lx = 0, ly = 0; if (LLOOK && (kick > 0 || LLOOK[2])) { var dd = Math.hypot(LLOOK[0], LLOOK[1]) || 1; lx = LLOOK[0] / dd * 2; ly = LLOOK[1] / dd * 1.6; }
     ctx.save(); ctx.translate(0, -bob); ctx.scale(fs, fs);
     var blink = (t % 4.2) < 0.12; ctx.fillStyle = '#4e2e0c'; ctx.strokeStyle = '#4e2e0c'; ctx.lineWidth = 2.1; ctx.lineCap = 'round';
     if (cheer || blink || spin > 0) { [-7, 7].forEach(function (ex) { ctx.beginPath(); ctx.arc(ex, -1.5, 2.9, Math.PI, 0); ctx.stroke(); }); }
@@ -835,10 +886,10 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
   }
-  function plain(s, x, y, size, col) { ctx.font = 'bold ' + size + 'px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); } // crisp, with no shadow: for numbers on the story lanterns
-  function text(s, x, y, size, col, align, bold) { size = fz(size); ctx.font = (bold ? 'bold ' : '') + size + 'px Georgia, serif'; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(s, x + 1.5, y + 2); ctx.fillStyle = col; ctx.fillText(s, x, y); }
+  function plain(s, x, y, size, col) { ctx.font = 'bold ' + size + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); } // crisp, with no shadow: for numbers on the story lanterns
+  function text(s, x, y, size, col, align, bold) { size = fz(size); ctx.font = (bold ? (bold === 8 ? '800 ' : '700 ') : '500 ') + size + 'px ' + FONT; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(s, x + 1.5, y + 2); ctx.fillStyle = col; ctx.fillText(s, x, y); }
   function button(b, icon, on) { ctx.save(); ctx.translate(b[0], b[1]); ctx.scale(b[2] / 30, b[2] / 30); button0([0, 0, 30], icon, on); ctx.restore(); }
-  function button0(b, icon, on) { ctx.fillStyle = 'rgba(20,18,46,.72)'; ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
+  function button0(b, icon, on) { ctx.fillStyle = 'rgba(5,56,54,.9)'; ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(250,184,44,.95)'; ctx.lineWidth = 2.2; ctx.stroke();
     ctx.strokeStyle = ctx.fillStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; var x = b[0], y = b[1];
     if (icon === 'restart') { ctx.beginPath(); ctx.arc(x, y, 11, -1.2, 3.6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 1, y - 17); ctx.lineTo(x + 10, y - 11); ctx.lineTo(x + 1, y - 5); ctx.fill(); }
     if (icon === 'say') { ctx.lineWidth = 2.5; roundRect(x - 13, y - 11, 26, 18, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 6, y + 7); ctx.lineTo(x - 9, y + 14); ctx.lineTo(x + 1, y + 7); ctx.fill(); ctx.beginPath(); ctx.arc(x - 6, y - 2, 1.8, 0, 6.283); ctx.arc(x, y - 2, 1.8, 0, 6.283); ctx.arc(x + 6, y - 2, 1.8, 0, 6.283); ctx.fill(); }
@@ -1002,9 +1053,9 @@
       rc.pos += lv.speed * (S.t < rc.slow ? 0.35 : 1) * dt * (S.fast || 1);
       rc.ly += Math.max(-dt * 9, Math.min(dt * 9, rc.want - rc.ly));
       lv.sp.forEach(function (s) { if (!s[2] && Math.abs(s[0] - rc.pos) < 0.45 && Math.abs(s[1] - rc.ly) < 0.5) { s[2] = true; rc.got++; sfxChime(rc.got % 12); burst(LLX + 10, laneY(s[1]) - 14, 7, '255,235,160', 80); } });
-      lv.rk.forEach(function (r) { if (!r[2] && S.t > rc.inv && Math.abs(r[0] - rc.pos) < 0.34 && Math.abs(r[1] - rc.ly) < 0.5) { r[2] = true; rc.bumps++; S.flames = Math.max(0, S.flames - 1); rc.slow = S.t + 0.7; rc.inv = S.t + 1.1; rc.shake = S.t; S.llSpin = S.t;
+      lv.rk.forEach(function (r) { if (!r[2] && S.t > rc.inv && Math.abs(r[0] - rc.pos) < 0.34 && Math.abs(r[1] - rc.ly) < 0.5) { r[2] = true; rc.bumps++; rc.slow = S.t + 0.9; rc.inv = S.t + 1.1; rc.shake = S.t; S.llSpin = S.t;
         if (audio()) { tone(120, 0, 0.2, 0.25, 'square', 70); tone(80, 0.05, 0.25, 0.18, 'triangle'); } burst(LLX + 20, laneY(r[1]) - 10, 14, '200,190,180', 120);
-        if (!rc.said) { rc.said = true; say('Oops! Stay away from the rocks.'); } if (S.flames <= 0) showEarn(); } });
+        if (!rc.said) { rc.said = true; say('Oops! Stay away from the rocks.'); } } });
       if (rc.pos >= lv.len + 0.9) { if (rc.got >= rc.need) winNow(); else { rc.failT = S.t; say('So close! We need more sparks. Let us run again.'); if (audio()) tone(260, 0, 0.3, 0.12, 'triangle', 200); } }
     }
     if (rc.failT && S.t - rc.failT > 2.8) { var tr = rc.tries + 1, nd = Math.max(1, Math.floor(rc.need * 0.8)); loadLevel(S.li); S.rc.tries = tr; S.rc.need = nd; rc = S.rc; }
@@ -1251,10 +1302,18 @@
   function windowUp(x, y) { var wq = S.wq, dg = wq && wq.drag; if (!dg) return; wq.drag = null; if (S.won || wq.winAt || S.earnOpen) return;
     if (dg.moved) { var cell = winCellAt(dg.x, dg.y); if (cell >= 0) windowTry(dg.p, cell); } // let go over the window: the piece goes in if it fits
     else if (dg.was && S.level.turn) { wq.rot[dg.p] = (wq.rot[dg.p] + 1) & 3; wq.turnT = S.t; sfxTurn(); } }
+  function glassSign(c, x, y, r, al) { // red: a dot. blue: a ring. green: a plus. gold: a diamond. violet: a cross. cream: nothing. Each looks the same from every side.
+    if (c === 5) return; var light = c === 3; ctx.fillStyle = ctx.strokeStyle = light ? 'rgba(70,36,6,' + 0.55 * al + ')' : 'rgba(255,255,255,' + 0.62 * al + ')'; ctx.lineWidth = Math.max(1.3, r * 0.55); ctx.lineCap = 'round'; ctx.beginPath();
+    if (c === 0) { ctx.arc(x, y, r * 0.85, 0, 6.283); ctx.fill(); }
+    else if (c === 1) { ctx.arc(x, y, r * 0.95, 0, 6.283); ctx.stroke(); }
+    else if (c === 2) { ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.stroke(); }
+    else if (c === 3) { ctx.moveTo(x, y - r * 1.1); ctx.lineTo(x + r * 1.1, y); ctx.lineTo(x, y + r * 1.1); ctx.lineTo(x - r * 1.1, y); ctx.closePath(); ctx.fill(); }
+    else { ctx.moveTo(x - r * 0.8, y - r * 0.8); ctx.lineTo(x + r * 0.8, y + r * 0.8); ctx.moveTo(x + r * 0.8, y - r * 0.8); ctx.lineTo(x - r * 0.8, y + r * 0.8); ctx.stroke(); } }
   function glassCell(x, y, s, t, br, al) { // one square of glass, made of four triangles that meet in the middle
     var cx = x + s / 2, cy = y + s / 2, P = [[x, y], [x + s, y], [x + s, y + s], [x, y + s]], q;
     for (q = 0; q < 4; q++) { var c = GLASS[t[q]], A = P[q], B = P[(q + 1) % 4]; ctx.fillStyle = 'rgba(' + Math.round(c[0] * br) + ',' + Math.round(c[1] * br) + ',' + Math.round(c[2] * br) + ',' + al + ')'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.closePath(); ctx.fill(); }
     var hg = ctx.createRadialGradient(cx - s * 0.12, cy - s * 0.14, 0, cx, cy, s * 0.74); hg.addColorStop(0, 'rgba(255,255,255,' + 0.26 * al + ')'); hg.addColorStop(0.55, 'rgba(255,255,255,0)'); hg.addColorStop(1, 'rgba(10,6,30,' + 0.3 * al + ')'); ctx.fillStyle = hg; ctx.fillRect(x, y, s, s); // light through the glass
+    if (s >= 24) for (q = 0; q < 4; q++) glassSign(t[q], (cx + P[q][0] + P[(q + 1) % 4][0]) / 3, (cy + P[q][1] + P[(q + 1) % 4][1]) / 3, s * 0.07, al);
     ctx.strokeStyle = 'rgba(22,16,34,.9)'; ctx.lineWidth = Math.max(1.4, s * 0.04); ctx.lineCap = 'round'; ctx.beginPath(); for (q = 0; q < 4; q++) if (t[q] !== t[(q + 3) % 4]) { ctx.moveTo(cx, cy); ctx.lineTo(P[q][0], P[q][1]); } ctx.stroke(); // the lead between two colours
     ctx.lineWidth = Math.max(1.2, s * 0.03); ctx.strokeRect(x, y, s, s); }
   function archPath(pad) { var x0 = WGX - pad, x1 = WGX + WG + pad, top = WGY - 92 - pad; ctx.beginPath(); ctx.moveTo(x0, WGY + WG + pad); ctx.lineTo(x0, WGY - 6); ctx.quadraticCurveTo(x0 + 6, top + 26, WGX + WG / 2, top); ctx.quadraticCurveTo(x1 - 6, top + 26, x1, WGY - 6); ctx.lineTo(x1, WGY + WG + pad); ctx.closePath(); }
@@ -1304,7 +1363,7 @@
       for (k = 0; k < N * N; k++) { var t4 = lv.tiles[k], px = (k % N) * cs, py = Math.floor(k / N) * cs, P4 = [[px, py], [px + cs, py], [px + cs, py + cs], [px, py + cs]]; for (q = 0; q < 4; q++) { var c4 = GLASS[t4[q]]; ctx.fillStyle = 'rgb(' + c4[0] + ',' + c4[1] + ',' + c4[2] + ')'; ctx.beginPath(); ctx.moveTo(px + cs / 2, py + cs / 2); ctx.lineTo(P4[q][0], P4[q][1]); ctx.lineTo(P4[(q + 1) % 4][0], P4[(q + 1) % 4][1]); ctx.closePath(); ctx.fill(); } }
       ctx.restore(); }
     // the table with the loose pieces
-    ctx.fillStyle = 'rgba(18,14,40,.74)'; roundRect(TRAY[0], TRAY[1], TRAY[2], TRAY[3], 24); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(5,50,48,.74)'; roundRect(TRAY[0], TRAY[1], TRAY[2], TRAY[3], 24); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
     var ct = trayCell(), dg = wq.drag;
     lv.pieces.forEach(function (pc, pi) { var s = traySlot(pi); if (wq.at[pi] >= 0) { ctx.fillStyle = 'rgba(255,214,120,.5)'; ctx.beginPath(); ctx.arc(s[0], s[1], 4, 0, 6.283); ctx.fill(); return; }
       if (dg && dg.p === pi && dg.moved) return;
@@ -1320,7 +1379,7 @@
   }
 
   function frame1(now) {
-    var dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
+    var dt = Math.min(0.05, (now - last) / 1000); last = now; if (S.pauseOpen) dt = 0; S.t += dt;
     if (S.screen === 'title' || S.screen === 'who') { drawTitle(dt); return; }
     if (S.screen === 'map') { drawMap(dt); return; }
     if (S.screen === 'finale') { drawFinale(dt); return; }
@@ -1433,15 +1492,15 @@
     if (band) { ctx.fillStyle = 'rgba(255,214,120,.38)'; ctx.fillRect(0, -1.5, W, 1.5); ctx.fillRect(0, 720, W, 1.5); }
     else { var g = ctx.createLinearGradient(0, top, 0, top + 96 * F); g.addColorStop(0, 'rgba(8,8,28,.92)'); g.addColorStop(1, 'rgba(8,8,28,0)'); ctx.fillStyle = g; ctx.fillRect(0, top, W, 96 * F); }
     var ts = TS; TS = 1; pill(UI.back, '‹ Map');
-    var gk = S.type === 'R' ? 1 : F, hw = S.type === 'R' ? 195 : Math.max(70, Math.max(S.budget || 0, S.flames || 0) * 13 + 14), tx = 20 + 152 * F, room = W / 2 - hw * gk - tx - 14, // the long bar of the race keeps its size, so it never meets the name of the land or the buttons
+    var gk = S.type === 'R' ? 1 : F, fn = Math.max(S.budget || 0, S.flames || 0), fsp = Math.min(34, 2 * ((W / 2 - 300 * F - 14) / gk) / Math.max(1, fn)), hw = S.type === 'R' ? 195 : Math.max(70, fn * fsp / 2 + 16), tx = 20 + 152 * F, room = W / 2 - hw * gk - tx - 14, // the long bar of the race keeps its size, so it never meets the name of the land or the buttons
       l2 = [KIND[S.type], (S.li + 1) + ' of ' + S.levels.length], l2a = ['Story ' + S.L.ep, MODES[S.mode || 0]].concat(l2), l2b = [MODES[S.mode || 0]].concat(l2);
-    ctx.font = 18 * F + 'px Georgia, serif'; var line = [l2a, l2b, l2].map(function (x) { return x.join('  ·  '); }).filter(function (x) { return ctx.measureText(x).width <= room; })[0] || l2[1];
+    ctx.font = 18 * F + 'px ' + FONT; var line = [l2a, l2b, l2].map(function (x) { return x.join('  ·  '); }).filter(function (x) { return ctx.measureText(x).width <= room; })[0] || l2[1];
     text(S.L.name, tx, top + 30 * F, S.type === 'R' ? 26 - 8 * (F - 1) : 26 * F, '#ffe2a0', 'left', true); text(line, tx, top + 60 * F, 18 * F, 'rgba(255,240,215,.85)');
     ctx.save(); ctx.translate(W / 2, top + (F - gk) * 20); ctx.scale(gk, gk); ctx.translate(-W / 2, 0); // the counters in the middle are drawn as before, only larger on a tablet
     // flames: one for each turn the child may still make
-    var fn = Math.max(S.budget, S.flames), fx0 = W / 2 - (fn - 1) * 13;
-    for (var fi = 0; fi < fn; fi++) drawFlame(fx0 + fi * 26, 82, fi < S.flames, fi);
-    if (S.flames <= 2 && !S.won) text(S.flames === 0 ? 'No flames left' : S.flames === 1 ? '1 flame left' : '', W / 2 + fn * 13 + 14, 80, 16, '#ffb38a', 'left');
+    var fx0 = W / 2 - (fn - 1) * fsp / 2, fsc = Math.min(1.35, Math.max(0.9, fsp / 25));
+    if (S.type !== 'R') for (var fi = 0; fi < fn; fi++) drawFlame(fx0 + fi * fsp, 84, fi < S.flames, fi, fsc);
+    if (S.flames <= 2 && !S.won && S.type !== 'R') text(S.flames === 0 ? 'No flames left' : S.flames === 1 ? '1 flame left' : '', W / 2 + fn * fsp / 2 + 16, 82, 16, '#ffb38a', 'left');
     var ng = S.gemAt.length; if (ng) { var gotN = S.gemAt.filter(Boolean).length; text('\u25c6 ' + gotN + ' / ' + ng, W / 2 + 70 + (S.level.poles.length - 1) * 22, 37, 20, gotN === ng ? '#ffd66e' : '#9fd8ff', 'left', true); }
     if (S.type === 'P') { // one dot for every stone
       var pn = S.pp.n, stp = Math.min(24, 360 / pn), px0 = W / 2 - (pn - 1) * stp / 2;
@@ -1468,21 +1527,23 @@
     ctx.restore(); TS = ts;
     button(BTN.say, 'say'); button(BTN.hint, 'hint'); button(BTN.restart, 'restart'); button(BTN.sound, 'sound', S.sound);
     // Little Light's tip: on a tablet it has its own place under the painting, and stays there to be read again
-    var age = S.t - S.msgT, keep = band ? 0.62 : 0; if (S.msg && (age < 6 || band) && !S.won) { var a = Math.max(keep, Math.min(1, age * 3) * Math.min(1, (6 - age) * 2)), fs2 = band ? 26 : fz(20), ph = band ? 56 : 42; ctx.globalAlpha = a; ctx.font = fs2 + 'px Georgia, serif'; var w = ctx.measureText(S.msg).width + 52;
-      var my = band ? 720 + (YO - ph) / 2 : S.type === 'W' ? 646 : top + 104 * F; ctx.fillStyle = 'rgba(20,18,46,.8)'; roundRect(W / 2 - w / 2, my, w, ph, ph / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); TS = 1; text(S.msg, W / 2, my + ph / 2, fs2, '#fff3d6', 'center'); TS = ts; ctx.globalAlpha = 1; }
+    var age = S.t - S.msgT, keep = band ? 0.62 : 0; if (S.msg && (age < 6 || band) && !S.won) { var a = Math.max(keep, Math.min(1, age * 3) * Math.min(1, (6 - age) * 2)), fs2 = band ? 26 : fz(20), ph = band ? 56 : 42; ctx.globalAlpha = a; ctx.font = fs2 + 'px ' + FONT; var w = ctx.measureText(S.msg).width + 52;
+      var my = band ? 720 + (YO - ph) / 2 : S.type === 'W' ? 646 : top + 104 * F; ctx.fillStyle = 'rgba(3,40,38,.45)'; roundRect(W / 2 - w / 2, my + 4, w, ph, ph / 2); ctx.fill(); ctx.fillStyle = '#fcefd7'; roundRect(W / 2 - w / 2, my, w, ph, ph / 2); ctx.fill(); ctx.strokeStyle = '#05625e'; ctx.lineWidth = 2.5; ctx.stroke(); label(S.msg, W / 2, my + ph / 2 + 1.5, fs2, '#12403d', 600); ctx.globalAlpha = 1; }
   }
-  function pill(b, label, big) { ctx.fillStyle = 'rgba(20,18,46,.82)'; roundRect(b[0], b[1], b[2], b[3], Math.min(24, b[3] / 2)); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke(); var ts = TS; if (b === UI.back) TS = 1; text(label, b[0] + b[2] / 2, b[1] + b[3] / 2 + 1, big ? 26 : b === UI.back ? 20 * F : 20, '#ffe2a0', 'center', true); TS = ts; }
+  function pill(b, label, big) { ctx.fillStyle = 'rgba(5,56,54,.92)'; roundRect(b[0], b[1], b[2], b[3], Math.min(28, b[3] / 2)); ctx.fill(); ctx.strokeStyle = 'rgba(250,184,44,.95)'; ctx.lineWidth = 2.5; ctx.stroke(); var ts = TS; if (b === UI.back) TS = 1; text(label, b[0] + b[2] / 2, b[1] + b[3] / 2 + 2, big ? 26 : b === UI.back ? 20 * F : 20, '#fcefd7', 'center', true); TS = ts; }
+  function label(s, x, y, size, col, weight, align, maxW) { ctx.font = (weight || 700) + ' ' + size + 'px ' + FONT; if (maxW) { var w = ctx.measureText(s).width; if (w > maxW) ctx.font = (weight || 700) + ' ' + size * maxW / w + 'px ' + FONT; } ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); } // words on a cream card: crisp, no shadow
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function drawWin() {
-    var a = Math.min(1, (S.t - S.wonT - 2.6) * 1.6); if (a <= 0) return; ctx.globalAlpha = a; ctx.save(); if (S.type === 'W') ctx.translate(350, 0); else ctx.translate(0, 232);
-    ctx.fillStyle = 'rgba(18,14,40,.82)'; roundRect(W / 2 - 250, 250, 500, 210, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
-    text(S.li + 1 < S.levels.length ? (S.type === 'P' ? 'Every stone is glowing!' : S.type === 'C' ? 'The courtyard is glowing!' : S.type === 'W' ? 'The window is whole!' : S.type === 'R' ? 'You reached the lantern!' : S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : S.L.done, W / 2, 296, 32, '#ffe2a0', 'center', true);
+    var a = Math.min(1, (S.t - S.wonT - 1.2) * 2.2); if (a <= 0) return; ctx.globalAlpha = a; ctx.save(); if (S.type === 'W') ctx.translate(350, 0); else ctx.translate(0, 232);
+    ctx.fillStyle = 'rgba(3,40,38,.55)'; roundRect(W / 2 - 260, 250, 520, 224, 28); ctx.fill();
+    ctx.fillStyle = '#fcefd7'; roundRect(W / 2 - 260, 242, 520, 224, 28); ctx.fill(); ctx.strokeStyle = '#05625e'; ctx.lineWidth = 5; ctx.stroke();
+    label(S.li + 1 < S.levels.length ? (S.type === 'P' ? 'Every stone is glowing!' : S.type === 'C' ? 'The courtyard is glowing!' : S.type === 'W' ? 'The window is whole!' : S.type === 'R' ? 'You reached the lantern!' : S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : S.L.done, W / 2, 290, 33, '#05625e', 800, 'center', 470);
     var stars = starsNow();
-    for (var i = 0; i < 3; i++) { var x = W / 2 - 62 + i * 62, on = i < stars, sc = on ? 1 + 0.08 * Math.sin(S.t * 5 + i) : 1; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, 356, 34, '255,200,90', 0.6); ctx.globalCompositeOperation = 'source-over'; }
-      ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.45)'; ctx.beginPath(); for (var k = 0; k < 10; k++) { var r = (k % 2 ? 9 : 21) * sc, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * r, 356 + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); }
+    for (var i = 0; i < 3; i++) { var x = W / 2 - 70 + i * 70, on = i < stars, pop = Math.max(0, Math.min(1, (S.t - S.wonT - 1.5 - i * 0.22) * 5)), sc = on ? (0.4 + 0.6 * pop) * (1 + 0.08 * Math.sin(S.t * 5 + i)) : 1;
+      ctx.fillStyle = on ? '#fab82c' : '#e3d6b8'; ctx.strokeStyle = on ? '#a86400' : '#c9bb9c'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); for (var k = 0; k < 10; k++) { var r = (k % 2 ? 11.5 : 25) * sc, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * r, 352 + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
     var ngw = S.gemAt.length, gw = S.gemAt.filter(Boolean).length, fl = S.flames + (S.flames === 1 ? ' flame left' : ' flames left');
-    text(S.type === 'P' ? S.pp.backs + (S.pp.backs === 1 ? ' step back' : ' steps back') + '   ' + fl : S.type === 'C' ? S.cq.lifts + (S.cq.lifts === 1 ? ' lamp lifted' : ' lamps lifted') + '   ' + fl : S.type === 'W' ? S.wq.wrong + (S.wq.wrong === 1 ? ' wrong try' : ' wrong tries') + '   ' + fl : S.type === 'R' ? '\u2726 ' + S.rc.got + ' of ' + S.level.sp.length + ' sparks   ' + S.rc.bumps + (S.rc.bumps === 1 ? ' bump' : ' bumps') : S.moves + (S.moves === 1 ? ' turn' : ' turns') + '   ' + fl + (ngw ? '   \u25c6 ' + gw + ' of ' + ngw + ' gems' : ''), W / 2, 402, 19, 'rgba(255,240,215,.85)', 'center');
-    if (S.t - S.wonT > 3.2) text(S.li + 1 < S.levels.length ? 'Tap to carry the light onward' : 'Tap for the lantern game', W / 2, 434, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center');
+    label(S.type === 'P' ? S.pp.backs + (S.pp.backs === 1 ? ' step back' : ' steps back') + '   ' + fl : S.type === 'C' ? S.cq.lifts + (S.cq.lifts === 1 ? ' lamp lifted' : ' lamps lifted') + '   ' + fl : S.type === 'W' ? S.wq.wrong + (S.wq.wrong === 1 ? ' wrong try' : ' wrong tries') + '   ' + fl : S.type === 'R' ? '✦ ' + S.rc.got + ' of ' + S.level.sp.length + ' sparks   ' + S.rc.bumps + (S.rc.bumps === 1 ? ' bump' : ' bumps') : S.moves + (S.moves === 1 ? ' turn' : ' turns') + '   ' + fl + (ngw ? '   ◆ ' + gw + ' of ' + ngw + ' gems' : ''), W / 2, 402, 19, '#12403d', 600, 'center', 470);
+    if (S.t - S.wonT > 1.7) { ctx.globalAlpha = a * (0.65 + 0.35 * Math.sin(S.t * 4)); label(S.li + 1 < S.levels.length ? 'Tap to carry the light onward' : 'Tap for the lantern game', W / 2, 438, 21, '#8a4b00', 700); }
     ctx.restore(); ctx.globalAlpha = 1;
   }
   function rays(x, y, n, len, a, spin) { ctx.save(); ctx.translate(x, y); ctx.rotate(spin);
@@ -1494,10 +1555,10 @@
     if (S.type === 'W') return S.refills > 0 ? 1 : S.wq.wrong <= (d <= 1 ? 1 : 0) ? 3 : 2;
     if (S.type === 'R') return (S.refills > 0 || S.rc.tries > 0) ? 1 : (S.rc.bumps <= (d <= 1 ? 1 : 0) && S.rc.got >= Math.ceil(S.level.sp.length * 0.9)) ? 3 : 2;
     return S.refills > 0 ? 1 : (S.moves <= S.par + slack && gemsAll) ? 3 : 2; }
-  function drawFlame(x, y, on, i) {
+  function drawFlame(x, y, on, i, k) {
     var fl = on ? 1 + 0.12 * Math.sin(S.t * 9 + i * 1.9) : 0.85;
     if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 15, '255,170,60', 0.5); ctx.globalCompositeOperation = 'source-over'; }
-    ctx.save(); ctx.translate(x, y + 8); ctx.scale(fl, fl);
+    ctx.save(); ctx.translate(x, y + 8); ctx.scale(fl * (k || 1), fl * (k || 1));
     ctx.fillStyle = on ? '#ffb53a' : 'rgba(120,130,170,.4)'; ctx.beginPath(); ctx.moveTo(0, -19); ctx.bezierCurveTo(9, -9, 8, 0, 0, 0); ctx.bezierCurveTo(-8, 0, -9, -9, 0, -19); ctx.fill();
     if (on) { ctx.fillStyle = '#fff3c0'; ctx.beginPath(); ctx.moveTo(0, -11); ctx.bezierCurveTo(4, -6, 4, -1, 0, -1); ctx.bezierCurveTo(-4, -1, -4, -6, 0, -11); ctx.fill(); }
     ctx.restore();
@@ -1524,41 +1585,62 @@
     ctx.save(); ctx.translate(W / 2, 560); if (!M.done || S.t - M.doneT < 1.6) drawLittleLight(0, 0, M.done ? 'cheer' : ''); ctx.restore();
   }
   // a small sign for each kind of game: a mirror, a path of stones, a running flame
-  function kindIcon(t, x, y, on, next) {
-    if (next) { ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + 0.5 * Math.sin(S.t * 4)) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 26, 0, 6.283); ctx.stroke(); }
-    ctx.fillStyle = on ? '#ffd66e' : 'rgba(20,18,46,.9)'; ctx.beginPath(); ctx.arc(x, y, 21, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke();
-    var col = on ? '#5a3605' : '#ffe2a0'; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  function kindGlyph(t, x, y, col) { // the small sign of a step: a kind of game, the story, or the questions
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     if (t === 'M') { ctx.beginPath(); ctx.moveTo(x - 9, y + 9); ctx.lineTo(x + 9, y - 9); ctx.stroke(); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 13, y); ctx.lineTo(x - 2, y); ctx.moveTo(x, y - 2); ctx.lineTo(x, y - 13); ctx.stroke(); }
     else if (t === 'P') { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 9, y + 7); ctx.lineTo(x, y + 7); ctx.lineTo(x, y - 6); ctx.lineTo(x + 9, y - 6); ctx.stroke(); [[-9, 7], [0, 7], [0, -6], [9, -6]].forEach(function (q) { ctx.beginPath(); ctx.arc(x + q[0], y + q[1], 3.6, 0, 6.283); ctx.fill(); }); }
     else if (t === 'C') { ctx.lineWidth = 1.8; ctx.strokeRect(x - 11, y - 11, 22, 22); ctx.beginPath(); ctx.moveTo(x - 11, y - 3.5); ctx.lineTo(x + 11, y - 3.5); ctx.moveTo(x - 11, y + 4); ctx.lineTo(x + 11, y + 4); ctx.moveTo(x - 3.5, y - 11); ctx.lineTo(x - 3.5, y + 11); ctx.moveTo(x + 4, y - 11); ctx.lineTo(x + 4, y + 11); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 4.2, 0, 6.283); ctx.fill(); }
     else if (t === 'W') { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 9, y + 12); ctx.lineTo(x - 9, y - 3); ctx.quadraticCurveTo(x - 9, y - 13, x, y - 13); ctx.quadraticCurveTo(x + 9, y - 13, x + 9, y - 3); ctx.lineTo(x + 9, y + 12); ctx.closePath(); ctx.stroke(); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - 13); ctx.lineTo(x, y + 12); ctx.moveTo(x - 9, y - 2); ctx.lineTo(x + 9, y - 2); ctx.moveTo(x - 9, y + 5); ctx.lineTo(x + 9, y + 5); ctx.stroke(); }
+    else if (t === 'S') { ctx.lineWidth = 2.2; roundRect(x - 13, y - 10, 26, 20, 5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 3.5, y - 5); ctx.lineTo(x + 5.5, y); ctx.lineTo(x - 3.5, y + 5); ctx.closePath(); ctx.fill(); } // the story: a small screen with a play sign
+    else if (t === 'Q') { ctx.font = '800 27px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', x, y + 2); }
     else { ctx.beginPath(); ctx.moveTo(x + 4, y - 11); ctx.bezierCurveTo(x + 11, y - 3, x + 10, y + 8, x + 4, y + 8); ctx.bezierCurveTo(x - 2, y + 8, x - 3, y - 3, x + 4, y - 11); ctx.fill(); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 12, y - 3); ctx.lineTo(x - 5, y - 3); ctx.moveTo(x - 13, y + 4); ctx.lineTo(x - 6, y + 4); ctx.stroke(); }
   }
+  function stepDot(t, x, y, state) { // done: teal with a gold tick. next: gold and a little larger. later: pale
+    var nx = state === 'next', dn = state === 'done', r = nx ? 31 : 26, pu = 0.5 + 0.5 * Math.sin(S.t * 4);
+    if (nx) { ctx.strokeStyle = 'rgba(250,184,44,' + (0.35 + 0.5 * pu) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r + 6 + 2 * pu, 0, 6.283); ctx.stroke(); }
+    ctx.fillStyle = nx ? '#a86400' : dn ? '#033f3c' : '#c9bb9c'; ctx.beginPath(); ctx.arc(x, y + 4, r, 0, 6.283); ctx.fill();
+    ctx.fillStyle = nx ? '#fab82c' : dn ? '#05625e' : '#fffdf6'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+    if (!nx && !dn) { ctx.strokeStyle = '#05625e'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    ctx.save(); ctx.translate(x, y); if (nx) ctx.scale(1.2, 1.2); kindGlyph(t, 0, 0, nx ? '#05403d' : dn ? '#fcefd7' : '#05625e'); ctx.restore();
+    if (dn) { ctx.fillStyle = '#fab82c'; ctx.beginPath(); ctx.arc(x + 19, y - 19, 11, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#fcefd7'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.strokeStyle = '#05403d'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + 14, y - 19); ctx.lineTo(x + 18, y - 15); ctx.lineTo(x + 24.5, y - 23); ctx.stroke(); }
+  }
   function drawStory() {
-    var l = LAND[S.card], done = S.done[S.card], im = done ? l.litI : l.bgI, a = Math.min(1, (S.t - S.cardT) * 2.5);
+    var l = LAND[S.card], done = S.done[S.card], im = done ? l.litI : l.bgI, a = Math.min(1, (S.t - S.cardT) * 2.5), PX = W / 2 - 390, PY = 104, PW = 780, PH = l.puzzle ? 520 : 430, HB = 118;
     if (im.ok) paint(im); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, -YO, W, VH); }
-    ctx.fillStyle = 'rgba(6,8,30,' + (l.puzzle ? 0.45 : 0.3) + ')'; ctx.fillRect(0, -YO, W, VH);
-    pill(UI.back, '\u2039 Map');
-    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(18,14,40,.86)'; roundRect(W / 2 - 360, 200, 720, l.puzzle ? 482 : 380, 28); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5; ctx.stroke();
-    text('Story ' + l.ep + '  \u00b7  ' + l.name, W / 2, 246, 22, 'rgba(255,240,215,.9)', 'center');
-    text(l.hook, W / 2, 304, 40, '#ffe2a0', 'center', true);
-    text(l.title, W / 2, 356, 22, 'rgba(255,243,214,.85)', 'center');
-    var wd = watched(l.ep), qd = quizDone(l.ep), newsOn = S.cardNews && S.t - S.cardNewsT < 6;
-    text(newsOn ? S.cardNews : !wd ? storyLine(l) : !qd ? 'Now answer the questions about the story.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : 'Now carry the light here.') : 'The light travels on.', W / 2, 416, 21, newsOn ? '#ffd66e' : '#fff3d6', 'center', newsOn);
-    text((wd ? '\u2713 Story watched' : (twoParts(l) && partsSeen(l.ep)) ? '\u25cb Story: part one watched' : '\u25cb Story') + '     ' + (qd ? '\u2713 Questions answered' : '\u25cb Questions'), W / 2, 450, 16, 'rgba(255,243,214,.75)', 'center');
-    var pu = 0.5 + 0.5 * Math.sin(S.t * 4), rs = placeIn(S.card), next = wd ? (!qd ? UI.quiz : UI.play) : !l.puzzle ? UI.watch : (rs >= 4 || (rs >= 2 && !partsSeen(l.ep))) ? UI.watch : UI.play;
-    ctx.globalCompositeOperation = 'lighter'; glow(ctx, next[0] + next[2] / 2, next[1] + next[3] / 2, 150, '255,190,80', 0.18 + 0.14 * pu); ctx.globalCompositeOperation = 'source-over';
-    pill(UI.watch, wd ? '\u25b6 Watch again' : !twoParts(l) ? '\u25b6 Watch the story' : partsSeen(l.ep) ? '\u25b6 Story, part two' : '\u25b6 Story, part one'); ctx.globalAlpha = a * (wd ? 1 : 0.5); pill(UI.quiz, qd ? 'Questions \u2713' : 'Questions'); ctx.globalAlpha = a; pill(UI.play, l.puzzle ? 'Play the games' : 'Carry the light on');
-    ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + 0.5 * pu) + ')'; ctx.lineWidth = 3.5; roundRect(next[0] - 4, next[1] - 4, next[2] + 8, next[3] + 8, 28); ctx.stroke();
-    if (l.puzzle) { text('Level', W / 2 - 200, 588, 18, 'rgba(255,243,214,.8)', 'center');
+    ctx.fillStyle = 'rgba(6,8,30,.4)'; ctx.fillRect(0, -YO, W, VH);
+    pill(UI.back, '‹ Map');
+    ctx.globalAlpha = a;
+    // the card: cream, with a teal frame and a teal band for the name of the story
+    ctx.fillStyle = 'rgba(3,40,38,.6)'; roundRect(PX, PY + 9, PW, PH, 30); ctx.fill();
+    ctx.fillStyle = '#fcefd7'; roundRect(PX, PY, PW, PH, 30); ctx.fill();
+    ctx.save(); roundRect(PX, PY, PW, PH, 30); ctx.clip(); ctx.fillStyle = '#05625e'; ctx.fillRect(PX, PY, PW, HB); ctx.restore();
+    ctx.strokeStyle = '#05625e'; ctx.lineWidth = 5; roundRect(PX, PY, PW, PH, 30); ctx.stroke();
+    label('Story ' + l.ep + '  ·  ' + l.name, W / 2, PY + 32, 20, '#fbd277', 700, 'center', PW - 60);
+    label(l.hook, W / 2, PY + 76, 40, '#fffdf4', 800, 'center', PW - 60);
+    label(l.title, W / 2, PY + HB + 30, 20, '#05625e', 600, 'center', PW - 60);
+    // the steps
+    var st = cardPlace(l), n = st.length, nextA = cardNext(l), wd = watched(l.ep), qd = quizDone(l.ep), rs = placeIn(S.card), gi = 0, allG = true, k;
+    if (l.puzzle) for (k = 0; k < 5; k++) if (!(ME && ME.stars[l.ep + '-' + k + '-' + (S.mode || 0)])) allG = false;
+    var x0 = W / 2 - (n - 1) / 2 * 92; ctx.strokeStyle = 'rgba(5,98,94,.35)'; ctx.lineWidth = 4; ctx.setLineDash([2, 9]); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, 318); ctx.lineTo(x0 + (n - 1) * 92, 318); ctx.stroke(); ctx.setLineDash([]);
+    st.forEach(function (kd, i) { var x = x0 + i * 92, state;
+      if (kd === 'S') state = nextA === 'watch' ? 'next' : wd ? 'done' : 'later';
+      else if (kd === 'Q') state = nextA === 'quiz' ? 'next' : qd ? 'done' : 'later';
+      else { var gd = !!(ME && ME.stars[l.ep + '-' + gi + '-' + (S.mode || 0)]); state = nextA === 'play' && !allG && gi === rs ? 'next' : gd ? 'done' : 'later'; kd = typeAt(S.card, gi); gi++; }
+      stepDot(kd, x, 318, state); });
+    // what comes next, in words
+    var newsOn = S.cardNews && S.t - S.cardNewsT < 6, line = newsOn ? S.cardNews : !wd ? storyLine(l) : !ready(l.ep) ? 'Now answer the questions about the story.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : allG ? 'Every game is done here.' : 'Now carry the light here.') : 'The light travels on.';
+    label(line, W / 2, 378, 21, newsOn ? '#8a4b00' : '#12403d', newsOn ? 700 : 600, 'center', PW - 70);
+    // one large button for the next step
+    var big = nextA === 'watch' ? 'Watch the story' : nextA === 'quiz' ? 'Questions' : !l.puzzle ? 'Carry the light on' : allG ? 'Play again' : rs > 0 ? 'Play on' : 'Play';
+    goldButton(UI.play, big, 0.5 + 0.5 * Math.sin(S.t * 3), nextA !== 'quiz');
+    if (l.puzzle) { // the levels: smaller, under the button
       for (var mi = 0; mi < 3; mi++) { var mb = UI.modes[mi], locked = mi === 2 && !hardOpen(l.ep), sel = (S.mode || 0) === mi, cl = ME && ME.clear[l.ep + '-' + mi];
-        ctx.globalAlpha = a * (locked ? 0.45 : 1); ctx.fillStyle = sel ? 'rgba(255,214,120,.95)' : 'rgba(20,18,46,.82)'; roundRect(mb[0], mb[1], mb[2], mb[3], 22); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.font = 'bold 18px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = sel ? '#2a1a05' : '#ffe2a0'; ctx.fillText((locked ? '\uD83D\uDD12 ' : cl ? '\u2713 ' : '') + MODES[mi], mb[0] + mb[2] / 2, mb[1] + mb[3] / 2 + 1); }
+        ctx.globalAlpha = a * (locked ? 0.5 : 1); ctx.fillStyle = sel ? '#a86400' : '#05625e'; roundRect(mb[0], mb[1] + 4, mb[2], mb[3] - 4, 20); ctx.fill();
+        ctx.fillStyle = sel ? '#fab82c' : '#fffdf6'; roundRect(mb[0], mb[1], mb[2], mb[3] - 6, 20); ctx.fill(); if (!sel) { ctx.strokeStyle = '#05625e'; ctx.lineWidth = 2.5; ctx.stroke(); }
+        label((locked ? '🔒 ' : cl ? '✓ ' : '') + MODES[mi], mb[0] + mb[2] / 2, mb[1] + (mb[3] - 6) / 2 + 2, 20, sel ? '#05403d' : '#05625e', 700); }
       ctx.globalAlpha = a; }
-    if (l.puzzle) { text('Games', W / 2 - 200, 646, 18, 'rgba(255,243,214,.8)', 'center'); var li0 = S.card, nx = -1;
-      for (var gk = 0; gk < 5; gk++) { var gd = !!(ME && ME.stars[l.ep + '-' + gk + '-' + (S.mode || 0)]); if (!gd && nx < 0) nx = gk; kindIcon(typeAt(li0, gk), W / 2 - 96 + gk * 62, 646, gd, gk === nx); } }
     button(BTN.sound, 'say');
-    llAt(W / 2 - 438, 306, 0.92, done ? 'cheer' : '', 'still');
+    llAt(PX - 74, 452, 1.15, done ? 'cheer' : '', 'still');
     ctx.globalAlpha = 1;
   }
   // ---------- the camera over the journey map ----------
@@ -1583,7 +1665,7 @@
   function placesLit() { var n = lead(), c = 0; PLACE.forEach(function (p) { if (n >= p.need) c++; }); return c; }
   function camHome(snap) { var k = lead(), q = routeAt(k >= LAND.length ? RLEN : LAND[k].rd + 40); if (S.view === 'all') camTo(600, 432, ZALL, snap); else camTo(q[0], q[1] - 10, 2, snap); } // the camera follows the road, a little ahead of the story that is waiting
   function goMap(how) { // how: 'land' right after a finished land, 'quiet' when the child only steps back to look
-    S.screen = 'map'; setMode(); S.mapT = S.t; S.cele = null; S.drag = null; S.earnOpen = false; earn.style.display = 'none'; stopMusic(); if (how === 'quiet') hush();
+    S.screen = 'map'; setMode(); S.mapT = S.t; S.cele = null; S.drag = null; S.earnOpen = false; earn.style.display = 'none'; S.pauseOpen = false; pause.style.display = 'none'; stopMusic(); if (how === 'quiet') hush();
     var lc = placesLit();
     if (ME) { if (ME.seen === undefined) { ME.seen = Math.min(lc, PLACE.length - 1); savePlayers(); } // a returning player does not sit through every place again: only the ending, once
       if (lc > ME.seen) S.cele = { k: ME.seen, to: lc, phase: 'go', t0: S.t }; }
@@ -1638,7 +1720,7 @@
     q = m2s(START); var lh = 46 * z, lw = IMG.lanOn.ok ? lh * IMG.lanOn.naturalWidth / IMG.lanOn.naturalHeight : lh * 0.5;
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, q[0], q[1], 62 * z * (1 + 0.05 * Math.sin(S.t * 2)), '255,200,100', 0.42); rays(q[0], q[1], 9, 70 * z, 0.06, S.t * 0.05); ctx.globalCompositeOperation = 'source-over';
     if (IMG.lanOn.ok) ctx.drawImage(IMG.lanOn, q[0] - lw / 2, q[1] - lh * 0.55, lw, lh);
-    if (labels) PLACE.forEach(function (p) { var s = m2s([p.x, p.y]), ww = p.w * z, fs = Math.round(15 * zf); ctx.font = 'bold ' + fs + 'px Georgia, serif';
+    if (labels) PLACE.forEach(function (p) { var s = m2s([p.x, p.y]), ww = p.w * z, fs = Math.round(15 * zf); ctx.font = 'bold ' + fs + 'px ' + FONT;
       var tw = ctx.measureText(p.name).width, bw = tw + 18 * zf, bh = fs + 10 * zf, hp = p.im.ok ? ww * p.im.naturalHeight / p.im.naturalWidth : ww * 0.82, bx = p.side === 1 ? s[0] + ww / 2 + 3 * zf : p.side === -1 ? s[0] - ww / 2 - 3 * zf - bw : s[0] - bw / 2, by = p.side === 2 ? s[1] + hp * 0.14 + 2 * zf : p.side === -2 ? s[1] - hp * 0.86 - bh - 2 * zf : s[1] - 20 * z - bh / 2, on = p.glow > 0.5;
       ctx.fillStyle = on ? 'rgba(255,246,220,.94)' : 'rgba(22,22,56,.8)'; roundRect(bx, by, bw, bh, bh / 2); ctx.fill(); ctx.strokeStyle = on ? 'rgba(160,104,20,.95)' : 'rgba(190,200,240,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = on ? '#4a2c04' : 'rgba(225,232,255,.88)'; ctx.fillText(p.name, bx + bw / 2, by + bh / 2 + 1); p.lb = [bx, by, bw, bh]; });
@@ -1648,7 +1730,7 @@
     var zf = Math.sqrt(CAM.z / ZALL), cur = S.cele ? -1 : S.done.indexOf(false); S.labelBox = null;
     var lab = false; // the label of the waiting story: its spot is chosen first, so its joining line can be drawn under the lanterns
     if (cur >= 0) { lab = true; var l = LAND[cur], c = m2s(l.map);
-      ctx.font = 'bold 22px Georgia, serif'; var lw = Math.max(ctx.measureText(l.hook).width, 190) + 40, bx = 0, by = 0, bestS = 1e9, bestK = 0, z = CAM.z;
+      ctx.font = 'bold 22px ' + FONT; var lw = Math.max(ctx.measureText(l.hook).width, 190) + 40, bx = 0, by = 0, bestS = 1e9, bestK = 0, z = CAM.z;
       // the label looks for a free spot: not over other lanterns, not over a place, not over Little Light
       var LL = llSpot(c, cur);
       var score = function (q) { var x2 = Math.max(16, Math.min(W - 16 - lw, q[0])), y2 = Math.max(116, Math.min(H - 134, q[1])), sc = Math.abs(x2 - q[0]) + Math.abs(y2 - q[1]);
@@ -1669,7 +1751,7 @@
       cands = cands.concat(far.map(function (q, k) { var r = score(q); r[0] += (k < 4 ? 70 : 24) + Math.hypot(r[1] + lw / 2 - c[0], r[2] + 30 - c[1]) * 0.06; if (r[0] < 420) r[0] += lineCost(r); return r; }));
       cands.forEach(function (q, k) { if (q[0] < bestS) { bestS = q[0]; bestK = k; } });
       if (S.lab && S.lab.cur === cur && cands[S.lab.k][0] < bestS + 120) bestK = S.lab.k; S.lab = { cur: cur, k: bestK }; bx = cands[bestK][1]; by = cands[bestK][2];
-      if (bestK >= 10) { var ex = Math.max(bx, Math.min(bx + lw, c[0])), ey = Math.max(by, Math.min(by + 60, c[1])), el = Math.hypot(ex - c[0], ey - c[1]) || 1, er = 30 * zf; ctx.beginPath(); ctx.moveTo(c[0] + (ex - c[0]) / el * er, c[1] + (ey - c[1]) / el * er); ctx.lineTo(ex, ey); ctx.strokeStyle = 'rgba(20,18,46,.55)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = 'rgba(255,224,150,.95)'; ctx.lineWidth = 2; ctx.stroke(); } }
+      if (bestK >= 10) { var ex = Math.max(bx, Math.min(bx + lw, c[0])), ey = Math.max(by, Math.min(by + 60, c[1])), el = Math.hypot(ex - c[0], ey - c[1]) || 1, er = 30 * zf; ctx.beginPath(); ctx.moveTo(c[0] + (ex - c[0]) / el * er, c[1] + (ey - c[1]) / el * er); ctx.lineTo(ex, ey); ctx.strokeStyle = 'rgba(5,56,54,.55)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = 'rgba(255,224,150,.95)'; ctx.lineWidth = 2; ctx.stroke(); } }
     LAND.forEach(function (l, i) {
       var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], isCur = i === cur, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4), lit = S.done[i] && S.tip >= l.rd - 2;
       if (c[0] < -60 || c[0] > W + 60 || c[1] < -60 || c[1] > H + 60) return;
@@ -1683,13 +1765,13 @@
       if (watched(l.ep) && quizDone(l.ep)) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0] + r * 0.8, c[1] - r * 0.9, 12, '255,240,170', 0.8); ctx.globalCompositeOperation = 'source-over'; text('\u2605', c[0] + r * 0.8, c[1] - r * 0.9, 15, '#fff6cf', 'center', true); }
     });
     if (lab) {
-      ctx.fillStyle = 'rgba(20,18,46,.92)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
+      ctx.fillStyle = 'rgba(5,56,54,.92)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
       text(l.hook, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.ep + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
       llAt(LL[0], LL[1] + 3, 0.47, '', 'still'); }
     else if (!S.cele && lead() >= LAND.length) { var e = llSpot(m2s(LAND[LAND.length - 1].map), -1); llAt(e[0], e[1] + 3, 0.47, 'cheer', 'still'); }
   }
-  function ribbon(y, big, small, a) { ctx.globalAlpha = a; ctx.font = 'bold 40px Georgia, serif'; var w = Math.max(ctx.measureText(big).width, small ? 300 : 0) + 110, h = small ? 108 : 76;
-    ctx.fillStyle = 'rgba(18,14,40,.9)'; roundRect(W / 2 - w / 2, y, w, h, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.95)'; ctx.lineWidth = 2.5; ctx.stroke();
+  function ribbon(y, big, small, a) { ctx.globalAlpha = a; ctx.font = 'bold 40px ' + FONT; var w = Math.max(ctx.measureText(big).width, small ? 300 : 0) + 110, h = small ? 108 : 76;
+    ctx.fillStyle = 'rgba(5,50,48,.9)'; roundRect(W / 2 - w / 2, y, w, h, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.95)'; ctx.lineWidth = 2.5; ctx.stroke();
     text(big, W / 2, y + 40, 40, '#ffe2a0', 'center', true); if (small) text(small, W / 2, y + 82, 21, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
   var ZOOM = [W - 54, H - 40, 28];
   fit(); // sizes are set once every button exists
@@ -1741,10 +1823,10 @@
     ctx.fillStyle = '#ffd66e'; ctx.beginPath(); ctx.moveTo(kx, ky + 6); ctx.lineTo(kx + 5, ky - 6); ctx.lineTo(kx - 5, ky - 6); ctx.closePath(); ctx.fill(); plain('N', kx, ky + 15, 13, '#ffe2a0');
     ctx.restore(); TS = ts0;
     var fa = S.follow ? S.t - S.follow : 99; if (fa > 0 && fa < 5) { var a = Math.min(1, fa * 2) * Math.min(1, (5 - fa) * 1.5); ctx.globalCompositeOperation = 'lighter'; var fy0 = H > 800 ? H - 210 : 610; glow(ctx, 790, fy0, 250, '255,200,90', 0.14 * a); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', 790, fy0, 50, 'rgba(255,226,160,' + a + ')', 'center', true); }
-    var ma = S.mapMsg ? S.t - S.mapMsgT : 99; if (ma < 9) { ctx.globalAlpha = Math.min(1, ma * 2) * Math.min(1, (9 - ma) * 1.5); ctx.font = fz(20) + 'px Georgia, serif'; var mw = ctx.measureText(S.mapMsg).width + 48; ctx.fillStyle = 'rgba(20,18,46,.9)'; roundRect(W / 2 - mw / 2, H - 132, mw, 46, 23); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); text(S.mapMsg, W / 2, H - 108, 20, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
-    if (ME) { var pf = fz(17), phh = 38 * F; ctx.font = pf + 'px Georgia, serif'; var pt = ME.name + '  ·  ★ ' + totalStars() + '  ·  lanterns ' + lanterns() + '  ·  change player', pw = ctx.measureText(pt).width + 36, px = ZOOM[0] - ZOOM[2] - 18 - pw, py = ZOOM[1] - phh / 2; ctx.fillStyle = 'rgba(20,18,46,.84)'; roundRect(px, py, pw, phh, phh / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, px + 18, py + phh / 2 + 1, 17, '#fff3d6', 'left'); S.whoBtn = [px, py, pw, phh]; }
+    var ma = S.mapMsg ? S.t - S.mapMsgT : 99; if (ma < 9) { ctx.globalAlpha = Math.min(1, ma * 2) * Math.min(1, (9 - ma) * 1.5); ctx.font = fz(20) + 'px ' + FONT; var mw = ctx.measureText(S.mapMsg).width + 48; ctx.fillStyle = 'rgba(5,56,54,.9)'; roundRect(W / 2 - mw / 2, H - 132, mw, 46, 23); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); text(S.mapMsg, W / 2, H - 108, 20, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
+    if (ME) { var pf = fz(17), phh = 38 * F; ctx.font = pf + 'px ' + FONT; var pt = ME.name + '  ·  ★ ' + totalStars() + '  ·  lanterns ' + lanterns() + '  ·  change player', pw = ctx.measureText(pt).width + 36, px = ZOOM[0] - ZOOM[2] - 18 - pw, py = ZOOM[1] - phh / 2; ctx.fillStyle = 'rgba(5,56,54,.84)'; roundRect(px, py, pw, phh, phh / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, px + 18, py + phh / 2 + 1, 17, '#fff3d6', 'left'); S.whoBtn = [px, py, pw, phh]; }
     // look closer, or see the whole journey
-    ctx.save(); ctx.translate(ZOOM[0], ZOOM[1]); ctx.scale(F, F); var zb = [0, 0, 28]; ctx.fillStyle = 'rgba(20,18,46,.84)'; ctx.beginPath(); ctx.arc(zb[0], zb[1], zb[2], 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.translate(ZOOM[0], ZOOM[1]); ctx.scale(F, F); var zb = [0, 0, 28]; ctx.fillStyle = 'rgba(5,56,54,.84)'; ctx.beginPath(); ctx.arc(zb[0], zb[1], zb[2], 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(zb[0] - 3, zb[1] - 3, 10, 0, 6.283); ctx.moveTo(zb[0] + 5, zb[1] + 5); ctx.lineTo(zb[0] + 13, zb[1] + 13); ctx.moveTo(zb[0] - 8, zb[1] - 3); ctx.lineTo(zb[0] + 2, zb[1] - 3); if (S.view === 'all') { ctx.moveTo(zb[0] - 3, zb[1] - 8); ctx.lineTo(zb[0] - 3, zb[1] + 2); } ctx.stroke(); ctx.restore();
   }
   function celeNext() { var c = S.cele; if (!c) return; if (c.k + 1 < c.to) { c.k++; c.phase = 'go'; c.t0 = S.t; return; }
@@ -1781,27 +1863,77 @@
     ctx.save(); ctx.translate(150, 610); drawLittleLight(0, 0, 'cheer'); ctx.restore();
   }
   // ---------- the opening: the whole journey, still in the dark ----------
+  // ---------- the start page ----------
+  // Little Light walks in along the caravan road. Each lantern it passes wakes up and the night turns warm. Play is there from the first moment.
+  var TP = { t0: -1, l1: -1, l2: -1, off: null, octx: null, trail: [], hop: 0 }, TROAD = null;
+  var CALM = false; try { CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  function tpXY(px, py) { var k = H / 720; return [W / 2 + (px - 640) * k, py * k]; } // a point of the painting, on the start page
+  function tpLL() { // Little Light on the start page: the middle of the ball of light, the size, and whether the walk is over
+    var k = H / 720, sc = 1.6 * (1 + (k - 1) * 0.6), fy = BEGIN[1] - 16 * F, tt = TP.t0 < 0 ? 0 : S.t - TP.t0, u = CALM ? 1 : Math.max(0, Math.min(1, (tt - 0.4) / 3.4)), e = 1 - Math.pow(1 - u, 1.6), x0 = -70 * sc;
+    return { x: x0 + (W / 2 - x0) * e, y: fy - 61 * sc, k: sc, here: u >= 1, tt: tt, ta: 3.8 };
+  }
+  function goldButton(b, label, pu, icon) { // the one large button of a screen
+    var x = b[0], y = b[1], w = b[2], h = b[3], r = h / 2, lip = h * 0.085, cx = x + w / 2, cy = y + h / 2;
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, cx, cy + lip, w * 0.62, '255,196,90', 0.16 + 0.12 * pu); ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(4,6,24,.38)'; roundRect(x + 2, y + lip * 2.2, w - 4, h, r); ctx.fill();
+    ctx.fillStyle = '#a86400'; roundRect(x, y + lip, w, h, r); ctx.fill();
+    var g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#ffe08a'); g.addColorStop(0.5, '#fab82c'); g.addColorStop(1, '#f29f12'); ctx.fillStyle = g; roundRect(x, y, w, h, r); ctx.fill();
+    g = ctx.createLinearGradient(0, y, 0, y + h * 0.55); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; roundRect(x + h * 0.09, y + h * 0.07, w - h * 0.18, h * 0.5, h * 0.25); ctx.fill();
+    var fs = h * 0.5, iw = icon ? h * 0.26 : 0, gap = icon ? h * 0.17 : 0; ctx.font = '800 ' + fs + 'px ' + FONT; var tw = ctx.measureText(label).width, room = w - h * 0.7 - iw - gap; if (tw > room) { fs *= room / tw; ctx.font = '800 ' + fs + 'px ' + FONT; tw = room; } var x0 = cx - (tw + iw + gap) / 2;
+    ctx.fillStyle = '#05403d';
+    if (icon) { ctx.beginPath(); ctx.moveTo(x0, cy - iw * 0.62); ctx.lineTo(x0 + iw, cy); ctx.lineTo(x0, cy + iw * 0.62); ctx.closePath(); ctx.lineJoin = 'round'; ctx.lineWidth = h * 0.05; ctx.strokeStyle = '#05403d'; ctx.stroke(); ctx.fill(); }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(label, x0 + iw + gap, cy + fs * 0.06);
+  }
   function drawTitle(dt) {
-    PLACE.forEach(function (p) { p.glow += (0 - p.glow) * Math.min(1, dt * 3); });
-    CAM.x = 600; CAM.y = 450; CAM.z = Math.min(W / MW, H / MH); // the whole map, like an old map lying on a table at night
-    drawWorld(0.72, 0, false);
-    // one spark runs the whole road, again and again: from the first lantern to the end of the journey
-    ctx.globalCompositeOperation = 'lighter';
-    var d = (S.t * 170) % (RLEN + 700), k, q;
-    for (k = 0; k < 14; k++) { var dd = d - k * 13; if (dd > 0 && dd < RLEN) { q = m2s(routeAt(dd)); glow(ctx, q[0], q[1], (15 - k) * 1.1, k ? '255,214,130' : '255,252,235', 0.75 - k * 0.05); } }
-    q = m2s([PLACE[9].x, PLACE[9].y - 30]); var gl = 0.5 + 0.5 * Math.sin(S.t * 1.3), hit = Math.max(0, 1 - Math.abs(d - RLEN - 120) / 260); glow(ctx, q[0], q[1], 70 + 50 * hit, '255,214,130', 0.10 + 0.05 * gl + 0.3 * hit);
-    motes.forEach(function (m) { m.x += 0.10 * m.s; m.y -= 0.07 * m.s; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; glow(ctx, m.x, m.y, 1.8 * m.s + 0.8, '255,238,200', 0.10 + 0.12 * Math.sin(S.t * 2 + m.p)); });
-    ctx.globalCompositeOperation = 'source-over';
-    var g = ctx.createLinearGradient(0, 0, 0, 190); g.addColorStop(0, 'rgba(6,8,30,.8)'); g.addColorStop(1, 'rgba(6,8,30,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 190);
-    ctx.globalAlpha = Math.min(1, Math.max(0, (S.t - 0.6) / 1.6));
-    text('Journey of Light', 480, 62, 62, '#ffe2a0', 'center', true);
-    text('Follow the Light, one story at a time', 480, 114, 24, '#fff3d6', 'center');
-    var pu = 0.5 + 0.5 * Math.sin(S.t * 3);
-    ctx.fillStyle = 'rgba(24,18,46,.9)'; roundRect(BEGIN[0], BEGIN[1], BEGIN[2], BEGIN[3], BEGIN[3] / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,' + (0.7 + 0.3 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
-    text('Begin', W / 2, BEGIN[1] + BEGIN[3] / 2 + 1, 32 * F, '#ffe2a0', 'center', true);
-    ctx.globalAlpha = 1;
-    text('Preview 28. Sound starts when you tap.', W / 2, H - 22, 15, 'rgba(255,255,255,.55)', 'center');
-    if (window.JOL && window.JOL.saved) text('\u2713 Saved on this device: the games play without internet', W / 2, H - 46, 15, 'rgba(255,226,160,.8)', 'center');
+    var k = H / 720, f = F, road = TROAD || (TROAD = LAND.filter(function (l) { return l.bg === 's7.jpg'; })[0]), dark = road.bgI, lit = road.litI, px = W / 2 - W * k / 2;
+    var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1238'); g.addColorStop(1, '#1b2350'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    var ready = dark.ok && lit.ok; if (ready && TP.t0 < 0) { TP.t0 = S.t; if (CALM) TP.l1 = TP.l2 = S.t - 9; }
+    var L = tpLL(), tt = L.tt, L1 = tpXY(381, 163), L2 = tpXY(960, 216);
+    if (ready) {
+      ctx.drawImage(dark, px, 0, W * k, H);
+      if (TP.l1 < 0 && L.x > L1[0] - 24) { TP.l1 = S.t; if (AC) sfxChime(0); }
+      if (TP.l2 < 0 && tt > L.ta + 1) { TP.l2 = S.t; if (AC) sfxChime(2); }
+      var a1 = TP.l1 < 0 ? 0 : Math.min(1, (S.t - TP.l1) / 2.6), a2 = TP.l2 < 0 ? 0 : Math.min(1, (S.t - TP.l2) / 2.6);
+      if (a2 >= 1) ctx.drawImage(lit, px, 0, W * k, H);
+      else { // the warm painting shows through soft rounds of light: one around Little Light, and one that grows from each lantern that is awake
+        var o = TP.off; if (!o || o.width !== cv.width || o.height !== cv.height) { o = TP.off = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; TP.octx = o.getContext('2d'); }
+        var oc = TP.octx, sx = cv.width / W; oc.setTransform(sx, 0, 0, sx, 0, 0); oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, W, H);
+        var round = function (x, y, r) { if (r <= 1) return; var gg = oc.createRadialGradient(x, y, r * 0.4, x, y, r); gg.addColorStop(0, 'rgba(0,0,0,1)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); oc.fillStyle = gg; oc.fillRect(x - r, y - r, r * 2, r * 2); };
+        round(L.x, L.y + 30 * L.k, 340 * k * Math.min(1, tt / 0.8));
+        round(L1[0], L1[1], a1 > 0 ? 210 * k * Math.min(1, a1 * 5) + 230 * k * a1 + 2600 * a2 * a2 : 0); // the first lantern warms its own corner; the whole night turns warm when the far one wakes
+        round(L2[0], L2[1], a2 > 0 ? 210 * k * Math.min(1, a2 * 5) + 2600 * a2 * a2 : 0);
+        oc.globalCompositeOperation = 'source-in'; oc.drawImage(lit, px, 0, W * k, H);
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(o, 0, 0); ctx.restore();
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      [[L1, TP.l1], [L2, TP.l2]].forEach(function (q, i) { if (q[1] < 0) return; var age = S.t - q[1], fl = 0.5 + 0.5 * Math.sin(S.t * 2.3 + i * 2); glow(ctx, q[0][0], q[0][1], 130 * k, '255,196,96', 0.09 + 0.07 * fl); if (age < 0.9) glow(ctx, q[0][0], q[0][1], (60 + 280 * age) * k, '255,230,160', 0.6 * (1 - age / 0.9)); });
+      // the steps of Little Light stay on the sand as a path of small lights
+      if (!CALM && tt > 0.4 && !L.here) { var last = TP.trail[TP.trail.length - 1]; if (!last || L.x - last[0] > 36 * L.k) TP.trail.push([L.x - 10 * L.k, L.y + (66 + (TP.trail.length % 2 ? 5 : -4)) * L.k, S.t]); }
+      TP.trail.forEach(function (p, i) { var age = S.t - p[2], a = Math.min(1, age * 3) * (0.34 + 0.2 * Math.sin(S.t * 2.4 + i * 1.3) + 0.46 * Math.max(0, 1 - age / 3)); glow(ctx, p[0], p[1], 16 * L.k, '255,214,130', a * 0.45); glow(ctx, p[0], p[1], 4.2 * L.k, '255,250,225', a); });
+      motes.forEach(function (m) { m.x += 0.10 * m.s; m.y -= 0.07 * m.s; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; glow(ctx, m.x, m.y, 1.8 * m.s + 0.8, '255,238,200', 0.10 + 0.12 * Math.sin(S.t * 2 + m.p)); });
+      // a spark flies from Little Light to the far lantern
+      var su = (tt - L.ta - 0.3) / 0.7; if (!CALM && su > 0 && su < 1.25) { var ax = L.x, ay = L.y - 84 * L.k, mx = (ax + L2[0]) / 2, my = Math.min(ay, L2[1]) - 150 * k;
+        for (var j = 0; j < 10; j++) { var v = su - j * 0.035; if (v <= 0 || v >= 1) continue; var w1 = 1 - v, sxp = w1 * w1 * ax + 2 * w1 * v * mx + v * v * L2[0], syp = w1 * w1 * ay + 2 * w1 * v * my + v * v * L2[1]; glow(ctx, sxp, syp, (20 - j * 1.6) * k, j ? '255,214,130' : '255,252,235', 0.8 - j * 0.07); } }
+      ctx.globalCompositeOperation = 'source-over';
+      var cheer = !CALM && L.here && tt > L.ta && tt < L.ta + 1.7;
+      if (!CALM && L.here && tt > L.ta + 4 && tt - TP.hop > 7) { TP.hop = tt; S.llKick = S.t; } // a small hop now and then
+      ctx.save(); ctx.translate(L.x, L.y); ctx.scale(L.k, L.k); LLOOK = L.here && !cheer ? [0, 1, 1] : null; drawLittleLight(0, 0, cheer ? 'cheer' : '', ''); ctx.restore(); LLOOK = null;
+    }
+    // the name of the game, in the sky between the lantern and the moon
+    var tx = W / 2 - 31.5 * k, room = 393 * k - 34; ctx.font = '800 100px ' + FONT; var wmax = Math.max(ctx.measureText('Journey').width, ctx.measureText('of Light').width), ts = Math.min(118, 100 * room / wmax), y1 = 22 * k + ts * 0.56, y2 = y1 + ts * 0.9;
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, tx, y2, ts * 2.4, '255,186,80', 0.10); ctx.globalCompositeOperation = 'source-over';
+    var word = function (s, y, c0, c1) { ctx.font = '800 ' + ts + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = ts * 0.14;
+      ctx.strokeStyle = 'rgba(2,4,22,.45)'; ctx.strokeText(s, tx, y + ts * 0.075); ctx.strokeStyle = '#0a1442'; ctx.strokeText(s, tx, y);
+      var gg = ctx.createLinearGradient(0, y - ts * 0.42, 0, y + ts * 0.36); gg.addColorStop(0, c0); gg.addColorStop(1, c1); ctx.fillStyle = gg; ctx.fillText(s, tx, y); };
+    word('Journey', y1, '#fffdf4', '#f6e2b6'); word('of Light', y2, '#ffe28c', '#f5a51c');
+    // the maker's name
+    var ch = 34 * f; ctx.font = '700 ' + 17 * f + 'px ' + FONT; var cw = ctx.measureText('Siratic').width + 34 * f; ctx.fillStyle = 'rgba(5,64,61,.82)'; roundRect(22, 20, cw, ch, ch / 2); ctx.fill(); ctx.strokeStyle = 'rgba(250,184,44,.9)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fbd277'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Siratic', 22 + cw / 2, 20 + ch / 2 + 1.5 * f);
+    if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
+    goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
+    text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
+    text('Preview 29', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right');
+    if (window.JOL && window.JOL.saved) text('✓ Puzzles are saved on this device. Stories need the internet.', 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks
   window.__game = { view: function () { setMode(); var r = cv.getBoundingClientRect(); return { s: r.width / W, yo: YO, left: r.left, top: r.top, vh: VH, f: F }; }, ui: function () { return { BEGIN: BEGIN, ZOOM: ZOOM, BTN: BTN, who: S.whoBtn }; }, makeCode: makeCode, readCode: readCode,

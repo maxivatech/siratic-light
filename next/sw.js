@@ -2,7 +2,7 @@
 // The story videos stay on YouTube and are never stored here.
 var V = (self.location.search.match(/v=(\d+)/) || [0, '0'])[1];
 var SHELL = 'jol-shell-' + V, ART = 'jol-art-1';
-var CORE = ['./', 'index.html', 'core.js?v=' + V, 'quiz.js?v=' + V, 'voice.js?v=' + V, 'game.js?v=' + V, 'app.js?v=' + V, 'manifest.webmanifest', 'icon2-180.png', 'icon2-192.png'];
+var CORE = ['./', 'index.html', 'core.js?v=' + V, 'quiz.js?v=' + V, 'voice.js?v=' + V, 'game.js?v=' + V, 'app.js?v=' + V, 'manifest.webmanifest', 'icon2-180.png', 'icon2-192.png', 'fonts/baloo2-500.woff2', 'fonts/baloo2-700.woff2', 'fonts/baloo2-800.woff2'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) { return c.addAll(CORE.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });

@@ -3,6 +3,20 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 29 · 2026-12-14 · New look, new start page, calm sound (at /next/ only)
+- New start page: Little Light walks in along the caravan road, the lanterns wake one after the other, and a large Play button is ready from the first moment
+- New look everywhere: cream cards with a teal frame, gold for the main button, and one rounded typeface (Baloo 2, SIL Open Font License; the files are inside the game, so no font service is asked)
+- "Who is playing?": each player has a lantern of their own colour. A new player picks a lantern and taps an age; a name is welcome but not needed
+- Story card: the steps of a story in one row (two games, the story, the questions, three more games) and one large button for the next step; the levels are smaller, under it
+- Race the dawn never stops for a number question: a bump only slows Little Light. In the puzzles, a child who runs out of turns can answer a number question or start again with a hint
+- A game can wait: "Leave this game?" before going back to the map, and a run that is interrupted (another app, a call) waits until the child comes back
+- Window of light: every colour of glass also carries its own small sign, so the pieces can be matched without telling colours apart
+- Background sound is calm (the owner's choice): wind, a low hum and the chimes of the game. The plucked tune is gone
+- Smaller things: the game answers sooner after a win, larger flames in the counter, the sound switch is remembered, the story picture is never cut on a very wide window, two unused pictures are no longer downloaded, and the game no longer asks for a recording that is not there
+- The start page says plainly: "Puzzles are saved on this device. Stories need the internet."
+- Tests: `tests/next/ci.mjs` plays one whole story and the damaged-save checks; a workflow runs it on every change to next/
+- The live game at the main address is unchanged
+
 ## Preview 28 · 2026-12-13 · Little Light is a walking lantern (at /next/ only)
 - Little Light is now a small six-sided brass lantern with a round ball of light inside (two dot eyes and a smile), in place of the flame on a spouted oil lamp
 - The lantern walks on two short brass legs from stone to stone and runs in Race the dawn; its arms go up and the light shines out through small openings in the dome when it is happy

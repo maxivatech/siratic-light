@@ -1,0 +1,28 @@
+# Plays the preview (next/) in a real browser on every change: one whole story for a young and an older child, and the damaged-save checks.
+name: Preview tests (next)
+on:
+  push:
+    paths: ['next/**', 'tests/next/**', '.github/workflows/next-tests.yml']
+  pull_request:
+    paths: ['next/**', 'tests/next/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the browser
+        working-directory: tests/next
+        run: |
+          npm init -y > /dev/null
+          npm install playwright@1 --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Play one whole story and check the saves
+        working-directory: tests/next
+        run: node ci.mjs
