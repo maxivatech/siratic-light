@@ -3,7 +3,7 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
-## Preview 31 · 2026-12-25 · Story after four games, free choice of level, journey numbers, locked stories (at /next/ first)
+## Preview 31 · 2026-12-25 · Story after four games, free choice of level, journey numbers, locked stories (at /next/ first; moved to the main address the same day at the owner's word)
 - New order in every story (the owner's request): games 1 to 4, then the story and its questions, then the last game (race the dawn) to light the lantern
 - Levels: Easy, Medium and Hard are all open from the start; the "finish Medium to open Hard" lock is gone
 - After a win the child chooses: "Next game", or "Try it harder" for the same game one level up. A harder try is for that one game; the next game opens on the level chosen on the story card

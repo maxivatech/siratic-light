@@ -50,6 +50,8 @@
   var VALUE = ['Kindness', 'Knowledge', 'Hope', 'Forgiveness', 'Courage', 'Justice', 'Patience', 'Faith', 'Mercy', 'Unity'];
   LAND.forEach(function (l) { l.sg = 9; ROADS.forEach(function (r, k) { if (r.indexOf(l.ep) >= 0) l.sg = k; }); });
   LAND.sort(function (a, b) { return a.sg - b.sg || a.ep - b.ep; });
+  // What the child sees is the place of a story on the journey: 1, 2, 3 and so on along the roads. The channel's own story number (ep) stays inside, for the video and the book.
+  LAND.forEach(function (l, i) { l.no = i + 1; });
   // What Little Light teaches goes by how far the child has come, not by the story: the first lands explain the pieces one at a time.
   var TEACH = ['Tap a mirror to turn it. Send the light up to the lantern.', 'Tap a mirror to turn it. Send the light up to the lantern.', 'Rocks stop the light. Find a way around them.', 'New: the crystal lets light through and turns it too.', 'New: mirrors with iron bolts cannot be turned.', 'Use everything you have learned.'];
   var LATER = { 1: 'Take your time. Every turn counts.', 2: 'Look twice before you turn.', 3: 'A big yard needs a careful plan.', 4: 'A long road. Take it one turn at a time.', 5: 'Look at the whole board before you turn.', 6: 'Keep the plan in your head, not only in your fingers.' };
@@ -198,11 +200,14 @@
   // difficulty 0..4 = age group (6-7, 8-9, 10-12) plus the level the child picks (Easy, Medium, Hard)
   var MODES = ['Easy', 'Medium', 'Hard'];
   function group() { var a = ME ? ME.age : 8; return a <= 7 ? 0 : a <= 9 ? 1 : 2; }
-  function diff() { return Math.max(0, Math.min(4, group() + (S.mode || 0))); }
-  function hardOpen(ep) { return !!(ME && ME.clear && ME.clear[ep + '-1']); }
+  function modeNow() { return S.tryM != null ? S.tryM : (S.mode || 0); } // the level being played: the one the child chose, or one step harder for a single game ("Try it harder")
+  function diff() { return Math.max(0, Math.min(4, group() + modeNow())); }
+  function wonAt(ep, g, m) { return !!(ME && ME.stars[ep + '-' + g + '-' + m]); } // each level of a game keeps its own stars
+  function wonAny(ep, g) { return wonAt(ep, g, 0) || wonAt(ep, g, 1) || wonAt(ep, g, 2); }
+  function levelDone(ep, m) { for (var g = 0; g < 5; g++) if (!wonAt(ep, g, m)) return false; return true; }
   function lanterns() { var n = 0; if (ME && ME.lan) for (var k in ME.lan) n++; return n; }
   function endWarm() { var won = S.won; S.warm = false; if (ME) { ME.warm = true; savePlayers(); } stopMusic(); if (!won) { goMap('quiet'); return; }
-    var l = LAND[FIRST_PUZZLE]; S.resume = { land: FIRST_PUZZLE, li: 1 }; S.screen = 'story'; S.card = FIRST_PUZZLE; S.cardT = S.t; S.cardNews = ''; speak(['You did it!', 'Story ' + l.ep + '. ' + l.hook, storyLine(l)]); }
+    var l = LAND[FIRST_PUZZLE]; S.resume = { land: FIRST_PUZZLE, li: 1 }; S.screen = 'story'; S.card = FIRST_PUZZLE; S.cardT = S.t; S.cardNews = ''; speak(['You did it!', l.hook, storyLine(l)]); }
   function totalStars() { var n = 0; if (ME) for (var k in ME.stars) n += ME.stars[k]; return n; }
   function choosePlayer(p) {
     ME = p; PL.last = PL.players.indexOf(p); keepSafe(); if (!p.done || Array.isArray(p.done)) p.done = {}; if (!p.stars) p.stars = {}; if (!p.clear) p.clear = {}; if (!p.lan) p.lan = {}; if (!p.mode) p.mode = {};
@@ -344,7 +349,7 @@
   }
 
   function loadLevel(i, land) {
-    if (land !== undefined) S.land = land;
+    if (land !== undefined) { S.land = land; S.tryM = null; }
     S.L = LAND[S.land]; S.d = diff();
     S.levels = LANDS[S.L.p].tiers[S.d]; S.li = i; S.type = S.warm ? 'M' : typeAt(S.land, i); POLE = S.L.pole;
     if (S.type === 'M') S.level = S.levels[i];
@@ -461,12 +466,12 @@
 
   // ---------- input ----------
   var BTN = { sound: [W - 60, 40, 30], restart: [W - 130, 40, 30], hint: [W - 200, 40, 30], say: [W - 270, 40, 30] }; // large enough for small fingers on a tablet
-  // the story card: a row of steps (two games, the story, the questions, three more games) and one large button for the next step
-  var UI = { back: [20, 13, 140, 56], play: [W / 2 - 180, 414, 360, 92], watch: [W / 2 - 92 - 36, 318 - 36, 72, 72], quiz: [W / 2 - 36, 318 - 36, 72, 72], games: [],
+  // the story card: a row of steps (four games, the story, the questions, the last game) and one large button for the next step
+  var UI = { back: [20, 13, 140, 56], play: [W / 2 - 180, 414, 360, 92], watch: [W / 2 - 92 - 36, 304 - 36, 72, 72], quiz: [W / 2 - 36, 304 - 36, 72, 72], games: [],
     modes: [[W / 2 - 200, 540, 124, 56], [W / 2 - 62, 540, 124, 56], [W / 2 + 76, 540, 124, 56]], skip: [W - 190, H - 78, 164, 56] };
-  function cardSteps(l) { return l.puzzle ? ['G', 'G', 'S', 'Q', 'G', 'G', 'G'] : ['S', 'Q']; }
-  function cardNext(l) { var wd = watched(l.ep), rs = placeIn(S.card); return wd ? (!ready(l.ep) ? 'quiz' : 'play') : !l.puzzle ? 'watch' : (rs >= 4 || (rs >= 2 && !partsSeen(l.ep))) ? 'watch' : 'play'; }
-  function cardPlace(l) { var st = cardSteps(l), n = st.length, gi = 0; UI.games = []; st.forEach(function (k, i) { var x = W / 2 + (i - (n - 1) / 2) * 92, b = [x - 36, 318 - 36, 72, 72]; if (k === 'S') UI.watch = b; else if (k === 'Q') UI.quiz = b; else UI.games[gi++] = b; }); return st; }
+  function cardSteps(l) { return l.puzzle ? ['G', 'G', 'G', 'G', 'S', 'Q', 'G'] : ['S', 'Q']; }
+  function cardNext(l) { var wd = watched(l.ep), rs = placeIn(S.card); return wd ? (!ready(l.ep) ? 'quiz' : 'play') : !l.puzzle ? 'watch' : rs >= 4 ? 'watch' : 'play'; }
+  function cardPlace(l) { var st = cardSteps(l), n = st.length, gi = 0; UI.games = []; st.forEach(function (k, i) { var x = W / 2 + (i - (n - 1) / 2) * 92, b = [x - 36, 304 - 36, 72, 72]; if (k === 'S') UI.watch = b; else if (k === 'Q') UI.quiz = b; else UI.games[gi++] = b; }); return st; }
   function inBox(b, x, y) { return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]; }
   // the story's own video, shown inside the game (no link out)
   var vid = document.createElement('div');
@@ -480,12 +485,13 @@
   function partsSeen(ep) { return watched(ep) ? 2 : ((ME && ME.part && ME.part[ep]) || 0); }
   function markPart(l) { if (!ME) return; if (!ME.part) ME.part = {}; if (!ME.part[l.ep]) { ME.part[l.ep] = 1; savePlayers(); news('Part one is done! Play on to hear the rest of the story.'); } }
   function storyLine(l) { var ep = l.ep; if (watched(ep)) return !quizDone(ep) ? 'Now answer the questions about the story.' : l.puzzle ? 'Choose a level and play the games.' : 'Tap, carry the light on.';
-    if (!l.puzzle) return 'First, watch the story.'; if (!twoParts(l)) return placeIn(LAND.indexOf(l)) >= 2 ? 'Watch the story to open the last game.' : 'Play first! The story begins after two games.'; return partsSeen(ep) ? 'Play on! The rest of the story comes before the last puzzle.' : 'Play first! The story begins after two games.'; }
+    if (!l.puzzle) return 'First, watch the story.'; if (!twoParts(l)) return placeIn(LAND.indexOf(l)) >= 4 ? 'Watch the story to open the last game.' : 'Play first! The story comes after four games.'; return partsSeen(ep) ? 'Play on! The rest of the story comes before the last puzzle.' : 'Play first! The story begins after two games.'; }
   function quizDone(ep) { return !!(ME && ME.quiz && ME.quiz[ep]); }
   function placeIn(k) { // where the child is inside a story: the place kept from this visit, or else the first game not yet won on this level
     if (S.resume && S.resume.land === k) return S.resume.li;
     var l = LAND[k]; if (!l || !l.puzzle || !ME) return 0;
-    for (var g = 0, n = LANDS[l.p].tiers[0].length; g < n; g++) if (!ME.stars[l.ep + '-' + g + '-' + (S.mode || 0)]) return g;
+    var g, n = LANDS[l.p].tiers[0].length; for (g = 0; g < n; g++) if (!wonAny(l.ep, g)) return g; // a game is played once it was won on any level
+    for (g = 0; g < n; g++) if (!wonAt(l.ep, g, S.mode || 0)) return g; // every game played: go on with the first one still open on the chosen level
     return 0; }
   function markWatched(l) { if (!ME) return; if (!ME.watched) ME.watched = {}; if (!ME.watched[l.ep]) { ME.watched[l.ep] = true; news('You watched the story! The story lantern is lit.'); ME.stars['w' + l.ep] = 1; savePlayers(); } }
   var ytWait = null, VT = null;
@@ -799,7 +805,6 @@
       if (inBox(UI.back, x, y)) { goMap('quiet'); return; }
       if (inBtn(BTN.sound, x, y)) { speak(S.lastSaid, true); return; }
       if (cl.puzzle) for (var mi = 0; mi < 3; mi++) if (inBox(UI.modes[mi], x, y)) {
-        if (mi === 2 && !hardOpen(cl.ep)) { news('Finish Medium here to open Hard.'); tone(300, 0, 0.15, 0.1); return; }
         if (S.mode !== mi) { S.mode = mi; if (ME) { ME.mode[cl.ep] = mi; savePlayers(); } if (S.resume && S.resume.land === S.card) S.resume = null; sfxLit(mi); speak(MODES[mi]); }
         return; }
       cardPlace(cl);
@@ -825,8 +830,10 @@
       var pick = -1, pd = 34;
       LAND.forEach(function (l, i) { var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], d = Math.hypot(x - c[0], y - c[1]); if (open && d < pd) { pd = d; pick = i; } });
       if (pick < 0) { var cur = S.done.indexOf(false); if (cur >= 0 && S.labelBox && inBox(S.labelBox, x, y)) pick = cur; } // the label is tappable too
-      if (pick >= 0) { S.screen = 'story'; S.card = pick; S.cardT = S.t; S.cardNews = ''; sfxLit(2); var pl = LAND[pick]; S.mode = (ME && ME.mode[pl.ep]) || 0; if (S.mode === 2 && !hardOpen(pl.ep)) S.mode = 1;
-        speak(['Story ' + pl.ep + '. ' + pl.hook, storyLine(pl)]); }
+      if (pick >= 0) { S.lockTip = null; S.screen = 'story'; S.card = pick; S.cardT = S.t; S.cardNews = ''; sfxLit(2); var pl = LAND[pick]; S.mode = (ME && ME.mode[pl.ep]) || 0; S.tryM = null;
+        speak([pl.hook, storyLine(pl)]); }
+      if (pick < 0) { var lk = -1, ld = 30; LAND.forEach(function (l, i) { var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], d = Math.hypot(x - c[0], y - c[1]); if (!open && d < ld) { ld = d; lk = i; } });
+        if (lk >= 0) { S.lockTip = { i: lk, t: S.t }; S.mapMsg = LOCKED; S.mapMsgT = S.t; if (audio()) tone(300, 0, 0.15, 0.1); speak(LOCKED); return; } } // a locked story says its name, and what to do first
       if (pick < 0 && S.view !== 'all') S.drag = { x: x, y: y, cx: CT.x, cy: CT.y }; // drag to look around
       return;
     }
@@ -847,11 +854,14 @@
     if (inBtn(BTN.restart, x, y)) { var keepD = S.d; loadLevel(S.li); sfxTurn(); return; }
     if (inBox(UI.back, x, y) && !S.won) { if (S.warm) { endWarm(); return; } showPause('leave'); return; }
     if (S.won) {
-      if (S.t - S.wonT > 1.7) { if (S.li + 1 < S.levels.length) {
-          // one soft gate: the last puzzle of a story opens once its video has been watched
+      if (S.t - S.wonT > 1.7) {
+        // the child chooses what comes next: the same game one level harder, or the next game (a tap anywhere else goes on, too)
+        if (!S.warm && S.winBtn && S.winBtn.harder && inBox(S.winBtn.harder, x, y)) { S.tryM = Math.min(2, modeNow() + 1); sfxLit(S.tryM + 1); speak(MODES[S.tryM]); loadLevel(S.li); return; }
+        S.tryM = null;
+        if (S.li + 1 < S.levels.length) {
+          // one soft gate: the last game of a story opens once its video has been watched and its questions answered
           if (S.warm) { endWarm(); return; }
-          if (S.li + 1 === 2 && !watched(S.L.ep)) { S.resume = { land: S.land, li: 2 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); S.cardNews = 'Story time!'; S.cardNewsT = S.t; showVideo(S.L); }
-          else if (S.li + 1 === S.levels.length - 1 && !ready(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); var wl = S.L; if (watched(wl.ep)) { news('One game left! Answer the questions to open it.'); showQuiz(wl); } else { S.cardNews = 'One game left! First the story and its questions.'; S.cardNewsT = S.t; showVideo(wl); } }
+          if (S.li + 1 === S.levels.length - 1 && !ready(S.L.ep)) { S.resume = { land: S.land, li: S.li + 1 }; S.screen = 'story'; S.card = S.land; S.cardT = S.t; stopMusic(); var wl = S.L; if (watched(wl.ep)) { news('One game left! Answer the questions to open it.'); showQuiz(wl); } else { S.cardNews = 'Story time! Then the questions, and one last game.'; S.cardNewsT = S.t; showVideo(wl); } }
           else loadLevel(S.li + 1);
         } else if (S.warm) endWarm(); else { S.newLantern = finishLand(); startMemory(); } }
       return;
@@ -1052,7 +1062,7 @@
   }
   function winNow() {
     S.won = true; S.wonT = S.t; hush();
-    if (ME) { var sk = S.L.ep + '-' + S.li + '-' + (S.mode || 0); S.newStars = Math.max(0, starsNow() - (ME.stars[sk] || 0)); ME.stars[sk] = Math.max(ME.stars[sk] || 0, starsNow()); if (!ME.tut) ME.tut = {}; ME.tut[S.type] = 1; savePlayers(); }
+    if (ME) { var sk = S.L.ep + '-' + S.li + '-' + modeNow(); S.newStars = Math.max(0, starsNow() - (ME.stars[sk] || 0)); ME.stars[sk] = Math.max(ME.stars[sk] || 0, starsNow()); if (!ME.tut) ME.tut = {}; ME.tut[S.type] = 1; savePlayers(); }
     sfxWin(); speak(S.li + 1 < S.levels.length ? (S.type === 'P' ? 'Every stone is glowing! Well done.' : S.type === 'C' ? 'The whole courtyard is glowing! Well done.' : S.type === 'W' ? 'The window is whole! Look at the colours of the light.' : 'The lantern is lit! Well done.') : S.L.done);
     for (var q = 0; q < 5; q++) burst(200 + Math.random() * 880, 200 + Math.random() * 300, 30, q % 2 ? '255,230,150' : '160,230,255', 160);
   }
@@ -1558,7 +1568,7 @@
       if (on && !S.gemAt[i]) { burst(p[0], p[1], 14, '150,230,255', 110); if (audio()) { tone(1568, 0, 0.35, 0.12, 'sine'); tone(2093, 0.07, 0.4, 0.08, 'sine'); } }
       S.gemAt[i] = on; S.gemGlow[i] += ((on ? 1 : 0) - S.gemGlow[i]) * Math.min(1, dt * 8);
     });
-    if (!S.won && litCount === S.level.poles.length && S.reveal >= S.total) { S.won = true; S.wonT = S.t; if (ME) { var sk = S.L.ep + '-' + S.li + '-' + (S.mode || 0); S.newStars = Math.max(0, starsNow() - (ME.stars[sk] || 0)); ME.stars[sk] = Math.max(ME.stars[sk] || 0, starsNow()); savePlayers(); } sfxWin(); speak(S.li + 1 < S.levels.length ? 'The lantern is lit! Well done.' : S.L.done); for (var q = 0; q < 5; q++) burst(200 + Math.random() * 880, 200 + Math.random() * 300, 30, q % 2 ? '255,230,150' : '160,230,255', 160); }
+    if (!S.won && litCount === S.level.poles.length && S.reveal >= S.total) { S.won = true; S.wonT = S.t; if (ME) { var sk = S.L.ep + '-' + S.li + '-' + modeNow(); S.newStars = Math.max(0, starsNow() - (ME.stars[sk] || 0)); ME.stars[sk] = Math.max(ME.stars[sk] || 0, starsNow()); savePlayers(); } sfxWin(); speak(S.li + 1 < S.levels.length ? 'The lantern is lit! Well done.' : S.L.done); for (var q = 0; q < 5; q++) burst(200 + Math.random() * 880, 200 + Math.random() * 300, 30, q % 2 ? '255,230,150' : '160,230,255', 160); }
 
     // darkness layer with real light holes
     var lightFrac = S.litGlow.reduce(function (a, b) { return a + b; }, 0) / S.level.poles.length;
@@ -1631,7 +1641,7 @@
     else { var g = ctx.createLinearGradient(0, top, 0, top + 96 * F); g.addColorStop(0, 'rgba(8,8,28,.92)'); g.addColorStop(1, 'rgba(8,8,28,0)'); ctx.fillStyle = g; ctx.fillRect(0, top, W, 96 * F); }
     var ts = TS; TS = 1; pill(UI.back, '‹ Map');
     var gk = S.type === 'R' ? 1 : F, fn = Math.max(S.budget || 0, S.flames || 0), fsp = Math.min(34, 2 * ((W / 2 - 300 * F - 14) / gk) / Math.max(1, fn)), hw = S.type === 'R' ? 195 : Math.max(70, fn * fsp / 2 + 16), tx = 20 + 152 * F, room = W / 2 - hw * gk - tx - 14, // the long bar of the race keeps its size, so it never meets the name of the land or the buttons
-      l2 = [KIND[S.type], (S.li + 1) + ' of ' + S.levels.length], l2a = ['Story ' + S.L.ep, MODES[S.mode || 0]].concat(l2), l2b = [MODES[S.mode || 0]].concat(l2);
+      l2 = [KIND[S.type], (S.li + 1) + ' of ' + S.levels.length], l2a = ['Story ' + S.L.no, MODES[modeNow()]].concat(l2), l2b = [MODES[modeNow()]].concat(l2);
     ctx.font = 18 * F + 'px ' + FONT; var line = [l2a, l2b, l2].map(function (x) { return x.join('  ·  '); }).filter(function (x) { return ctx.measureText(x).width <= room; })[0] || l2[1];
     text(S.L.name, tx, top + 30 * F, S.type === 'R' ? 26 - 8 * (F - 1) : 26 * F, '#ffe2a0', 'left', true); text(line, tx, top + 60 * F, 18 * F, 'rgba(255,240,215,.85)');
     ctx.save(); ctx.translate(W / 2, top + (F - gk) * 20); ctx.scale(gk, gk); ctx.translate(-W / 2, 0); // the counters in the middle are drawn as before, only larger on a tablet
@@ -1672,16 +1682,23 @@
   function label(s, x, y, size, col, weight, align, maxW) { ctx.font = (weight || 700) + ' ' + size + 'px ' + FONT; if (maxW) { var w = ctx.measureText(s).width; if (w > maxW) ctx.font = (weight || 700) + ' ' + size * maxW / w + 'px ' + FONT; } ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); } // words on a cream card: crisp, no shadow
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function drawWin() {
-    var a = Math.min(1, (S.t - S.wonT - 1.2) * 2.2); if (a <= 0) return; ctx.globalAlpha = a; ctx.save(); if (S.type === 'W') ctx.translate(350, 0); else ctx.translate(0, 232);
-    ctx.fillStyle = 'rgba(3,40,38,.55)'; roundRect(W / 2 - 260, 250, 520, 224, 28); ctx.fill();
-    ctx.fillStyle = '#fcefd7'; roundRect(W / 2 - 260, 242, 520, 224, 28); ctx.fill(); ctx.strokeStyle = '#05625e'; ctx.lineWidth = 5; ctx.stroke();
-    label(S.li + 1 < S.levels.length ? (S.type === 'P' ? 'Every stone is glowing!' : S.type === 'C' ? 'The courtyard is glowing!' : S.type === 'W' ? 'The window is whole!' : S.type === 'R' ? 'You reached the lantern!' : S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : S.L.done, W / 2, 290, 33, '#05625e', 800, 'center', 470);
+    var a = Math.min(1, (S.t - S.wonT - 1.2) * 2.2); if (a <= 0) return; ctx.globalAlpha = a; ctx.save(); var tx = S.type === 'W' ? 350 : 0, ty = S.type === 'W' ? 0 : 196; ctx.translate(tx, ty);
+    ctx.fillStyle = 'rgba(3,40,38,.55)'; roundRect(W / 2 - 260, 250, 520, 262, 28); ctx.fill();
+    ctx.fillStyle = '#fcefd7'; roundRect(W / 2 - 260, 242, 520, 262, 28); ctx.fill(); ctx.strokeStyle = '#05625e'; ctx.lineWidth = 5; ctx.stroke();
+    label(S.li + 1 < S.levels.length ? (S.type === 'P' ? 'Every stone is glowing!' : S.type === 'C' ? 'The courtyard is glowing!' : S.type === 'W' ? 'The window is whole!' : S.type === 'R' ? 'You reached the lantern!' : S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : S.L.done, W / 2, 286, 33, '#05625e', 800, 'center', 470);
     var stars = starsNow();
     for (var i = 0; i < 3; i++) { var x = W / 2 - 70 + i * 70, on = i < stars, pop = Math.max(0, Math.min(1, (S.t - S.wonT - 1.5 - i * 0.22) * 5)), sc = on ? (0.4 + 0.6 * pop) * (1 + 0.08 * Math.sin(S.t * 5 + i)) : 1;
-      ctx.fillStyle = on ? '#fab82c' : '#e3d6b8'; ctx.strokeStyle = on ? '#a86400' : '#c9bb9c'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); for (var k = 0; k < 10; k++) { var r = (k % 2 ? 11.5 : 25) * sc, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * r, 352 + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = on ? '#fab82c' : '#e3d6b8'; ctx.strokeStyle = on ? '#a86400' : '#c9bb9c'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); for (var k = 0; k < 10; k++) { var r = (k % 2 ? 11.5 : 25) * sc, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * r, 344 + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
     var ngw = S.gemAt.length, gw = S.gemAt.filter(Boolean).length, fl = S.flames + (S.flames === 1 ? ' flame left' : ' flames left');
-    label(S.type === 'P' ? S.pp.backs + (S.pp.backs === 1 ? ' step back' : ' steps back') + '   ' + fl : S.type === 'C' ? S.cq.lifts + (S.cq.lifts === 1 ? ' lamp lifted' : ' lamps lifted') + '   ' + fl : S.type === 'W' ? S.wq.wrong + (S.wq.wrong === 1 ? ' wrong try' : ' wrong tries') + '   ' + fl : S.type === 'R' ? '✦ ' + S.rc.got + ' of ' + S.level.sp.length + ' sparks   ' + S.rc.bumps + (S.rc.bumps === 1 ? ' bump' : ' bumps') : S.moves + (S.moves === 1 ? ' turn' : ' turns') + '   ' + fl + (ngw ? '   ◆ ' + gw + ' of ' + ngw + ' gems' : ''), W / 2, 402, 19, '#12403d', 600, 'center', 470);
-    if (S.t - S.wonT > 1.7) { ctx.globalAlpha = a * (0.65 + 0.35 * Math.sin(S.t * 4)); label(S.li + 1 < S.levels.length ? 'Tap to carry the light onward' : 'Tap for the lantern game', W / 2, 438, 21, '#8a4b00', 700); }
+    label((S.warm ? '' : MODES[modeNow()] + '   \u00b7   ') + (S.type === 'P' ? S.pp.backs + (S.pp.backs === 1 ? ' step back' : ' steps back') + '   ' + fl : S.type === 'C' ? S.cq.lifts + (S.cq.lifts === 1 ? ' lamp lifted' : ' lamps lifted') + '   ' + fl : S.type === 'W' ? S.wq.wrong + (S.wq.wrong === 1 ? ' wrong try' : ' wrong tries') + '   ' + fl : S.type === 'R' ? '✦ ' + S.rc.got + ' of ' + S.level.sp.length + ' sparks   ' + S.rc.bumps + (S.rc.bumps === 1 ? ' bump' : ' bumps') : S.moves + (S.moves === 1 ? ' turn' : ' turns') + '   ' + fl + (ngw ? '   ◆ ' + gw + ' of ' + ngw + ' gems' : '')), W / 2, 392, 19, '#12403d', 600, 'center', 480);
+    // two buttons: the next game, or the same game one level harder (Hard has nothing harder; the first hello game has no levels)
+    S.winBtn = null;
+    if (S.t - S.wonT > 1.7) { var last = S.li + 1 >= S.levels.length, harder = !S.warm && modeNow() < 2, nb = harder ? [W / 2 - 240, 420, 252, 64] : [W / 2 - 150, 420, 300, 64], hb = harder ? [W / 2 + 24, 420, 216, 64] : null, pu = 0.5 + 0.5 * Math.sin(S.t * 3);
+      ctx.fillStyle = '#a86400'; roundRect(nb[0], nb[1] + 5, nb[2], nb[3] - 5, 20); ctx.fill(); ctx.fillStyle = '#fab82c'; roundRect(nb[0], nb[1], nb[2], nb[3] - 7, 20); ctx.fill(); ctx.strokeStyle = 'rgba(255,247,220,' + (0.35 + 0.5 * pu) + ')'; ctx.lineWidth = 3; ctx.stroke();
+      label('\u25b6  ' + (S.warm ? 'Go on' : last ? 'The lantern game' : 'Next game'), nb[0] + nb[2] / 2, nb[1] + (nb[3] - 7) / 2 + 2, 24, '#05403d', 800, 'center', nb[2] - 24);
+      if (hb) { ctx.fillStyle = '#05625e'; roundRect(hb[0], hb[1] + 5, hb[2], hb[3] - 5, 20); ctx.fill(); ctx.fillStyle = '#fffdf6'; roundRect(hb[0], hb[1], hb[2], hb[3] - 7, 20); ctx.fill(); ctx.strokeStyle = '#05625e'; ctx.lineWidth = 3; ctx.stroke();
+        label('\u25b2  Try it harder', hb[0] + hb[2] / 2, hb[1] + (hb[3] - 7) / 2 + 2, 21, '#05625e', 700, 'center', hb[2] - 20); }
+      S.winBtn = { next: [nb[0] + tx, nb[1] + ty, nb[2], nb[3]], harder: hb ? [hb[0] + tx, hb[1] + ty, hb[2], hb[3]] : null }; }
     ctx.restore(); ctx.globalAlpha = 1;
   }
   function rays(x, y, n, len, a, spin) { ctx.save(); ctx.translate(x, y); ctx.rotate(spin);
@@ -1742,6 +1759,15 @@
     ctx.save(); ctx.translate(x, y); if (nx) ctx.scale(1.2, 1.2); kindGlyph(t, 0, 0, nx ? '#05403d' : dn ? '#fcefd7' : '#05625e'); ctx.restore();
     if (dn) { ctx.fillStyle = '#fab82c'; ctx.beginPath(); ctx.arc(x + 19, y - 19, 11, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#fcefd7'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.strokeStyle = '#05403d'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + 14, y - 19); ctx.lineTo(x + 18, y - 15); ctx.lineTo(x + 24.5, y - 23); ctx.stroke(); }
   }
+  function padlock(x, y, k) { // a small padlock, drawn: a round badge, a body and a shackle
+    ctx.fillStyle = '#e8ecff'; ctx.beginPath(); ctx.arc(x, y, 8.5 * k, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(24,26,60,.95)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = '#2a2f66'; ctx.lineWidth = 1.8 * k; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y - 1.6 * k, 2.6 * k, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = '#2a2f66'; roundRect(x - 4.2 * k, y - 1.4 * k, 8.4 * k, 6.2 * k, 1.6 * k); ctx.fill(); }
+  var LOCKED = 'This story is still locked. Play the stories before it first.';
+  function drawLockTip() { var q = S.lockTip; if (!q || S.t - q.t > 6 || S.screen !== 'map') return; var l = LAND[q.i], c = m2s(l.map), a = Math.min(1, (S.t - q.t) * 5) * Math.min(1, (6 - (S.t - q.t)) * 2);
+    ctx.globalAlpha = a; ctx.font = 'bold 22px ' + FONT; var lw = Math.max(ctx.measureText(l.hook).width, 200) + 40, bx = Math.max(16, Math.min(W - 16 - lw, c[0] - lw / 2)), by = c[1] - 88 < 116 ? c[1] + 28 : c[1] - 88;
+    ctx.fillStyle = 'rgba(24,26,60,.95)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.85)'; ctx.lineWidth = 2; ctx.stroke();
+    text(l.hook, bx + 20, by + 21, 22, '#e8ecff', 'left', true); text('Story ' + l.no + '  \u00b7  Locked', bx + 20, by + 45, 16, 'rgba(220,228,255,.9)', 'left'); ctx.globalAlpha = 1; }
   function drawStory() {
     var l = LAND[S.card], done = S.done[S.card], im = done ? l.litI : l.bgI, a = Math.min(1, (S.t - S.cardT) * 2.5), PX = W / 2 - 390, PY = 104, PW = 780, PH = l.puzzle ? 520 : 430, HB = 118;
     if (im.ok) paint(im); else { ctx.fillStyle = '#141a3c'; ctx.fillRect(0, -YO, W, VH); }
@@ -1753,29 +1779,33 @@
     ctx.fillStyle = '#fcefd7'; roundRect(PX, PY, PW, PH, 30); ctx.fill();
     ctx.save(); roundRect(PX, PY, PW, PH, 30); ctx.clip(); ctx.fillStyle = '#05625e'; ctx.fillRect(PX, PY, PW, HB); ctx.restore();
     ctx.strokeStyle = '#05625e'; ctx.lineWidth = 5; roundRect(PX, PY, PW, PH, 30); ctx.stroke();
-    label('Story ' + l.ep + '  ·  ' + l.name, W / 2, PY + 32, 20, '#fbd277', 700, 'center', PW - 60);
+    label('Story ' + l.no + '  ·  ' + l.name, W / 2, PY + 32, 20, '#fbd277', 700, 'center', PW - 60);
     label(l.hook, W / 2, PY + 76, 40, '#fffdf4', 800, 'center', PW - 60);
     label(l.title, W / 2, PY + HB + 30, 20, '#05625e', 600, 'center', PW - 60);
     // the steps
     var st = cardPlace(l), n = st.length, nextA = cardNext(l), wd = watched(l.ep), qd = quizDone(l.ep), rs = placeIn(S.card), gi = 0, allG = true, k;
-    if (l.puzzle) for (k = 0; k < 5; k++) if (!(ME && ME.stars[l.ep + '-' + k + '-' + (S.mode || 0)])) allG = false;
-    var x0 = W / 2 - (n - 1) / 2 * 92; ctx.strokeStyle = 'rgba(5,98,94,.35)'; ctx.lineWidth = 4; ctx.setLineDash([2, 9]); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, 318); ctx.lineTo(x0 + (n - 1) * 92, 318); ctx.stroke(); ctx.setLineDash([]);
+    if (l.puzzle) for (k = 0; k < 5; k++) if (!wonAny(l.ep, k)) allG = false;
+    var again = allG && l.puzzle && levelDone(l.ep, S.mode || 0), SY = 304; // every game played on the chosen level, too
+    var x0 = W / 2 - (n - 1) / 2 * 92; ctx.strokeStyle = 'rgba(5,98,94,.35)'; ctx.lineWidth = 4; ctx.setLineDash([2, 9]); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, SY); ctx.lineTo(x0 + (n - 1) * 92, SY); ctx.stroke(); ctx.setLineDash([]);
     st.forEach(function (kd, i) { var x = x0 + i * 92, state;
       if (kd === 'S') state = nextA === 'watch' ? 'next' : wd ? 'done' : 'later';
       else if (kd === 'Q') state = nextA === 'quiz' ? 'next' : qd ? 'done' : 'later';
-      else { var gd = !!(ME && ME.stars[l.ep + '-' + gi + '-' + (S.mode || 0)]); state = nextA === 'play' && !allG && gi === rs ? 'next' : gd ? 'done' : 'later'; kd = typeAt(S.card, gi); gi++; }
-      stepDot(kd, x, 318, state); });
+      else { var gd = wonAny(l.ep, gi); state = nextA === 'play' && !again && gi === rs ? 'next' : gd ? 'done' : 'later'; kd = typeAt(S.card, gi);
+        // one small star for each level of this game: Easy, Medium, Hard
+        for (var m = 0; m < 3; m++) { var sx = x - 17 + m * 17, sy = SY + 47, on = wonAt(l.ep, gi, m); ctx.fillStyle = on ? '#fab82c' : '#e9dcbd'; ctx.strokeStyle = on ? '#a86400' : '#cdbf9f'; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.beginPath(); for (var q = 0; q < 10; q++) { var rr = q % 2 ? 3.4 : 7.6, an = -Math.PI / 2 + q * Math.PI / 5; ctx.lineTo(sx + Math.cos(an) * rr, sy + Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        gi++; }
+      stepDot(kd, x, SY, state); });
     // what comes next, in words
-    var newsOn = S.cardNews && S.t - S.cardNewsT < 6, line = newsOn ? S.cardNews : !wd ? storyLine(l) : !ready(l.ep) ? 'Now answer the questions about the story.' : l.puzzle ? (done ? 'This place is glowing. You can play it again.' : allG ? 'Every game is done here.' : 'Now carry the light here.') : 'The light travels on.';
-    label(line, W / 2, 378, 21, newsOn ? '#8a4b00' : '#12403d', newsOn ? 700 : 600, 'center', PW - 70);
+    var newsOn = S.cardNews && S.t - S.cardNewsT < 6, line = newsOn ? S.cardNews : !wd ? storyLine(l) : !ready(l.ep) ? 'Now answer the questions about the story.' : l.puzzle ? (again ? 'Every star of this level is yours. Try another level!' : done ? 'This place is glowing. Play any level for its stars.' : 'Now carry the light here.') : 'The light travels on.';
+    label(line, W / 2, 384, 21, newsOn ? '#8a4b00' : '#12403d', newsOn ? 700 : 600, 'center', PW - 70);
     // one large button for the next step
-    var big = nextA === 'watch' ? 'Watch the story' : nextA === 'quiz' ? 'Questions' : !l.puzzle ? 'Carry the light on' : allG ? 'Play again' : rs > 0 ? 'Play on' : 'Play';
+    var big = nextA === 'watch' ? 'Watch the story' : nextA === 'quiz' ? 'Questions' : !l.puzzle ? 'Carry the light on' : again ? 'Play again' : rs > 0 ? 'Play on' : 'Play';
     goldButton(UI.play, big, 0.5 + 0.5 * Math.sin(S.t * 3), nextA !== 'quiz');
     if (l.puzzle) { // the levels: smaller, under the button
-      for (var mi = 0; mi < 3; mi++) { var mb = UI.modes[mi], locked = mi === 2 && !hardOpen(l.ep), sel = (S.mode || 0) === mi, cl = ME && ME.clear[l.ep + '-' + mi];
+      for (var mi = 0; mi < 3; mi++) { var mb = UI.modes[mi], locked = false, sel = (S.mode || 0) === mi, cl = levelDone(l.ep, mi);
         ctx.globalAlpha = a * (locked ? 0.5 : 1); ctx.fillStyle = sel ? '#a86400' : '#05625e'; roundRect(mb[0], mb[1] + 4, mb[2], mb[3] - 4, 20); ctx.fill();
         ctx.fillStyle = sel ? '#fab82c' : '#fffdf6'; roundRect(mb[0], mb[1], mb[2], mb[3] - 6, 20); ctx.fill(); if (!sel) { ctx.strokeStyle = '#05625e'; ctx.lineWidth = 2.5; ctx.stroke(); }
-        label((locked ? '🔒 ' : cl ? '✓ ' : '') + MODES[mi], mb[0] + mb[2] / 2, mb[1] + (mb[3] - 6) / 2 + 2, 20, sel ? '#05403d' : '#05625e', 700); }
+        label((cl ? '\u2605 ' : '') + MODES[mi], mb[0] + mb[2] / 2, mb[1] + (mb[3] - 6) / 2 + 2, 20, sel ? '#05403d' : '#05625e', 700); }
       ctx.globalAlpha = a; }
     button(BTN.sound, 'say');
     llAt(PX - 74, 452, 1.15, done ? 'cheer' : '', 'still');
@@ -1895,19 +1925,20 @@
       var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], isCur = i === cur, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4), lit = S.done[i] && S.tip >= l.rd - 2;
       if (c[0] < -60 || c[0] > W + 60 || c[1] < -60 || c[1] > H + 60) return;
       if (S.hush && S.cele && c[0] > S.hush[0] && c[0] < S.hush[2] && c[1] > S.hush[1] && c[1] < S.hush[3]) return;
-      if (!open) { ctx.fillStyle = 'rgba(24,26,60,.92)'; ctx.beginPath(); ctx.arc(c[0], c[1], 11 * zf, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.75)'; ctx.lineWidth = 2; ctx.stroke(); plain(String(l.ep), c[0], c[1] + 1, Math.round(12 * zf), 'rgba(220,228,255,.92)'); return; }
+      if (!open) { ctx.fillStyle = 'rgba(24,26,60,.92)'; ctx.beginPath(); ctx.arc(c[0], c[1], 12 * zf, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.75)'; ctx.lineWidth = 2; ctx.stroke(); plain(String(l.no), c[0], c[1] + 1, Math.round(12 * zf), 'rgba(220,228,255,.92)'); padlock(c[0] + 10 * zf, c[1] - 10 * zf, zf); return; } // a story that is not open yet wears a small padlock
       if (isCur) { ctx.strokeStyle = 'rgba(255,224,150,' + (0.95 - 0.6 * pu) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c[0], c[1], (22 + 9 * pu) * zf, 0, 6.283); ctx.stroke(); }
       var r = (isCur ? 19 : 14) * zf;
       if (lit) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0], c[1], r * 2.3, '255,200,100', 0.4); ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = lit ? '#ffd66e' : 'rgba(30,24,56,.96)'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.283); ctx.fill(); ctx.strokeStyle = lit ? '#8a5a10' : '#ffe2a0'; ctx.lineWidth = 2.5; ctx.stroke();
-      plain(String(l.ep), c[0], c[1] + 1, Math.round((isCur ? 19 : 14) * zf), lit ? '#4a2c04' : '#ffe2a0');
+      plain(String(l.no), c[0], c[1] + 1, Math.round((isCur ? 19 : 14) * zf), lit ? '#4a2c04' : '#ffe2a0');
       if (watched(l.ep) && quizDone(l.ep)) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0] + r * 0.8, c[1] - r * 0.9, 12, '255,240,170', 0.8); ctx.globalCompositeOperation = 'source-over'; text('\u2605', c[0] + r * 0.8, c[1] - r * 0.9, 15, '#fff6cf', 'center', true); }
     });
     if (lab) {
       ctx.fillStyle = 'rgba(5,56,54,.92)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
-      text(l.hook, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.ep + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
+      text(l.hook, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.no + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
       llAt(LL[0], LL[1] + 3, 0.47, '', 'still'); }
     else if (!S.cele && lead() >= LAND.length) { var e = llSpot(m2s(LAND[LAND.length - 1].map), -1); llAt(e[0], e[1] + 3, 0.47, 'cheer', 'still'); }
+    drawLockTip();
   }
   function ribbon(y, big, small, a) { ctx.globalAlpha = a; ctx.font = 'bold 40px ' + FONT; var w = Math.max(ctx.measureText(big).width, small ? 300 : 0) + 110, h = small ? 108 : 76;
     ctx.fillStyle = 'rgba(5,50,48,.9)'; roundRect(W / 2 - w / 2, y, w, h, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.95)'; ctx.lineWidth = 2.5; ctx.stroke();
@@ -2074,7 +2105,7 @@
     if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
     goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
     text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
-    if (/\/next\/(index\.html)?$/.test(location.pathname)) text('Preview 30', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
+    if (/\/next\/(index\.html)?$/.test(location.pathname)) text('Preview 31', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
     if (window.JOL && window.JOL.saved) text('✓ Puzzles are saved on this device. Stories need the internet.', 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks
