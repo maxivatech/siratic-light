@@ -18,5 +18,13 @@ for (const a of [['land.mjs', '8', '0', '1'], ['land.mjs', '12', '1', '1']]) {
   if (!R) bad.push('edge.mjs: no result\n' + out.slice(-600));
   else { const walk = (o, path) => { for (const k in o) { const v = o[k]; if (/errs/i.test(k) && Array.isArray(v) && v.length) bad.push('edge.mjs ' + path + k + ': ' + JSON.stringify(v)); else if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, path + k + '.'); } }; walk(R, '');
     if (!R.players || R.players.length !== 6) bad.push('edge.mjs: six players could not be added'); console.log('edge.mjs checked'); } }
+{ const out = run(['journey30.mjs']), at = out.indexOf('{\n'); let R = null; try { R = JSON.parse(out.slice(at)); } catch (e) {}
+  if (!R) bad.push('journey30.mjs: no result\n' + out.slice(-600));
+  else { const noCard = R.steps.filter(s => !s.card), withBadge = R.steps.filter(s => s.badge).length, j = R.journey || {};
+    if (R.steps.length !== 10 || noCard.length) bad.push('journey30.mjs: an arrival page did not open: ' + JSON.stringify(noCard.map(s => s.place)));
+    if (R.steps.some(s => s.song && !(s.songBox && s.back))) bad.push('journey30.mjs: a song did not open or did not come back to the arrival page');
+    if (!j.open || j.on !== withBadge || j.on + j.off !== 10 || !j.stories || !R.shelfSong || !R.shelfStory || !R.shelfStoryBack || !R.closed) bad.push('journey30.mjs: My journey: ' + JSON.stringify(j));
+    if (R.errs.length || R.e404.length) bad.push('journey30.mjs: script errors or missing files: ' + JSON.stringify(R.errs.concat(R.e404)));
+    console.log('journey30.mjs checked: 10 arrival pages,', withBadge, 'badges,', (j.songs || []).length, 'songs,', j.stories, 'stories on the shelf'); } }
 if (bad.length) { console.error('FAILED\n' + bad.join('\n')); process.exit(1); }
 console.log('All checks passed.');

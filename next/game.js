@@ -15,7 +15,7 @@
   var P2 = { 1: [272, 229, 1], 7: [975, 208, 1] };
   var P3 = { 2: [381, 163, 1], 7: [960, 216, 1] };
   var LAND = [
-    { ep: 1, hook: 'Why Learning Is a Superpower!', title: 'The Prophet and the Two Gatherings', yt: 'EN8lcdcf2rQ', name: 'Medina', card: 'medina.jpg', bg: 's10.jpg', lit: 's10_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The lane is glowing!', tip: 'Tap a mirror to turn it. Send the light up to the lantern.', puzzle: true, map: [404, 424] },
+    { ep: 1, hook: 'Why Learning Is a Superpower!', title: 'The Prophet and the Two Gatherings', yt: 'EN8lcdcf2rQ', name: 'Medina', card: 'medina.jpg', bg: 's1.jpg', lit: 's1_lit.jpg', OY: 436, SH: 270, pole: { 2: [380, 160, 1], 7: [960, 212, 0.95] }, done: 'The lane is glowing!', tip: 'Tap a mirror to turn it. Send the light up to the lantern.', puzzle: true, map: [404, 424] },
     { ep: 2, hook: 'Three Times, the Same Words', title: 'A Man Seeking Assistance', yt: 'n0FdCRRmKhM', name: 'The Wilderness', bg: 's2.jpg', lit: 's2_lit.jpg', OY: 400, SH: 306, pole: P2, done: 'The wilderness is glowing!', tip: 'Tap a mirror to turn it. Send the light up to the lantern.', map: [446, 407], puzzle: true, p: 0 },
     { ep: 3, hook: 'Can a Prayer Make You Rich?', title: 'A Plea for a Prayer', yt: 'rywdoCaVJsA', name: 'The Work Yard', bg: 's3.jpg', lit: 's3_lit.jpg', OY: 404, SH: 302, pole: P2, done: 'The work yard is glowing!', tip: 'Rocks stop the light. Find a way around them.', map: [489, 390], puzzle: true, p: 1 },
     { ep: 4, hook: 'Who Tied the Camel?', title: 'Tethering the Camel', yt: 'k6lNASI1Ch8', name: 'The Oasis', bg: 's4.jpg', lit: 's4_lit.jpg', OY: 424, SH: 282, pole: { 1: [272, 230, 1], 7: [975, 210, 1] }, done: 'The whole oasis is glowing!', tip: 'New: the crystal lets light through and turns it too.', map: [531, 374], puzzle: true, p: 2 },
@@ -25,24 +25,35 @@
     { ep: 8, hook: 'Why Did He Walk the Other Way?', title: 'A Muslim and Non-Muslim Traveller', yt: 'vrAQ3drBy_w', name: 'The Fork in the Road', bg: 's8.jpg', lit: 's8_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The fork in the road is glowing!', tip: 'Two ways to go. Which one lights the lantern?', map: [671, 281], puzzle: true, p: 6 },
     { ep: 9, hook: 'Why Were They Running?', title: 'In the Company of the Caliph', yt: 'NBcD4_6ilrk', name: 'Anbar', bg: 's9.jpg', lit: 's9_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The town gate is glowing!', tip: 'No need to rush. Think, then turn.', map: [698, 252], puzzle: true, p: 7 },
     { ep: 10, hook: 'A Mean Name, a Kind Answer', title: 'Imam al-Baqir and the Christian Man', yt: '0zQHBcfvFOc', name: 'The Quiet Lane', bg: 's10.jpg', lit: 's10_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The quiet lane is glowing!', tip: 'Stay calm and look at every piece.', map: [725, 223], puzzle: true, p: 8 },
-    { ep: 11, hook: 'Rude Words, a Gentle Answer', title: 'The Prophet and the Nomad', yt: 'Q2axs2iIBiA', name: 'Medina', card: 'medina.jpg', bg: 's12.jpg', lit: 's12_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The street is glowing!', tip: 'Take your time. Every turn counts.', puzzle: true, map: [753, 193] },
+    { ep: 11, hook: 'Rude Words, a Gentle Answer', title: 'The Prophet and the Nomad', yt: 'Q2axs2iIBiA', name: 'Medina', card: 'medina.jpg', bg: 's11.jpg', lit: 's11_lit.jpg', OY: 436, SH: 270, pole: { 3: [500, 280, 0.85], 6: [830, 283, 0.85] }, CW: 110, OX: 115, done: 'The street is glowing!', tip: 'Take your time. Every turn counts.', puzzle: true, map: [753, 193] },
     { ep: 12, hook: 'Insults Answered with Kindness', title: 'Imam al-Husayn and the Levantine', yt: '9wS7J397HgI', name: 'A Street in Medina', bg: 's12.jpg', lit: 's12_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The street is glowing!', tip: 'Kindness lights the way. So do mirrors.', map: [780, 164], puzzle: true, p: 9 },
-    { ep: 13, hook: 'Hold Back Your Anger', title: 'The Man who Sought Advice', yt: 'GMTeHs55W2c', name: 'The Desert Tents', bg: 's6.jpg', lit: 's6_lit.jpg', OY: 394, SH: 312, pole: { 1: [272, 228, 1], 3: [505, 286, 0.62] }, done: 'The desert tents are glowing!', tip: 'Stay calm. One turn at a time.', map: [822, 142], puzzle: true, p: 10 },
-    { ep: 14, hook: 'Whose Armour?', title: "The Christian Man and Ali's Armour", yt: 'X1oxtnzfgj0', name: 'Kufa', bg: 's3.jpg', lit: 's3_lit.jpg', OY: 404, SH: 302, pole: P2, done: 'The courtyard is glowing!', tip: 'Be fair to every mirror. Check each one.', map: [864, 138], puzzle: true, p: 11 },
+    { ep: 13, hook: 'Hold Back Your Anger', title: 'The Man who Sought Advice', yt: 'GMTeHs55W2c', name: 'The Desert Tents', bg: 's13.jpg', lit: 's13_lit.jpg', OY: 436, SH: 270, pole: { 2: [381, 157, 1], 7: [960, 215, 0.95] }, done: 'The desert tents are glowing!', tip: 'Stay calm. One turn at a time.', map: [822, 142], puzzle: true, p: 10 },
+    { ep: 14, hook: 'Whose Armour?', title: "The Christian Man and Ali's Armour", yt: 'X1oxtnzfgj0', name: 'Kufa', bg: 's14.jpg', lit: 's14_lit.jpg', OY: 436, SH: 270, pole: { 2: [365, 202, 1.1], 7: [912, 202, 1.1] }, CW: 109.4, OX: 91.5, done: 'The courtyard is glowing!', tip: 'Be fair to every mirror. Check each one.', map: [864, 138], puzzle: true, p: 11 },
     { ep: 15, hook: 'Give It All Away?', title: 'Imam al-Sadiq and a Group of Sufis', yt: 'W1r8Uo8-oJM', name: 'A Garden Lane in Medina', bg: 's15.jpg', lit: 's15_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The garden lane is glowing!', tip: 'Not too far, not too short. Find the middle way.', map: [905, 150], puzzle: true, p: 12 },
-    { ep: 16, hook: 'Leave It All?', title: 'Imam Ali and Asim', yt: '2LmYRj-tFVs', name: 'Basra', bg: 's5.jpg', lit: 's5_lit.jpg', OY: 400, SH: 306, pole: P2, done: 'The grand house is glowing!', tip: 'A big yard needs a careful plan.', map: [944, 168], puzzle: true, p: 13 },
-    { ep: 17, hook: 'Why Move Away?', title: 'The Needy and the Wealthy', yt: 'r9ribiigVPA', name: 'Medina', card: 'medina.jpg', bg: 's12.jpg', lit: 's12_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The street is glowing!', tip: 'Look at the whole board before you turn.', puzzle: true, map: [984, 180] },
-    { ep: 18, hook: 'Who Was He?', title: 'The Merchant and the Passer-by', yt: 'SISZpcoXNgk', name: 'The Market in Kufa', bg: 's9.jpg', lit: 's9_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The market is glowing!', tip: 'Look twice before you turn.', map: [1024, 170], puzzle: true, p: 14 },
-    { ep: 19, hook: 'Please, Not My Notes!', title: 'Ghazali and the Bandits', yt: 'i1qzCJzqCaw', name: 'The Road to Tus', bg: 's7.jpg', lit: 's7_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The mountain road is glowing!', tip: 'Keep the plan in your head, not only in your fingers.', map: [1062, 152], puzzle: true, p: 15 },
-    { ep: 20, hook: 'Manners First!', title: 'Avicenna and Ibn Miskawayh', yt: '_3Z8cqfq6jM', name: 'The Lecture Hall', bg: 's10.jpg', lit: 's10_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The lecture hall is glowing!', tip: 'Clever is good. Careful is better.', map: [1102, 160], puzzle: true, p: 16 },
-    { ep: 21, hook: 'Is Work Worship?', title: "An Ascetic's Advice", yt: '2OZobg5PfIg', name: 'The Fields outside Medina', bg: 's4.jpg', lit: 's4_lit.jpg', OY: 424, SH: 282, pole: { 1: [272, 230, 1], 7: [975, 210, 1] }, done: 'The fields are glowing!', tip: 'Good work takes effort. Keep going.', map: [1140, 178], puzzle: true, p: 17 },
-    { ep: 22, hook: 'Words That Made Him Cry', title: 'At the Banquet of the Caliph', yt: 'RKi516zUHsc', name: 'The Sleeping City', bg: 's8.jpg', lit: 's8_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The sleeping city is glowing!', tip: 'It is very dark here. Let the light in.', map: [1178, 196], puzzle: true, p: 18 },
+    { ep: 16, hook: 'Leave It All?', title: 'Imam Ali and Asim', yt: '2LmYRj-tFVs', name: 'Basra', bg: 's16.jpg', lit: 's16_lit.jpg', OY: 436, SH: 270, pole: { 2: [417, 222, 1.1], 6: [865, 222, 1.1] }, CW: 112, OX: 137, done: 'The grand house is glowing!', tip: 'A big yard needs a careful plan.', map: [944, 168], puzzle: true, p: 13 },
+    { ep: 17, hook: 'Why Move Away?', title: 'The Needy and the Wealthy', yt: 'r9ribiigVPA', name: 'Medina', card: 'medina.jpg', bg: 's17.jpg', lit: 's17_lit.jpg', OY: 436, SH: 270, pole: { 3: [500, 285, 0.85], 6: [832, 285, 0.85] }, CW: 110.5, OX: 113.25, done: 'The street is glowing!', tip: 'Look at the whole board before you turn.', puzzle: true, map: [984, 180] },
+    { ep: 18, hook: 'Who Was He?', title: 'The Merchant and the Passer-by', yt: 'SISZpcoXNgk', name: 'The Market in Kufa', bg: 's18.jpg', lit: 's18_lit.jpg', OY: 436, SH: 270, pole: { 2: [407, 187, 0.95], 6: [872, 187, 0.95] }, CW: 116.5, OX: 115.75, done: 'The market is glowing!', tip: 'Look twice before you turn.', map: [1024, 170], puzzle: true, p: 14 },
+    { ep: 19, hook: 'Please, Not My Notes!', title: 'Ghazali and the Bandits', yt: 'i1qzCJzqCaw', name: 'The Road to Tus', bg: 's19.jpg', lit: 's19_lit.jpg', OY: 436, SH: 270, pole: { 2: [375, 172, 1], 7: [918, 170, 1] }, CW: 108.6, OX: 103.5, done: 'The mountain road is glowing!', tip: 'Keep the plan in your head, not only in your fingers.', map: [1062, 152], puzzle: true, p: 15 },
+    { ep: 20, hook: 'Manners First!', title: 'Avicenna and Ibn Miskawayh', yt: '_3Z8cqfq6jM', name: 'The Lecture Hall', bg: 's20.jpg', lit: 's20_lit.jpg', OY: 436, SH: 270, pole: { 2: [380, 165, 1], 7: [958, 214, 0.95] }, done: 'The lecture hall is glowing!', tip: 'Clever is good. Careful is better.', map: [1102, 160], puzzle: true, p: 16 },
+    { ep: 21, hook: 'Is Work Worship?', title: "An Ascetic's Advice", yt: '2OZobg5PfIg', name: 'The Fields outside Medina', bg: 's21.jpg', lit: 's21_lit.jpg', OY: 436, SH: 270, pole: { 2: [380, 160, 1], 7: [958, 213, 0.95] }, done: 'The fields are glowing!', tip: 'Good work takes effort. Keep going.', map: [1140, 178], puzzle: true, p: 17 },
+    { ep: 22, hook: 'Words That Made Him Cry', title: 'At the Banquet of the Caliph', yt: 'RKi516zUHsc', name: 'The Sleeping City', bg: 's22.jpg', lit: 's22_lit.jpg', OY: 436, SH: 270, pole: { 2: [370, 181, 1], 7: [910, 180, 1] }, CW: 108, OX: 100, done: 'The sleeping city is glowing!', tip: 'It is very dark here. Let the light in.', map: [1178, 196], puzzle: true, p: 18 },
     { ep: 23, hook: 'A City in Tears', title: 'A Splendid Eid Prayer', yt: 'NLqFpmB8DWA', name: 'The Streets of Marw', bg: 's23.jpg', lit: 's23_lit.jpg', OY: 436, SH: 270, pole: P3, done: 'The streets of Marw are glowing!', tip: 'The last one. Use everything you have learned.', map: [1214, 216], puzzle: true, p: 19 }
   ];
   // Stories whose video is longer than six minutes are left out for now (15 and 23),
   // and so are the stories whose place is not painted yet (13 and later).
   var IN_GAME = {}; [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22].forEach(function (e) { IN_GAME[e] = 1; }); // every story whose video is under 6 minutes
   LAND = LAND.filter(function (l) { return IN_GAME[l.ep]; });
+  // Each road leads to one place and carries the stories of that place's value: Kindness to Mashhad, Knowledge to Qom, Hope to Samarra, Forgiveness to Kadhimiya,
+  // Courage to Karbala, Justice to Najaf, Patience to Damascus, Faith to Jerusalem, Mercy to Medina, Unity to Mecca (the owner's grouping of the whole book, 25 December).
+  // A child meets the stories road by road, and by their number along a road.
+  var ROADS = [[5, 7, 16, 24, 34, 40, 57, 75, 81, 86, 91, 97, 116], [1, 19, 60, 64, 70, 71, 79, 95, 114, 117], [2, 3, 21, 46, 47, 56, 85, 89, 122], [11, 12, 28, 41, 44, 52, 74, 87, 103], [22, 29, 36, 55, 62, 65, 73, 80, 106, 107, 118], [9, 14, 25, 30, 31, 33, 38, 39, 43, 53, 101, 110, 119], [10, 13, 27, 35, 66, 67, 68, 69], [15, 23, 26, 32, 42, 45, 54, 58, 61, 63, 72, 77, 90, 111], [4, 8, 18, 20, 37, 48, 76, 93, 94, 96, 98, 100], [6, 17, 51, 78, 82, 83, 92, 99, 102, 115, 125]];
+  var VALUE = ['Kindness', 'Knowledge', 'Hope', 'Forgiveness', 'Courage', 'Justice', 'Patience', 'Faith', 'Mercy', 'Unity'];
+  LAND.forEach(function (l) { l.sg = 9; ROADS.forEach(function (r, k) { if (r.indexOf(l.ep) >= 0) l.sg = k; }); });
+  LAND.sort(function (a, b) { return a.sg - b.sg || a.ep - b.ep; });
+  // What Little Light teaches goes by how far the child has come, not by the story: the first lands explain the pieces one at a time.
+  var TEACH = ['Tap a mirror to turn it. Send the light up to the lantern.', 'Tap a mirror to turn it. Send the light up to the lantern.', 'Rocks stop the light. Find a way around them.', 'New: the crystal lets light through and turns it too.', 'New: mirrors with iron bolts cannot be turned.', 'Use everything you have learned.'];
+  var LATER = { 1: 'Take your time. Every turn counts.', 2: 'Look twice before you turn.', 3: 'A big yard needs a careful plan.', 4: 'A long road. Take it one turn at a time.', 5: 'Look at the whole board before you turn.', 6: 'Keep the plan in your head, not only in your fingers.' };
+  LAND.forEach(function (l, k) { if (k < TEACH.length) l.tip = TEACH[k]; else if (LATER[l.ep]) l.tip = LATER[l.ep]; });
   LAND.forEach(function (l) { if (l.puzzle) { l.p = -1; LANDS.forEach(function (x, k) { if (x.id === 's' + l.ep) l.p = k; }); } });
   var FIRST_PUZZLE = 0; LAND.some(function (l, i) { if (l.puzzle) { FIRST_PUZZLE = i; return true; } return false; });
   // paintings load only when their story is first opened, so the game starts fast
@@ -72,20 +83,32 @@
   function routeAt(d) { d = Math.max(0, Math.min(RLEN, d)); var lo = 1, hi = RL.length - 1; while (lo < hi) { var m = (lo + hi) >> 1; if (RL[m] < d) lo = m + 1; else hi = m; }
     var f = (d - RL[lo - 1]) / Math.max(1e-6, RL[lo] - RL[lo - 1]); return [RT[lo - 1][0] + (RT[lo][0] - RT[lo - 1][0]) * f, RT[lo - 1][1] + (RT[lo][1] - RT[lo - 1][1]) * f]; }
   function routePts(d0, d1) { var out = [routeAt(d0)]; for (var i = 1; i < RT.length - 1; i++) if (RL[i] > d0 && RL[i] < d1) out.push(RT[i]); out.push(routeAt(d1)); return out; }
-  // The stories stand along the road in the order of the book. Every stretch of road between two places gets at least one story,
-  // and the longer stretches get more, so the lanterns are spread as evenly as the road allows. A place lights up when every story before it is glowing.
+  // The stories of a road stand along the stretch that leads to its place. A road may have no story yet (its stories are still to come).
+  // A place lights up when every story before it is glowing.
   (function () { var seg = [], n = LAND.length, j, at = 0;
     PLACE.forEach(function (p, k) { p.rd = RL[RWP[k] * RN]; var d0 = k ? PLACE[k - 1].rd + PLACE[k - 1].w * 0.5 : 34, d1 = p.rd - p.w * (k === PLACE.length - 1 ? 0.62 : 0.5);
-      if (d1 < d0 + 8) { var m = (d0 + d1) / 2; d0 = m - 4; d1 = m + 4; } seg.push({ a: d0, b: d1, c: n >= PLACE.length ? 1 : 0 }); });
-    for (j = seg.reduce(function (t, g) { return t + g.c; }, 0); j < n; j++) { var best = 0, bv = -1; seg.forEach(function (g, i) { var v = g.c ? (g.b - g.a) / g.c : 1e6 + g.b - g.a; if (v > bv) { bv = v; best = i; } }); seg[best].c++; }
-    seg.forEach(function (g, i) { for (j = 0; j < g.c; j++) { var l = LAND[at++]; l.rd = g.a + (g.b - g.a) * (j + 0.5) / g.c; l.sg = i; } PLACE[i].need = at; });
+      if (d1 < d0 + 8) { var m = (d0 + d1) / 2; d0 = m - 4; d1 = m + 4; } seg.push({ a: d0, b: d1, c: LAND.filter(function (l) { return l.sg === k; }).length }); });
+    seg.forEach(function (g, i) { for (j = 0; j < g.c; j++) { var l = LAND[at++]; l.rd = g.a + (g.b - g.a) * (j + 0.5) / g.c; l.sg = i; } PLACE[i].need = at; PLACE[i].n = g.c; });
     // a story lantern never stands on the picture of a place: it steps along the road until it is clear of them all
     var PAR = { damascus: 0.86, jerusalem: 0.78, kadhimiya: 0.85, karbala: 0.8, mecca: 0.9, qom: 0.83, samarra: 0.85 };
-    var room = function (d) { var q = routeAt(d), m = 1e9; PLACE.forEach(function (p) { var hh = p.w * (PAR[p.id] || 0.82), x0 = p.x - p.w * 0.38, x1 = p.x + p.w * 0.38, y0 = p.y - hh * 0.86 + hh * 0.12, y1 = p.y + hh * 0.14 - hh * 0.12;
+    var roomAt = function (q) { var m = 1e9; PLACE.forEach(function (p) { var hh = p.w * (PAR[p.id] || 0.82), x0 = p.x - p.w * 0.38, x1 = p.x + p.w * 0.38, y0 = p.y - hh * 0.86 + hh * 0.12, y1 = p.y + hh * 0.14 - hh * 0.12;
       m = Math.min(m, Math.hypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(y0 - q[1], 0, q[1] - y1))); }); return m; };
+    var room = function (d) { return roomAt(routeAt(d)); };
     LAND.forEach(function (l, k) { var lo = Math.max(l.sg ? PLACE[l.sg - 1].rd + 4 : 20, k ? LAND[k - 1].rd + 22 : 0), hi = Math.min(PLACE[l.sg].rd - 4, k + 1 < n && LAND[k + 1].sg === l.sg ? LAND[k + 1].rd - 8 : 1e9), best = l.rd, br = room(l.rd), o, s, d, r;
       for (o = 3; o <= 72 && br < 16; o += 3) for (s = -1; s <= 1; s += 2) { d = l.rd + s * o; if (d < lo || d > hi) continue; r = room(d); if (r >= 16 || r > br + 0.5) { best = d; br = r; if (r >= 16) break; } }
-      l.rd = best; l.map = routeAt(best); l.room = br; }); })();
+      l.rd = best; l.map = routeAt(best); l.room = br; });
+    // where a stretch of road is too short for its stories, their lanterns stand beside the road, so that no two cover each other and none stands on a picture
+    var side = function (d, off) { var a = routeAt(d - 3), b = routeAt(d + 3), q = routeAt(d), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / L * off, q[1] + (b[0] - a[0]) / L * off]; };
+    var GAP = 29, AL = [0, -4, 4, -8, 8, -12, 12, -16, 16], OF = [0, -8, 8, -12, 12, -16, 16];
+    for (var k0 = 0; k0 < n; k0++) { var k1 = k0; while (k1 + 1 < n && Math.hypot(LAND[k1 + 1].map[0] - LAND[k1].map[0], LAND[k1 + 1].map[1] - LAND[k1].map[1]) < GAP) k1++;
+      if (k1 === k0) continue;
+      if (k1 === k0 + 1) { var A = LAND[k0], B = LAND[k1], lo = (A.sg ? PLACE[A.sg - 1].rd + 4 : 20), hi = PLACE[B.sg].rd - 4, cand = function (l) { var out = []; AL.forEach(function (al) { var d = l.rd + al; if (d < lo || d > hi) return; OF.forEach(function (of) { var q = side(d, of); out.push([d, q, roomAt(q), Math.abs(al) + Math.abs(of)]); }); }); return out; },
+          ca = cand(A), cb = cand(B), bestS = -1e9, bestC = 1e9, pa = null, pb = null;
+        ca.forEach(function (x) { cb.forEach(function (y) { if (y[0] < x[0]) return; var sc = Math.min(0, Math.hypot(x[1][0] - y[1][0], x[1][1] - y[1][1]) - GAP, (x[2] - 14) * 2, (y[2] - 14) * 2), cost = x[3] + y[3]; if (sc > bestS + 1e-6 || (sc > bestS - 1e-6 && cost < bestC)) { bestS = sc; bestC = cost; pa = x; pb = y; } }); });
+        if (pa) { A.rd = pa[0]; A.map = pa[1]; A.room = pa[2]; B.rd = pb[0]; B.map = pb[1]; B.room = pb[2]; } }
+      else { var pick = null, ps = -1; [1, -1].forEach(function (s0) { var pts = [], m = 1e9; for (j = k0; j <= k1; j++) { var q = side(LAND[j].rd, 14 * s0 * ((j - k0) % 2 ? -1 : 1)); pts.push(q); m = Math.min(m, roomAt(q)); } if (m > ps) { ps = m; pick = pts; } });
+        for (j = k0; j <= k1; j++) { LAND[j].map = pick[j - k0]; LAND[j].room = roomAt(LAND[j].map); } }
+      k0 = k1; } })();
   // every story has five games of three kinds: M = mirrors, P = the light path, R = race the dawn (always the last one)
   var MIX = ['MCPWR', 'PWMCR', 'CMWPR', 'WPCMR'], KIND = { M: 'Mirrors', P: 'Light path', R: 'Race the dawn', C: 'Light the courtyard', W: 'Window of light' };
   function typeAt(land, li) { return MIX[land % MIX.length].charAt(li) || 'M'; }
@@ -326,7 +349,7 @@
     S.levels = LANDS[S.L.p].tiers[S.d]; S.li = i; S.type = S.warm ? 'M' : typeAt(S.land, i); POLE = S.L.pole;
     if (S.type === 'M') S.level = S.levels[i];
     else { var mk = S.type === 'P' ? makePath(S.L.ep, i, S.d, S.land) : S.type === 'C' ? makeCourt(S.L.ep, i, S.d, S.land) : S.type === 'W' ? makeWindow(S.L.ep, i, S.d, S.land) : makeRace(S.L.ep, i, S.d, S.land); mk.mirrors = []; mk.rocks = []; mk.gems = []; mk.par = 0; mk.src = 1; mk.poles = S.type === 'W' ? [] : Object.keys(POLE).map(Number); S.level = mk; }
-    NR = S.level.rows || 3; PS = NR === 4 ? 0.8 : 1; OY = S.L.OY; CH = S.L.SH / NR;
+    NR = S.level.rows || 3; PS = NR === 4 ? 0.8 : 1; OY = S.L.OY; CH = S.L.SH / NR; CELL = S.L.CW || 117; OX = S.L.OX || 96.5; // a painting whose lanterns hang a little closer together has a slightly narrower board
     S.orient = S.level.mirrors.map(function (m) { return m[2]; });
     startMusic();
     S.hintsLeft = S.d >= 3 ? 1 : ((S.level && S.level.field) || ((S.type === 'C' || S.type === 'W') && S.d === 2)) ? 3 : 99; S.hintsUsed = 0; S.lastMoveT = S.t;
@@ -477,15 +500,15 @@
     });
     return ytWait;
   }
-  function offlineCard(l) { // no internet: the story waits for it, and nothing is lost
+  function offlineCard(l, song) { // no internet: the story (or the song) waits for it, and nothing is lost
     if (master) master.gain.value = 0; vid.innerHTML = ''; vid.style.display = 'none';
-    speak('The story needs the internet. Ask a grown-up to connect, then come back to watch it.'); vid.style.display = 'flex'; // said first: while the card is up, nothing else speaks
+    speak(song ? 'The song needs the internet. Ask a grown-up to connect, then come back to hear it.' : 'The story needs the internet. Ask a grown-up to connect, then come back to watch it.'); vid.style.display = 'flex'; // said first: while the card is up, nothing else speaks
     var box = el('div', 'width:min(92vw,640px);box-sizing:border-box;padding:30px 26px;border:2px solid rgba(255,214,120,.9);border-radius:18px;background:radial-gradient(circle at 50% 30%,#2a2350,#0b0c22);text-align:center'); box.id = 'story-offline';
     box.appendChild(el('div', 'width:64px;height:64px;border-radius:50%;margin:0 auto 16px;background:radial-gradient(circle at 40% 35%,#fffdf0,#ffe08a 55%,#f5a83a);box-shadow:0 0 40px 12px rgba(255,200,90,.55)', ''));
-    box.appendChild(el('div', 'font:bold 26px "Baloo 2",Verdana,sans-serif;color:#ffe2a0;margin-bottom:10px', 'The story needs the internet'));
-    box.appendChild(el('div', 'font:19px "Baloo 2",Verdana,sans-serif;color:#fff3d6;line-height:1.45', 'Ask a grown-up to connect, then come back to watch it. Everything you have done is saved.'));
+    box.appendChild(el('div', 'font:bold 26px "Baloo 2",Verdana,sans-serif;color:#ffe2a0;margin-bottom:10px', song ? 'The song needs the internet' : 'The story needs the internet'));
+    box.appendChild(el('div', 'font:19px "Baloo 2",Verdana,sans-serif;color:#fff3d6;line-height:1.45', song ? 'Ask a grown-up to connect, then come back to hear it. Everything you have done is saved.' : 'Ask a grown-up to connect, then come back to watch it. Everything you have done is saved.'));
     var c = el('button', BTNCSS + ';margin-top:18px;font-size:20px', 'Back to the game'); c.id = 'video-close';
-    c.onclick = function () { hush(); vid.style.display = 'none'; vid.innerHTML = ''; if (master) master.gain.value = S.sound ? 0.9 : 0; S.cardT = S.t - 9; };
+    c.onclick = function () { hush(); vid.style.display = 'none'; vid.innerHTML = ''; if (master) master.gain.value = S.sound ? 0.9 : 0; S.cardT = S.t - 9; var f = S.vidThen; S.vidThen = null; if (f) f(); };
     box.appendChild(c); vid.appendChild(box);
   }
   function showVideo(l) {
@@ -506,6 +529,7 @@
       vid.style.display = 'none'; vid.innerHTML = ''; if (master) master.gain.value = S.sound ? 0.9 : 0; S.cardT = S.t - 9;
       if (!st.api) { if (part === 0) markPart(l); else markWatched(l); } // if YouTube's player script could not load, we cannot measure, so we do not lock the child out
       if (!was && watched(l.ep) && !quizDone(l.ep) && window.QUIZ && window.QUIZ[l.ep] && window.QUIZ[l.ep].length) showQuiz(l); // the questions follow the story
+      var f = S.vidThen; S.vidThen = null; if (f) f(); // a story watched again from "My journey" goes back to that page
     };
     function keepPlace(now) { if (was || part >= 0 || !ME || !st.api) return; try { var ct = st.player.getCurrentTime() || 0; if (!ME.pos) ME.pos = {}; if (!ME.sec) ME.sec = {}; ME.pos[l.ep] = Math.round(ct); ME.sec[l.ep] = Math.round(st.secs); if (now) savePlayers(); } catch (e) {} }
     // our own play button, so the story looks like part of the game (YouTube's control bar is switched off)
@@ -633,6 +657,118 @@
     if (document.hidden) { hush(); if (S.screen === 'play' && S.type === 'R' && !S.won) showPause('away'); if (AC && AC.state === 'running' && AC.suspend) AC.suspend(); }
     else if (AC && AC.state === 'suspended' && AC.resume) AC.resume();
   });
+  // ---------- arriving at a place: a few words about it, its badge, and its songs ----------
+  // The words are for listening and reading only. A place is never tapped, it is never part of a game, and no sacred name stands on a button.
+  var SAY = {
+    mashhad: 'This is Mashhad, in Iran. Imam Reza (peace be upon him), the eighth Imam, rests here. He was kind to every guest and every stranger, and today visitors from all over the world are welcomed at his shrine.',
+    qom: 'This is Qom, in Iran. Lady Fatima Masuma (peace be upon her), the sister of Imam Reza (peace be upon him), rests here. Students travel to Qom from many countries to learn, so it is known as a city of knowledge.',
+    samarra: 'This is Samarra, in Iraq. Imam Ali al-Hadi and Imam Hasan al-Askari (peace be upon them), the tenth and eleventh Imams, rest here under a golden dome. Imam Mahdi (may Allah hasten his return) was born in this city, so Samarra reminds us to keep hope.',
+    kadhimiya: 'This is Kadhimiya, in Baghdad, Iraq. Imam Musa al-Kadhim and his grandson Imam Muhammad al-Jawad (peace be upon them), the seventh and ninth Imams, rest here under two golden domes. Al-Kadhim means the one who holds back his anger. He answered unkindness with patience and forgiveness.',
+    karbala: 'This is Karbala, in Iraq. Imam Husayn (peace be upon him), the grandson of the Prophet (peace be upon him and his household), rests here. Close by rests his brother Abbas (peace be upon him), who stayed loyal to him to the end. They stood up for what is right when it was very hard, so Karbala teaches courage.',
+    najaf: 'This is Najaf, in Iraq. Imam Ali (peace be upon him), the first Imam, rests here. He was fair to everyone, rich or poor, friend or stranger, so Najaf reminds us of justice.',
+    damascus: 'This is the shrine of Lady Zaynab (peace be upon her) near Damascus, in Syria. She is the daughter of Imam Ali and Lady Fatima (peace be upon them). In the hardest days she stayed strong, cared for the children and spoke the truth, so her shrine teaches patience. In the old city of Damascus rests Lady Ruqayya (peace be upon her), the young daughter of Imam Husayn (peace be upon him).',
+    jerusalem: 'This is Jerusalem, and this is Masjid al-Aqsa. Long ago Muslims faced this place when they prayed. The Quran tells of the night journey of the Prophet (peace be upon him and his household) to it. Many prophets (peace be upon them) lived and prayed in this land, so Jerusalem reminds us of faith.',
+    medina: 'This is Medina, the city of the Prophet (peace be upon him and his household). His Masjid is here. Lady Fatima (peace be upon her), his beloved daughter, lived in this city too. In the Baqi cemetery nearby rest four Imams: Imam Hasan, Imam Zayn al-Abidin, Imam Muhammad al-Baqir and Imam Jafar al-Sadiq (peace be upon them). The Prophet (peace be upon him and his household) was sent as a mercy to all people. He was gentle, honest and fair with everyone. Beautiful manners like these are called akhlaq, and Medina reminds us of his mercy.',
+    mecca: 'This is Mecca, and this is the Kaaba, the House of Allah. Muslims everywhere turn toward it when they pray, and people from every country walk around it side by side. The road of light ends here, where everyone stands together.'
+  };
+  // The channel's own songs for children. The first song of a place plays when the child arrives there; further songs of the same place open one by one along the road to it.
+  var SONGS = { najaf: ['13KKqT-K1ok'], damascus: ['vg_b_CKCo9g'], medina: ['Nt3owqFolIM'] };
+  PLACE.forEach(function (p, k) { p.value = VALUE[k]; p.say = SAY[p.id]; p.songs = SONGS[p.id] || []; });
+  function placeLit(k) { return lead() >= PLACE[k].need; }
+  function hasBadge(k) { return PLACE[k].n > 0 && placeLit(k); } // a road whose stories are still to come gives its badge later
+  function badges() { var n = 0; PLACE.forEach(function (p, k) { if (hasBadge(k)) n++; }); return n; }
+  function songOpen(k, j) { var p = PLACE[k]; return j === 0 ? placeLit(k) : lead() >= p.need - p.n + Math.ceil(j * p.n / p.songs.length); }
+  function songName(k, j) { var p = PLACE[k]; return p.songs.length > 1 ? p.name + ', song ' + (j + 1) : 'The song of ' + p.name; }
+  function badgeImg(k, px, on) { var im = el('img', 'width:' + px + 'px;height:' + px + 'px;display:block;margin:0 auto' + (on ? '' : ';filter:grayscale(1);opacity:.32')); im.src = 'badges/' + PLACE[k].value.toLowerCase() + '.png'; im.alt = PLACE[k].value + ' badge'; return im; }
+  // a song plays whole, from YouTube, the same way a story does
+  function showSong(id, then) {
+    S.vidThen = then || null;
+    if (window.navigator.onLine === false) { offlineCard(null, true); return; }
+    if (master) master.gain.value = 0; hush();
+    vid.innerHTML = ''; vid.style.display = 'flex';
+    var box = el('div', 'width:min(94vw,138vh);aspect-ratio:16/9;border:2px solid rgba(255,214,120,.9);border-radius:14px;background:#000;overflow:hidden'); box.id = 'song-video'; box.style.position = 'relative';
+    var holder = el('div', 'width:100%;height:100%'); box.appendChild(holder);
+    var card = el('div', 'display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 40%,#2a2350,#0b0c22);pointer-events:none'), cardT = el('div', 'font:bold 26px "Baloo 2",Verdana,sans-serif;color:#ffe2a0', '');
+    card.appendChild(el('div', 'width:64px;height:64px;border-radius:50%;margin-bottom:14px;background:radial-gradient(circle at 40% 35%,#fffdf0,#ffe08a 55%,#f5a83a);box-shadow:0 0 40px 12px rgba(255,200,90,.55)', '')); card.appendChild(cardT); box.appendChild(card);
+    var st = { open: true, player: null, ended: false };
+    var c = el('button', BTNCSS + ';margin-top:10px;font-size:20px', 'Back to the game'); c.id = 'video-close';
+    c.onclick = function () { st.open = false; try { if (st.player && st.player.destroy) st.player.destroy(); } catch (e) {} vid.style.display = 'none'; vid.innerHTML = ''; if (master) master.gain.value = S.sound ? 0.9 : 0; var f = S.vidThen; S.vidThen = null; if (f) f(); };
+    var pp = el('button', BTNCSS + ';margin-top:10px;font-size:20px;display:none;min-width:210px', '\u25b6  Play the song'); pp.id = 'video-play';
+    var make = function (go) {
+      card.style.display = 'none'; holder = el('div', 'width:100%;height:100%'); box.insertBefore(holder, card);
+      st.player = new window.YT.Player(holder, { videoId: id, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, controls: 0, fs: 0, disablekb: 1, iv_load_policy: 3 },
+        events: { onReady: function () { pp.style.display = 'inline-block'; if (go) { try { st.player.playVideo(); } catch (e) {} } }, onStateChange: function (e) {
+          pp.textContent = e.data === 1 ? '\u275a\u275a  Pause' : e.data === 0 ? '\u21bb  Hear it again' : '\u25b6  Play the song';
+          // YouTube asks that its player is never hidden or covered: only when the song has ended is the player closed and our own card shown in its place
+          if (e.data === 0) { var old = st.player; st.player = null; st.ended = true; setTimeout(function () { try { old.destroy(); } catch (e2) {} Array.prototype.slice.call(box.childNodes).forEach(function (n) { if (n !== card) box.removeChild(n); }); cardT.textContent = 'The song is finished.'; card.style.display = 'flex'; }, 0); } } } });
+    };
+    pp.onclick = function () { try { if (st.ended) { st.ended = false; make(true); return; } if (st.player.getPlayerState() === 1) st.player.pauseVideo(); else st.player.playVideo(); } catch (e) {} };
+    var rowB = el('div', ''); rowB.appendChild(pp); rowB.appendChild(c); vid.appendChild(box); vid.appendChild(rowB);
+    ytApi().then(function (ok) { if (!st.open) return; if (!ok) { ytWait = null; st.open = false; offlineCard(null, true); return; } box.removeChild(holder); make(false); });
+  }
+  var arr = document.createElement('div');
+  arr.style.cssText = who.style.cssText + ';width:min(94vw,660px);z-index:4'; arr.style.display = 'none'; document.body.appendChild(arr);
+  function closeArrival() { S.arrOpen = false; arr.style.display = 'none'; hush(); var f = S.arrThen; S.arrThen = null; if (f) f(); }
+  function showArrival(k, then) {
+    var p = PLACE[k], lines = [p.say]; S.arrOpen = true; S.arrThen = then || null; hush(); arr.innerHTML = ''; arr.style.display = 'block'; arr.scrollTop = 0;
+    var top = el('div', 'display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:6px');
+    var pic = el('img', 'width:104px;height:auto;flex:none'); pic.src = 'places/' + p.id + '.png'; pic.alt = ''; top.appendChild(pic);
+    top.appendChild(el('div', 'font:800 33px "Baloo 2",Verdana,sans-serif;color:#05625e', p.name)); arr.appendChild(top);
+    var t = el('div', 'font-size:19px;line-height:1.42;text-align:left;background:#fff7e3;border-left:6px solid #fab82c;border-radius:0 14px 14px 0;padding:9px 16px;margin:4px 0 8px', p.say); t.id = 'arr-say'; arr.appendChild(t);
+    if (p.n) { var bl = 'You earned the ' + p.value + ' badge!'; lines.push(bl); var br = el('div', 'display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0'), bi = badgeImg(k, 100, true); bi.style.margin = '0'; bi.style.flex = 'none'; br.appendChild(bi);
+      var bt = el('div', 'font:800 23px "Baloo 2",Verdana,sans-serif;color:#05625e;line-height:1.2;text-align:left', bl); bt.id = 'arr-badge'; br.appendChild(bt); arr.appendChild(br); }
+    else arr.appendChild(el('div', 'font-size:17px;margin:6px 0', 'The stories of this road are still to come. Its badge is waiting for you.'));
+    // the buttons stay in view, however long the words above them are
+    var foot = el('div', 'position:sticky;bottom:0;margin:6px -24px -22px;padding:6px 24px 10px;background:#fcefd7;border-radius:0 0 22px 22px'), row = el('div', 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center');
+    if (p.songs.length) { var sb = el('button', BTN2 + ';font-size:20px;min-height:62px', '\u266a  Listen to the song'); sb.id = 'arr-song';
+      sb.onclick = function () { hush(); arr.style.display = 'none'; showSong(p.songs[0], function () { if (S.arrOpen) arr.style.display = 'block'; }); }; row.appendChild(sb);
+      if (ME) { if (!ME.heard) ME.heard = {}; ME.heard[p.songs[0]] = 1; savePlayers(); } }
+    var go = el('button', BTNCSS + ';font-size:24px;min-height:62px;min-width:220px', '\u25b6  Go on'); go.id = 'arr-go'; go.onclick = closeArrival; row.appendChild(go); foot.appendChild(row);
+    var again = el('button', LINK + ';padding:6px 10px', 'Hear it again'); again.id = 'arr-hear'; again.onclick = function () { speak(lines); }; foot.appendChild(again); arr.appendChild(foot);
+    speak(lines);
+  }
+  // a further song of a place opens along the road to it: the child is told once, on the map
+  function showSongNews(k, j) {
+    var p = PLACE[k]; S.arrOpen = true; S.arrThen = null; hush(); arr.innerHTML = ''; arr.style.display = 'block'; arr.scrollTop = 0;
+    arr.appendChild(el('div', 'font:800 32px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:6px', 'A new song!'));
+    arr.appendChild(el('div', 'font-size:19px;line-height:1.45;margin-bottom:12px', 'You opened a new song on the road to ' + p.name + '. It is kept in "My journey".'));
+    var sb = el('button', BTNCSS + ';display:block;width:min(100%,340px);margin:8px auto;font-size:22px;min-height:60px', '\u266a  Listen to the song'); sb.id = 'arr-song';
+    sb.onclick = function () { hush(); arr.style.display = 'none'; showSong(p.songs[j], function () { if (S.arrOpen) arr.style.display = 'block'; }); }; arr.appendChild(sb);
+    var go = el('button', BTN2 + ';display:block;width:min(100%,340px);margin:8px auto;font-size:20px', 'Later'); go.id = 'arr-go'; go.onclick = closeArrival; arr.appendChild(go);
+    speak('You opened a new song!');
+  }
+  function newSong() { if (!ME) return null; if (!ME.heard) ME.heard = {}; var hit = null;
+    PLACE.forEach(function (p, k) { p.songs.forEach(function (id, j) { if (!hit && j > 0 && !ME.heard[id] && songOpen(k, j)) hit = [k, j]; }); });
+    if (hit) { ME.heard[PLACE[hit[0]].songs[hit[1]]] = 1; savePlayers(); } return hit; }
+  // "My journey": the badges, the songs and the stories the child has gathered, each group under its place
+  var jrn = document.createElement('div');
+  jrn.style.cssText = who.style.cssText + ';width:min(96vw,780px);z-index:4'; jrn.style.display = 'none'; document.body.appendChild(jrn);
+  function closeJourney() { S.jrnOpen = false; jrn.style.display = 'none'; hush(); }
+  function showJourney() {
+    S.jrnOpen = true; hush(); jrn.innerHTML = ''; jrn.style.display = 'block'; jrn.scrollTop = 0;
+    var back = function () { if (S.jrnOpen) jrn.style.display = 'block'; }, H2 = 'font:800 23px "Baloo 2",Verdana,sans-serif;color:#05625e;margin:16px 0 4px', GRP = 'font:700 15px "Baloo 2",Verdana,sans-serif;color:#05625e;text-align:left;margin:8px 4px 0', k, any;
+    jrn.appendChild(el('div', 'font:800 31px "Baloo 2",Verdana,sans-serif;color:#05625e', 'My journey'));
+    jrn.appendChild(el('div', 'font-size:17px;margin-bottom:6px', badges() + ' of ' + PLACE.length + ' badges'));
+    var grid = el('div', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px 6px;margin:8px 0'); grid.id = 'jrn-badges';
+    PLACE.forEach(function (p, i) { var on = hasBadge(i), cell = el('div', ''); cell.className = on ? 'jrn-on' : 'jrn-off'; cell.appendChild(badgeImg(i, 96, on));
+      cell.appendChild(el('div', 'font:800 17px "Baloo 2",Verdana,sans-serif;line-height:1.15;color:' + (on ? '#05625e' : '#8b8676'), p.value)); cell.appendChild(el('div', 'font-size:14px;line-height:1.15;color:' + (on ? '#12403d' : '#8b8676'), p.name)); grid.appendChild(cell); });
+    jrn.appendChild(grid);
+    jrn.appendChild(el('div', H2, 'My songs')); any = false;
+    PLACE.forEach(function (p, i) { var open = []; p.songs.forEach(function (id, j) { if (songOpen(i, j)) open.push(j); }); if (!open.length) return; any = true;
+      jrn.appendChild(el('div', GRP, p.name)); var row = el('div', 'text-align:left');
+      open.forEach(function (j) { var b = el('button', BTN2 + ';font-size:18px', '\u266a  ' + songName(i, j)); b.className = 'jrn-song'; b.onclick = function () { hush(); jrn.style.display = 'none'; showSong(p.songs[j], back); }; row.appendChild(b); }); jrn.appendChild(row); });
+    if (!any) jrn.appendChild(el('div', 'font-size:17px', 'A song opens when you reach its place.'));
+    jrn.appendChild(el('div', H2, 'My stories')); any = false;
+    PLACE.forEach(function (p, i) { var ls = LAND.filter(function (l) { return l.sg === i; }); if (!ls.length) return;
+      jrn.appendChild(el('div', GRP, 'The road to ' + p.name)); var row = el('div', 'text-align:left');
+      ls.forEach(function (l) { var b;
+        if (watched(l.ep)) { any = true; b = el('button', BTN2 + ';font-size:17px', '\u25b6  ' + l.hook); b.className = 'jrn-story'; b.onclick = function () { hush(); jrn.style.display = 'none'; S.vidThen = back; showVideo(l); }; }
+        else { b = el('span', 'display:inline-block;margin:5px;padding:8px 12px;border:3px dashed #c9bfa3;border-radius:16px;vertical-align:middle', ''); b.className = 'jrn-wait'; var im = el('img', 'width:26px;height:auto;display:block;filter:grayscale(1);opacity:.5'); im.src = 'lantern_off.png'; im.alt = 'A story still to come'; b.appendChild(im); }
+        row.appendChild(b); }); jrn.appendChild(row); });
+    if (!any) jrn.appendChild(el('div', 'font-size:17px;margin-top:6px', 'A story you have watched is kept here, so you can watch it again.'));
+    var c = el('button', BTNCSS + ';display:block;width:min(100%,340px);margin:18px auto 4px;font-size:22px;min-height:60px', 'Back to the map'); c.id = 'jrn-close'; c.onclick = closeJourney; jrn.appendChild(c);
+    speak('My journey. Here are your badges, your songs and your stories.');
+  }
   // when a land is finished: it glows on the map, its level is marked, and its lantern joins the collection
   function finishLand() {
     var ep = S.L.ep, first = !(ME && ME.lan && ME.lan[ep]); S.done[S.land] = true;
@@ -654,6 +790,7 @@
   function pointer(e) {
     var q0 = e.fake || evXY(e), x = q0[0], y = q0[1];
     audio(); if (AC && AC.state === 'suspended') AC.resume();
+    if (S.arrOpen || S.jrnOpen) return; // a page about a place, or "My journey", is open over the map
     if (S.screen === 'title') { var tl = tpLL(); if (inBox(BEGIN, x, y)) showWho(); else if (onLL(x, y, tl.x, tl.y, tl.k)) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); } return; }
     if (S.screen === 'who') return;
     if (S.screen === 'finale') { if (S.t - S.finT > 7) goMap('quiet'); return; }
@@ -682,6 +819,7 @@
     if (S.screen === 'map') {
       if (S.cele) { if (S.cele.phase === 'lit' && S.t - S.cele.t0 > 2.4) celeNext(); return; }
       if (S.whoBtn && x >= S.whoBtn[0] && x <= S.whoBtn[0] + S.whoBtn[2] && y >= S.whoBtn[1] - 6 && y <= S.whoBtn[1] + S.whoBtn[3] + 6) { showWho(); return; }
+      if (S.jrnBtn && x >= S.jrnBtn[0] && x <= S.jrnBtn[0] + S.jrnBtn[2] && y >= S.jrnBtn[1] - 5 && y <= S.jrnBtn[1] + S.jrnBtn[3] + 5) { sfxTurn(); showJourney(); return; }
       if (inBtn(ZOOM, x, y)) { S.view = S.view === 'all' ? 'near' : 'all'; camHome(); sfxTurn(); return; }
       // only the story lanterns can be tapped. The ten places are scenery.
       var pick = -1, pd = 34;
@@ -1669,6 +1807,7 @@
     var lc = placesLit();
     if (ME) { if (ME.seen === undefined) { ME.seen = Math.min(lc, PLACE.length - 1); savePlayers(); } // a returning player does not sit through every place again: only the ending, once
       if (lc > ME.seen) S.cele = { k: ME.seen, to: lc, phase: 'go', t0: S.t }; }
+    if (ME && !S.cele && how === 'land') { var ns = newSong(); if (ns) showSongNews(ns[0], ns[1]); }
     if (S.tip === undefined || S.tip > tipGoal()) S.tip = tipGoal();
     if (S.cele) S.tip = Math.min(S.tip, Math.max(0, PLACE[S.cele.k].rd - 110));
     else { camHome(); if (how === 'land') S.follow = S.t + 0.8; }
@@ -1824,12 +1963,15 @@
     ctx.restore(); TS = ts0;
     var fa = S.follow ? S.t - S.follow : 99; if (fa > 0 && fa < 5) { var a = Math.min(1, fa * 2) * Math.min(1, (5 - fa) * 1.5); ctx.globalCompositeOperation = 'lighter'; var fy0 = H > 800 ? H - 210 : 610; glow(ctx, 790, fy0, 250, '255,200,90', 0.14 * a); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', 790, fy0, 50, 'rgba(255,226,160,' + a + ')', 'center', true); }
     var ma = S.mapMsg ? S.t - S.mapMsgT : 99; if (ma < 9) { ctx.globalAlpha = Math.min(1, ma * 2) * Math.min(1, (9 - ma) * 1.5); ctx.font = fz(20) + 'px ' + FONT; var mw = ctx.measureText(S.mapMsg).width + 48; ctx.fillStyle = 'rgba(5,56,54,.9)'; roundRect(W / 2 - mw / 2, H - 132, mw, 46, 23); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); text(S.mapMsg, W / 2, H - 108, 20, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
-    if (ME) { var pf = fz(17), phh = 38 * F; ctx.font = pf + 'px ' + FONT; var pt = ME.name + '  ·  ★ ' + totalStars() + '  ·  lanterns ' + lanterns() + '  ·  change player', pw = ctx.measureText(pt).width + 36, px = ZOOM[0] - ZOOM[2] - 18 - pw, py = ZOOM[1] - phh / 2; ctx.fillStyle = 'rgba(5,56,54,.84)'; roundRect(px, py, pw, phh, phh / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, px + 18, py + phh / 2 + 1, 17, '#fff3d6', 'left'); S.whoBtn = [px, py, pw, phh]; }
+    if (ME) { var pf = fz(17), phh = 38 * F; ctx.font = pf + 'px ' + FONT; var pt = ME.name + '  ·  ★ ' + totalStars() + '  ·  lanterns ' + lanterns() + '  ·  change player', pw = ctx.measureText(pt).width + 36, px = ZOOM[0] - ZOOM[2] - 18 - pw, py = ZOOM[1] - phh / 2; ctx.fillStyle = 'rgba(5,56,54,.84)'; roundRect(px, py, pw, phh, phh / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, px + 18, py + phh / 2 + 1, 17, '#fff3d6', 'left'); S.whoBtn = [px, py, pw, phh];
+      var jt = '\u2726  My journey  \u00b7  ' + badges() + ' of ' + PLACE.length + ' badges', jw = ctx.measureText(jt).width + 36, jx = px - 12 - jw, jy = py; if (jx < 16) { jx = ZOOM[0] + ZOOM[2] - jw; jy = py - phh - 12; } ctx.fillStyle = 'rgba(5,56,54,.9)'; roundRect(jx, jy, jw, phh, phh / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.95)'; ctx.lineWidth = 2; ctx.stroke(); text(jt, jx + 18, jy + phh / 2 + 1, 17, '#ffe2a0', 'left'); S.jrnBtn = [jx, jy, jw, phh]; }
     // look closer, or see the whole journey
     ctx.save(); ctx.translate(ZOOM[0], ZOOM[1]); ctx.scale(F, F); var zb = [0, 0, 28]; ctx.fillStyle = 'rgba(5,56,54,.84)'; ctx.beginPath(); ctx.arc(zb[0], zb[1], zb[2], 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(zb[0] - 3, zb[1] - 3, 10, 0, 6.283); ctx.moveTo(zb[0] + 5, zb[1] + 5); ctx.lineTo(zb[0] + 13, zb[1] + 13); ctx.moveTo(zb[0] - 8, zb[1] - 3); ctx.lineTo(zb[0] + 2, zb[1] - 3); if (S.view === 'all') { ctx.moveTo(zb[0] - 3, zb[1] - 8); ctx.lineTo(zb[0] - 3, zb[1] + 2); } ctx.stroke(); ctx.restore();
   }
-  function celeNext() { var c = S.cele; if (!c) return; if (c.k + 1 < c.to) { c.k++; c.phase = 'go'; c.t0 = S.t; return; }
+  function celeNext() { var c = S.cele; if (!c || S.arrOpen) return;
+    if (c.phase === 'lit' && !c.told) { c.told = true; showArrival(c.k, celeNext); return; } c.told = false; // first the words about the place and its badge, then the journey goes on
+    if (c.k + 1 < c.to) { c.k++; c.phase = 'go'; c.t0 = S.t; return; }
     var fin = c.to === PLACE.length; if (ME) { ME.seen = c.to; savePlayers(); } S.cele = null; if (fin) startFinale(); else { camHome(); S.follow = S.t + 0.6; } }
   // ---------- the end of the road: the light has reached the Kaaba ----------
   var FIN = null;
@@ -1932,17 +2074,17 @@
     if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
     goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
     text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
-    text('Preview 29', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right');
+    text('Preview 30', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right');
     if (window.JOL && window.JOL.saved) text('✓ Puzzles are saved on this device. Stories need the internet.', 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks
-  window.__game = { view: function () { setMode(); var r = cv.getBoundingClientRect(); return { s: r.width / W, yo: YO, left: r.left, top: r.top, vh: VH, f: F }; }, ui: function () { return { BEGIN: BEGIN, ZOOM: ZOOM, BTN: BTN, who: S.whoBtn }; }, makeCode: makeCode, readCode: readCode,
+  window.__game = { view: function () { setMode(); var r = cv.getBoundingClientRect(); return { s: r.width / W, yo: YO, left: r.left, top: r.top, vh: VH, f: F }; }, ui: function () { return { BEGIN: BEGIN, ZOOM: ZOOM, BTN: BTN, who: S.whoBtn, jrn: S.jrnBtn }; }, makeCode: makeCode, readCode: readCode,
     me: function () { return ME; }, goMap: goMap, mapXY: function (i) { return m2s(LAND[i].map); }, PLACE: PLACE, CAM: CAM, celeNext: celeNext, startFinale: startFinale, typeAt: typeAt, placesLit: placesLit, lead: lead,
     courtNext: function () { var pl = courtPlan(); if (!pl) return null; var q = courtXY(pl[1]); return [pl[0], q[0], q[1]]; }, courtSolve: courtSolve, makeCourt: makeCourt, makeWindow: makeWindow, winFits: winFits, pieceCells: pieceCells,
     winNext: function () { var pl = windowPlan(); if (!pl) return null; var s = traySlot(pl[0]), hc = S.level.holes[pl[1]], cs = WG / S.level.n; return { piece: pl[0], hole: pl[1], turns: pl[2], sel: S.wq.sel === pl[0], px: s[0], py: s[1], hx: WGX + (hc[0] % S.level.n + 0.5) * cs, hy: WGY + (Math.floor(hc[0] / S.level.n) + 0.5) * cs }; },
     holeXY: function (h) { var hc = S.level.holes[h], cs = WG / S.level.n; return [WGX + (hc[0] % S.level.n + 0.5) * cs, WGY + (Math.floor(hc[0] / S.level.n) + 0.5) * cs]; },
     pathNext: function () { var j = pathSolve(); if (j < 0) return null; var c = S.level.cells[j]; return cellXY(c[0], c[1]); },
     raceY: function () { var c = Math.max(0, Math.min(S.level.len, Math.ceil(S.rc.pos - 0.42))); return OY + (S.level.path[c] + 0.5) * CH; },
-    partsSeen: partsSeen, group: group, mathQ: mathQ, showEarn: showEarn, MEMX: MEMX, MEMY: MEMY, ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
+    partsSeen: partsSeen, group: group, mathQ: mathQ, showEarn: showEarn, MEMX: MEMX, MEMY: MEMY, ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, badges: badges, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
   requestAnimationFrame(frame);
 })();

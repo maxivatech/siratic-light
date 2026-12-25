@@ -3,6 +3,19 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 30 · 2026-12-25 · Roads of values, arrival pages, badges, songs, "My journey" (at /next/ only)
+- The stories are grouped on ten roads, one for each place of the journey, by the value each story teaches: Mashhad Kindness, Qom Knowledge, Samarra Hope, Kadhimiya Forgiveness, Karbala Courage, Najaf Justice, Damascus Patience, Jerusalem Faith, Medina Mercy, Mecca Unity. The 21 stories of the game now come in road order (the Jerusalem road has no story yet; its stories are still to come)
+- The puzzles were made again for the new order, so new kinds of pieces are still met one at a time from the first story on; every level was checked by the generator (525 levels)
+- Arrival page: when a place lights up, a page tells a little about it (read aloud by Little Light's voice), gives the badge of its value, and offers the place's song where the channel has one
+- Ten painted badges, each an eight-pointed brass star with one symbol and no writing
+- Songs: the channel's songs for children play whole from YouTube, like the stories: Najaf, Damascus and Medina have one each today. A further song of a place would open along the road to it
+- "My journey" (button on the map): the badges, "My songs" and "My stories", each group under its place. A story the child has watched can be watched again there without playing its games; stories not reached yet show as dim lanterns
+- Eleven stories have their own painted scene now (1, 11, 13, 14, 16 to 22) in place of a borrowed one; the board follows the painted lanterns of each scene
+- On the map, story lanterns on a short stretch of road stand beside the road so that no two cover each other
+- 23 new voice lines (ten arrival texts, ten badge lines, three short lines), 252 in all
+- Tests: `journey30.mjs` (arrival pages, songs, My journey), `scenes30.mjs` and `map30.mjs` (pictures); `ci.mjs` runs `journey30.mjs` too
+- The live game at the main address is unchanged
+
 ## Preview 29 · 2026-12-14 · New look, new start page, calm sound (at /next/ only)
 - New start page: Little Light walks in along the caravan road, the lanterns wake one after the other, and a large Play button is ready from the first moment
 - New look everywhere: cream cards with a teal frame, gold for the main button, and one rounded typeface (Baloo 2, SIL Open Font License; the files are inside the game, so no font service is asked)

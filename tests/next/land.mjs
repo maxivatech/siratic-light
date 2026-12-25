@@ -27,7 +27,8 @@ for(let land=0;land<NLAND;land++){
   }
   await p.waitForTimeout(2500); if(land===0) await shot(`${TAG}-13-age${AGE}-map-after-land`);
   // celebrations
-  for(let i=0;i<10;i++){ const c=await G(()=>__game.S.cele?{ph:__game.S.cele.phase}:null); if(!c) break; await p.waitForTimeout(2600); if(i===0) await shot(`${TAG}-13-age${AGE}-place-cele-${land}`); await p.mouse.click(640,360); await p.waitForTimeout(800);} 
+  for(let i=0;i<30;i++){ const c=await G(()=>__game.S.cele?{ph:__game.S.cele.phase}:null); if(!c) break; await p.waitForTimeout(2600); if(i===0) await shot(`${TAG}-13-age${AGE}-place-cele-${land}`); const go=await p.$('#arr-go'); if(go&&await go.isVisible()){ if(land<3||NLAND<4) await shot(`${TAG}-14-age${AGE}-arrival-${land}-${i}`); await go.click(); } else await p.mouse.click(640,360); await p.waitForTimeout(800);}
+  { const go=await p.$('#arr-go'); if(go&&await go.isVisible()){ await go.click(); await p.waitForTimeout(500); } } // news of a song that opened along the road 
   out.push(['after land',await G(()=>({scr:__game.S.screen,lead:__game.lead(),places:__game.placesLit(),stars:Object.values(__game.me().stars).reduce((a,b)=>a+b,0)}))]);
 }
 console.log(JSON.stringify(out)); console.log('errs',errs.filter(e=>!/404/.test(e)),'secs',Math.round((Date.now()-T0)/1000));
