@@ -6,7 +6,7 @@ const R={}; await p.waitForTimeout(2500); await newPlayer(p,8); const D=await dr
 await D.playOne(); await p.waitForTimeout(3200); await shot(`${TAG}-00-hello-win`); R.helloBtn=await G(()=>__game.S.winBtn&&{next:!!__game.S.winBtn.next,harder:!!__game.S.winBtn.harder});
 await p.mouse.click(640,200); await p.waitForTimeout(1500);
 // the map: numbers run 1, 2, 3 along the road; a locked story wears a padlock and says what to do first
-await p.mouse.click(90,41); await p.waitForTimeout(2500); R.numbers=await G(()=>__game.LAND.map(l=>l.no).join(',')); await shot(`${TAG}-00b-map-locks`);
+{ const B=await G(()=>__game.UI.back); await p.mouse.click(B[0]+B[2]/2,B[1]+B[3]/2); } await p.waitForTimeout(2500); R.numbers=await G(()=>__game.LAND.map(l=>l.no).join(',')); await shot(`${TAG}-00b-map-locks`);
 const lk=await G(()=>__game.mapXY(3)); await p.mouse.click(lk[0],lk[1]); await p.waitForTimeout(900); R.lockTip=await G(()=>({tip:__game.S.lockTip&&__game.S.lockTip.i,msg:__game.S.mapMsg,scr:__game.S.screen})); await shot(`${TAG}-00c-locked-tap`);
 // open the first story
 const xy=await G(()=>__game.mapXY(0)); await p.mouse.click(xy[0],xy[1]); await p.waitForTimeout(1200); await shot(`${TAG}-01-card-start`);
