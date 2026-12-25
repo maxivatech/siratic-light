@@ -2074,7 +2074,7 @@
     if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
     goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
     text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
-    text('Preview 30', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right');
+    if (/\/next\/(index\.html)?$/.test(location.pathname)) text('Preview 30', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
     if (window.JOL && window.JOL.saved) text('✓ Puzzles are saved on this device. Stories need the internet.', 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks

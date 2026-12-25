@@ -1,9 +1,9 @@
 name: Weekly playlist sync
 # Looks for new Siratic videos every Monday and opens a pull request that adds them as drafts.
 # Nothing is published: the owner reviews the pull request and approves each episode.
+# Dec 25 2026: the weekly run is switched off. This check was written for the first game (one index.html with its episode list),
+# which Journey of Light has replaced at the main address. It needs to be rebuilt for the new game before it runs again.
 on:
-  schedule:
-    - cron: '0 13 * * 1'
   workflow_dispatch:
 permissions:
   contents: write

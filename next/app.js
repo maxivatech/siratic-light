@@ -5,12 +5,13 @@
   var V = ((document.currentScript && document.currentScript.src.match(/v=(\d+)/)) || [0, '0'])[1];
   var mm = function (s) { try { return window.matchMedia(s).matches; } catch (e) { return false; } };
   var J = window.JOL = { v: V, saved: false, report: null, standalone: mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || window.navigator.standalone === true };
-  try { J.saved = window.localStorage.getItem('jol-saved') === V; } catch (e) {}
+  var SAVED = /\/next\//.test(location.pathname) ? 'jol-saved-next' : 'jol-saved'; // the game and its preview live side by side: each remembers its own saved files
+  try { J.saved = window.localStorage.getItem(SAVED) === V; } catch (e) {}
   var tries = 0, saveAll = function () { navigator.serviceWorker.ready.then(function (reg) { if (reg.active) reg.active.postMessage({ type: 'save-all' }); }).catch(function () {}); };
   if ('serviceWorker' in navigator && (!local || q.get('sw') === '1')) {
     navigator.serviceWorker.addEventListener('message', function (e) {
       if (!e.data || e.data.type !== 'saved') return; J.report = e.data;
-      if (e.data.total && !e.data.bad) { J.saved = true; try { window.localStorage.setItem('jol-saved', V); } catch (x) {} }
+      if (e.data.total && !e.data.bad) { J.saved = true; try { window.localStorage.setItem(SAVED, V); } catch (x) {} }
       else if (++tries < 4) setTimeout(saveAll, 12000 * tries); // some files did not arrive: ask again a little later
     });
     window.addEventListener('load', function () {

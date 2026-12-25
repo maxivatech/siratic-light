@@ -3,6 +3,13 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Main game · 2026-12-25 · Journey of Light replaces the first game at the main address
+- The owner asked for the latest preview to become the main game and for the old version to be removed. The main address now serves Journey of Light (Preview 30, see below)
+- The first game ("Siratic: Follow the Light", v2.2) is no longer on the site. It can be restored from this repository (file `index.html` at commit 199bed4) and from the project files (`versions/v2.2-2026-12-10-shia-review.html`)
+- `next/` stays as the preview address: a new build is tested there first. `node tools/release.mjs` copies the tested preview to the main address
+- The game and its preview keep their saved pages apart (offline store), so neither clears the other's
+- The weekly playlist check is switched off: it was written for the first game and has to be rebuilt for Journey of Light
+
 ## Preview 30 · 2026-12-25 · Roads of values, arrival pages, badges, songs, "My journey" (at /next/ only)
 - The stories are grouped on ten roads, one for each place of the journey, by the value each story teaches: Mashhad Kindness, Qom Knowledge, Samarra Hope, Kadhimiya Forgiveness, Karbala Courage, Najaf Justice, Damascus Patience, Jerusalem Faith, Medina Mercy, Mecca Unity. The 21 stories of the game now come in road order (the Jerusalem road has no story yet; its stories are still to come)
 - The puzzles were made again for the new order, so new kinds of pieces are still met one at a time from the first story on; every level was checked by the generator (525 levels)
