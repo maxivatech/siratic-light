@@ -3,6 +3,18 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 32 · 2026-12-25 · Badge rewards from parents, Siratic privacy notice, previews with their own players, new versions arrive by themselves (at /next/ first)
+- Badge rewards (the owner's idea): under "For grown-ups", behind the sum, a parent can type a promise for each badge of each player (for example "a trip to the park"). The words are kept only on the device, with the player's progress
+- When the badge is earned, the arrival page shows the promise and says "A reward is waiting for you. Show your grown-up!" (recorded line; the parent's own words are read by a voice that lives on the device, or shown without sound when there is none)
+- "My journey" shows a waiting reward under its badge. When the parent marks it "Reward given", the badge gets a gold ribbon
+- Certificate: for every earned badge the parent can open a certificate with the child's name (which can be changed for the paper) and print it
+- Privacy notice: made by Siratic, questions from parents to info@siratic.org; Maxiva is no longer named; a line about the reward words
+- The start page, the "turn your tablet" card and the app description say the game is for tablets and computers
+- The preview (/next/) keeps its own saved players. The first time it opens it starts from a copy of the main game's players; the main game's save is only read
+- A new version reaches a returning player by itself: the page asks the site which version is the newest when it opens, when the child comes back to it and now and then, and loads the newer one at a quiet moment only (the start page, or the map with nothing open), never during a game
+- The row of buttons on an arrival page no longer covers the last line above it
+- Test: tests/next/rewards32.mjs (also part of ci.mjs)
+
 ## Preview 31 · 2026-12-25 · Story after four games, free choice of level, journey numbers, locked stories (at /next/ first; moved to the main address the same day at the owner's word)
 - New order in every story (the owner's request): games 1 to 4, then the story and its questions, then the last game (race the dawn) to light the lantern
 - Levels: Easy, Medium and Hard are all open from the start; the "finish Medium to open Hard" lock is gone

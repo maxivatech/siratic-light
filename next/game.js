@@ -155,7 +155,9 @@
   function pathLen(pts) { var L = 0; for (var i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; }
 
   // ---------- players: a first name or nickname and an age, kept only on this device (no accounts, nothing is sent anywhere) ----------
-  var KEY = 'carry-the-light-players-v3', BAK = KEY + '-backup', PL = { players: [], last: -1 }, ME = null;
+  // The preview (under next/) keeps its own saved players, so trying a preview can never change a child's progress in the main game.
+  var PREVIEW = /\/next\/(index\.html)?$/.test(location.pathname), MAINKEY = 'carry-the-light-players-v3';
+  var KEY = PREVIEW ? 'jol-preview-players-v3' : MAINKEY, BAK = KEY + '-backup', PL = { players: [], last: -1 }, ME = null;
   // a save that was damaged (by a full disk, an old version, or by hand) must never stop the game: every player is checked and mended, and what cannot be mended is left out
   function cleanPlayer(p) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
@@ -165,6 +167,7 @@
     ['done', 'stars', 'clear', 'lan', 'mode', 'pos', 'sec', 'watched', 'quiz', 'part'].forEach(function (f) { if (p[f] !== undefined && (!p[f] || typeof p[f] !== 'object' || Array.isArray(p[f]))) delete p[f]; });
     if (!p.done) p.done = {}; if (!p.stars) p.stars = {};
     if (p.c !== undefined) { var c = Math.round(Number(p.c)); if (c >= 0 && c < 6) p.c = c; else delete p.c; }
+    if (p.rew !== undefined) { if (!p.rew || typeof p.rew !== 'object' || Array.isArray(p.rew)) delete p.rew; else for (k in p.rew) { var r = p.rew[k]; if (!r || typeof r !== 'object') { delete p.rew[k]; continue; } p.rew[k] = { t: typeof r.t === 'string' ? r.t.replace(/\s+/g, ' ').trim().slice(0, 60) : '', g: r.g ? 1 : 0 }; } }
     for (k in p.stars) { var v = Number(p.stars[k]); if (v >= 0 && v <= 9) p.stars[k] = Math.round(v); else delete p.stars[k]; }
     return p;
   }
@@ -172,10 +175,12 @@
   function store(key, val) { try { if (val === undefined) return window.localStorage.getItem(key); window.localStorage.setItem(key, val); } catch (e) {} return null; }
   if (store('jol-sound') === '0') S.sound = false; // sound switched off stays off the next time the game opens
   (function () {
-    var raw = store(KEY), main = raw ? readSave(raw) : null, bak = readSave(store(BAK) || 'null');
+    var raw = store(KEY);
+    if (PREVIEW && !raw && !store(BAK)) { raw = store(MAINKEY); if (raw) store(KEY, raw); } // the first time a preview opens it starts from a copy of the main game's players; the main game's own save is only read, never written
+    var main = raw ? readSave(raw) : null, bak = readSave(store(BAK) || 'null');
     if (main) PL = main; // the save is good
     else if (bak && bak.players.length) { PL = bak; store(KEY, JSON.stringify(PL)); } // the save is missing or cannot be read: bring back the spare copy
-    else if (!raw) { // players from the earlier preview keep their name, age, watched stories and answered questions
+    else if (!raw && !PREVIEW) { // players from the earlier preview keep their name, age, watched stories and answered questions
       try { var old = JSON.parse(store('carry-the-light-players-v2') || 'null');
         if (old && Array.isArray(old.players)) PL.players = old.players.map(function (p) {
           if (!p || typeof p !== 'object') return null;
@@ -257,7 +262,8 @@
       };
       row.appendChild(rm); who.appendChild(row);
     });
-    var sc = el('button', BTNCSS + ';display:block;width:100%;margin:14px 0 0;box-sizing:border-box', 'Save code: keep or move progress'); sc.id = 'manage-code'; sc.onclick = showCode; who.appendChild(sc);
+    var rw = el('button', BTNCSS + ';display:block;width:100%;margin:14px 0 0;box-sizing:border-box', '\ud83c\udf81  Badge rewards: promise a reward for each badge'); rw.id = 'manage-rewards'; rw.onclick = function () { showRewards(); }; who.appendChild(rw);
+    var sc = el('button', BTNCSS + ';display:block;width:100%;margin:10px 0 0;box-sizing:border-box', 'Save code: keep or move progress'); sc.id = 'manage-code'; sc.onclick = showCode; who.appendChild(sc);
     var pv = el('button', BTNCSS + ';display:block;width:100%;margin:10px 0 0;box-sizing:border-box', 'Privacy notice'); pv.id = 'manage-privacy'; pv.onclick = showPrivacy; who.appendChild(pv);
     var done = el('button', BTNCSS + ';display:block;width:100%;margin:10px 0 0;box-sizing:border-box', 'Done'); done.id = 'manage-done'; done.onclick = showWho; who.appendChild(done);
   }
@@ -289,22 +295,82 @@
       yes.onclick = function () { PL.players = stay.concat(ps); PL.last = -1; ME = null; savePlayers(true); keepSafe(); listRemove(); };
     };
   }
+  // ---------- badge rewards: a grown-up may promise a reward for each badge. The words are typed by the grown-up and stay on this device. ----------
+  var REWARD = 'A reward is waiting for you. Show your grown-up!';
+  function leadOf(p) { for (var i = 0; i < LAND.length; i++) if (!(p && p.done && p.done[LAND[i].ep])) return i; return LAND.length; }
+  function badgeOf(p, k) { return PLACE[k].n > 0 && leadOf(p) >= PLACE[k].need; }
+  function rewOf(p, k) { var r = p && p.rew && p.rew[PLACE[k].id]; return r && typeof r === 'object' ? r : null; }
+  function showRewards(sel) {
+    var top = who.scrollTop; who.innerHTML = '';
+    who.appendChild(el('div', 'font:800 27px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:8px', 'Badge rewards'));
+    var back = el('button', BTNCSS + ';display:block;width:100%;margin:12px 0 0;box-sizing:border-box', 'Back'); back.id = 'rewards-back'; back.onclick = listRemove;
+    if (!PL.players.length) { who.appendChild(el('div', NOTE, 'There are no players on this device yet. Add a player first.')); who.appendChild(back); return; }
+    var p = PL.players.indexOf(sel) >= 0 ? sel : ME && PL.players.indexOf(ME) >= 0 ? ME : PL.players[0];
+    who.appendChild(el('div', NOTE, 'You can promise a reward for each badge, for example a trip to the park, or choosing tonight\'s dessert. When the badge is earned, the game shows your promise and asks your child to come to you. When you have given the reward, mark it here, and the badge gets a gold ribbon. Leave a line empty for no reward.'));
+    if (PL.players.length > 1) { var chips = el('div', 'margin:0 0 8px;text-align:left'); chips.appendChild(el('span', 'font-size:16px;margin-right:4px', 'For:'));
+      PL.players.forEach(function (q) { var c = el('button', BTN2 + ';font-size:16px;min-height:44px;padding:6px 12px' + (q === p ? ';background:#05625e;color:#fffdf6' : ''), q.name); c.className = 'rew-player'; c.onclick = function () { who.scrollTop = 0; showRewards(q); }; chips.appendChild(c); }); who.appendChild(chips); }
+    else who.appendChild(el('div', 'font:700 17px "Baloo 2",Verdana,sans-serif;color:#05625e;text-align:left;margin:0 0 6px', 'For ' + p.name));
+    PLACE.forEach(function (pl, k) { if (!pl.n) return; // a road whose stories are still to come has no badge yet
+      var got = badgeOf(p, k), r = rewOf(p, k) || { t: '', g: 0 };
+      var row = el('div', 'display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(5,98,94,.09);text-align:left'); row.className = 'rew-row';
+      var bi = badgeImg(k, 56, got); bi.style.margin = '0'; bi.style.flex = 'none'; row.appendChild(bi);
+      var mid = el('div', 'flex:1;min-width:0');
+      mid.appendChild(el('div', 'font:800 17px "Baloo 2",Verdana,sans-serif;color:#05625e', pl.value + '  \u00b7  ' + pl.name + (got ? '  \u00b7  earned' : '')));
+      var inp = el('input', 'font:17px "Baloo 2",Verdana,sans-serif;width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:2px solid #05625e;background:#fffdf6;color:#12403d'); inp.className = 'rew-text'; inp.type = 'text'; inp.maxLength = 60; inp.autocomplete = 'off'; inp.placeholder = 'Your promise'; inp.value = r.t; inp.setAttribute('aria-label', 'Reward for the ' + pl.value + ' badge');
+      inp.oninput = function () { if (!p.rew) p.rew = {}; var cur = rewOf(p, k); p.rew[pl.id] = { t: inp.value.slice(0, 60), g: cur && cur.g ? 1 : 0 }; savePlayers(); };
+      mid.appendChild(inp);
+      if (got) { var acts = el('div', 'margin-top:4px');
+        var gv = el('button', BTN2 + ';font-size:15px;min-height:44px;padding:5px 10px;margin:3px 6px 0 0' + (r.g ? ';background:#fff3c9;border-color:#c77f00' : ''), r.g ? '\u2713 Reward given' : 'Mark as given'); gv.className = 'rew-given';
+        gv.onclick = function () { if (!p.rew) p.rew = {}; var cur = rewOf(p, k) || { t: '', g: 0 }; p.rew[pl.id] = { t: cur.t || '', g: cur.g ? 0 : 1 }; savePlayers(); showRewards(p); }; acts.appendChild(gv);
+        var ct = el('button', BTN2 + ';font-size:15px;min-height:44px;padding:5px 10px;margin:3px 0 0', 'Certificate'); ct.className = 'rew-cert'; ct.onclick = function () { showCert(p, k); }; acts.appendChild(ct); mid.appendChild(acts); }
+      row.appendChild(mid); who.appendChild(row); });
+    who.appendChild(el('div', NOTE + ';font-size:14px;opacity:.8;margin-top:8px', 'Your words are kept only on this device, with the player\'s progress. They are part of the save code if you make one.'));
+    who.appendChild(back); who.scrollTop = top || 0;
+  }
+  // a certificate for a badge: shown on the screen, and printed when the grown-up asks. The name can be changed for the paper; that change is not kept.
+  var cert = document.createElement('div'); cert.id = 'cert';
+  cert.style.cssText = 'display:none;position:fixed;inset:0;z-index:8;overflow:auto;background:#fcefd7;color:#12403d;font-family:"Baloo 2",Verdana,sans-serif;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact';
+  document.body.appendChild(cert);
+  (function () { var st = document.createElement('style'); st.textContent = '@media print { html, body { height: auto !important; overflow: visible !important; position: static !important; display: block !important; background: #fff !important; } body > *:not(#cert) { display: none !important; } #cert { position: static !important; display: block !important; background: #fff !important; } #cert .noprint { display: none !important; } @page { size: landscape; margin: 10mm; } }'; document.head.appendChild(st); })();
+  function showCert(p, k) {
+    var pl = PLACE[k]; cert.innerHTML = ''; cert.style.display = 'block'; cert.scrollTop = 0;
+    var bar = el('div', 'padding:10px 12px 0'); bar.className = 'noprint';
+    bar.appendChild(el('span', 'font-size:16px;margin-right:6px', 'Name on the certificate:'));
+    var nm = el('input', 'font:18px "Baloo 2",Verdana,sans-serif;width:220px;padding:8px 10px;border-radius:10px;border:2px solid #05625e;background:#fffdf6;color:#12403d'); nm.id = 'cert-name-in'; nm.type = 'text'; nm.maxLength = 40; nm.autocomplete = 'off'; nm.value = p.name; bar.appendChild(nm);
+    var pb = el('button', BTNCSS, 'Print'); pb.id = 'cert-print'; pb.onclick = function () { try { window.print(); } catch (e) {} }; bar.appendChild(pb);
+    var cb = el('button', BTN2, 'Back'); cb.id = 'cert-back'; cb.onclick = function () { cert.style.display = 'none'; cert.innerHTML = ''; }; bar.appendChild(cb); cert.appendChild(bar);
+    var sheet = el('div', 'box-sizing:border-box;width:min(94vw,900px);margin:12px auto 18px;padding:22px 26px 20px;background:#fffdf6;border:6px double #05625e;border-radius:18px;outline:3px solid #fab82c;outline-offset:-14px'); sheet.id = 'cert-sheet';
+    sheet.appendChild(el('div', 'font:700 17px "Baloo 2",Verdana,sans-serif;color:#05625e;letter-spacing:.06em', 'SIRATIC  \u00b7  JOURNEY OF LIGHT'));
+    sheet.appendChild(el('div', 'font:800 46px/1.15 "Baloo 2",Verdana,sans-serif;color:#05625e;margin-top:4px', 'Certificate'));
+    sheet.appendChild(el('div', 'font-size:19px;margin-top:6px', 'This certificate is given to'));
+    var who2 = el('div', 'font:800 40px/1.2 "Baloo 2",Verdana,sans-serif;color:#b86e00;margin:2px 0 4px;word-break:break-word', p.name); who2.id = 'cert-name'; sheet.appendChild(who2);
+    nm.oninput = function () { who2.textContent = nm.value.replace(/\s+/g, ' ').trim() || p.name; };
+    sheet.appendChild(el('div', 'font-size:19px', 'for earning the'));
+    var bi = badgeImg(k, 176, true); bi.style.margin = '6px auto 2px'; sheet.appendChild(bi);
+    var bn = el('div', 'font:800 34px/1.15 "Baloo 2",Verdana,sans-serif;color:#05625e', pl.value + ' badge'); bn.id = 'cert-badge'; sheet.appendChild(bn);
+    sheet.appendChild(el('div', 'font-size:19px;margin-top:2px', 'on the road to ' + pl.name));
+    var when = ''; try { when = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) {}
+    sheet.appendChild(el('div', 'font-size:16px;margin-top:10px;color:#4d6462', when));
+    sheet.appendChild(el('div', 'font:700 18px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-top:4px', 'Follow the Light'));
+    cert.appendChild(sheet);
+  }
   function showPrivacy() {
     who.innerHTML = '';
     who.appendChild(el('div', 'font:800 27px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:10px', 'Privacy notice for parents'));
     ['Journey of Light is made for children. It has no accounts, no advertising and no tracking.',
-      'What is kept: the first name or nickname and the age you enter, and each player\'s progress (stars, lanterns, stories watched). This is kept only in this browser, on this device. It is not sent to Maxiva or to anyone else.',
+      'What is kept: the first name or nickname and the age you enter, and each player\'s progress (stars, lanterns, stories watched). This is kept only in this browser, on this device. It is not sent to Siratic or to anyone else.',
+      'Badge rewards: if a grown-up types a reward for a badge, those words are kept the same way, only on this device. The game can read them aloud with the device\'s own voice; they are not sent anywhere.',
       'Save codes: a save code is made on this device only when a grown-up asks for it. It goes nowhere unless you share it yourself.',
       'Story videos: the stories are shown inside the game by YouTube\'s player in its privacy-enhanced mode (youtube-nocookie.com). When a story plays, YouTube, a Google service, receives technical information such as the device\'s internet address, as with any video on the web. YouTube\'s Terms of Service (youtube.com/t/terms) and Google\'s Privacy Policy (policies.google.com/privacy) apply to the video player. The puzzles themselves play without the internet.',
-      'Hosting: the game\'s files are delivered by GitHub Pages. Like every web host, it records visitors\' internet addresses in its technical logs. Maxiva does not receive these logs.',
+      'Hosting: the game\'s files are delivered by GitHub Pages. Like every web host, it records visitors\' internet addresses in its technical logs. Siratic does not receive these logs.',
       'To delete everything: remove the players under "For grown-ups", or clear this site\'s data in the browser settings.',
-      'Questions: Maxiva LLC, maxiva.tech. Last updated December 2026.'].forEach(function (t) { who.appendChild(el('div', NOTE, t)); });
+      'Journey of Light is made by Siratic. Questions from parents: info@siratic.org. Last updated December 2026.'].forEach(function (t) { who.appendChild(el('div', NOTE, t)); });
     var back = el('button', BTNCSS + ';display:block;width:100%;margin:12px 0 0;box-sizing:border-box', 'Back'); back.id = 'privacy-back'; back.onclick = listRemove; who.appendChild(back);
   }
   function showWho(add) {
     S.screen = 'who'; who.innerHTML = ''; who.style.display = 'block';
     var full = PL.players.length >= 6, form = add === true || !PL.players.length;
-    function manageLink() { var m = el('button', LINK + ';display:block;margin:6px auto 0;opacity:.9', '🔒 For grown-ups: players, save code, privacy'); m.id = 'who-manage'; m.onclick = showManage; who.appendChild(m); }
+    function manageLink() { var m = el('button', LINK + ';display:block;margin:6px auto 0;opacity:.9', '🔒 For grown-ups: rewards, players, save code, privacy'); m.id = 'who-manage'; m.onclick = showManage; who.appendChild(m); }
     if (!form) { // tap your lantern
       who.appendChild(el('div', 'font:800 30px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:10px', 'Who is playing?'));
       var grid = el('div', 'display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:4px 0 8px'); who.appendChild(grid);
@@ -388,7 +454,7 @@
   function say(m) { S.msg = m; S.msgT = S.t; speak(m); }
   // every instruction is also said out loud with the device's own voice (nothing is sent anywhere)
   var VOICE = null;
-  function pickVoice() { try { var vs = window.speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); }); VOICE = vs.filter(function (v) { return /samantha|female|zira|google us|karen|moira/i.test(v.name); })[0] || vs[0] || null; } catch (e) {} }
+  function pickVoice() { try { var vs = window.speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); }), here = vs.filter(function (v) { return v.localService; }); if (here.length) vs = here; VOICE = vs.filter(function (v) { return /samantha|female|zira|google us|karen|moira/i.test(v.name); })[0] || vs[0] || null; } catch (e) {} }
   try { if (window.speechSynthesis) { pickVoice(); window.speechSynthesis.onvoiceschanged = pickVoice; } } catch (e) {}
   // Recorded narration first (voice/<id>.mp3, listed in voice.js); the device's own voice only when a line has no recording.
   var NAR = { q: [], a: null, token: 0, el: null, wait: null };
@@ -400,6 +466,7 @@
   }
   function playNext(tok) {
     if (tok !== NAR.token || !NAR.q.length) return; var m = NAR.q.shift(), id = window.VOX && window.VOX[m], went = false, next = function () { if (!went) { went = true; playNext(tok); } };
+    if (m && typeof m === 'object') { if (m.own && VOICE && VOICE.localService) deviceSay(m.own, next); else next(); return; } // words typed by a grown-up: read only by a voice that lives on this device, otherwise shown without sound
     if (!id) { deviceSay(m, next); return; }
     try { var a = narEl(); NAR.a = a; a.onended = next; a.onerror = function () { if (tok === NAR.token && !went) deviceSay(m, next); }; a.src = 'voice/' + id + '.mp3'; a.volume = 1;
       var pr = a.play(); if (pr && pr.catch) pr.catch(function (e) { if (tok !== NAR.token || went) return; if (e && e.name === 'NotAllowedError') NAR.wait = { m: m, tok: tok }; else next(); }); } catch (e) { deviceSay(m, next); }
@@ -724,8 +791,13 @@
     if (p.n) { var bl = 'You earned the ' + p.value + ' badge!'; lines.push(bl); var br = el('div', 'display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0'), bi = badgeImg(k, 100, true); bi.style.margin = '0'; bi.style.flex = 'none'; br.appendChild(bi);
       var bt = el('div', 'font:800 23px "Baloo 2",Verdana,sans-serif;color:#05625e;line-height:1.2;text-align:left', bl); bt.id = 'arr-badge'; br.appendChild(bt); arr.appendChild(br); }
     else arr.appendChild(el('div', 'font-size:17px;margin:6px 0', 'The stories of this road are still to come. Its badge is waiting for you.'));
+    var rw = p.n ? rewOf(ME, k) : null;
+    if (rw && rw.t && !rw.g) { lines.push(REWARD); lines.push({ own: rw.t }); // a grown-up promised a reward for this badge
+      var rb = el('div', 'background:#fff3c9;border:3px dashed #fab82c;border-radius:14px;padding:7px 14px;margin:6px 0'); rb.id = 'arr-reward';
+      rb.appendChild(el('div', 'font:800 19px/1.3 "Baloo 2",Verdana,sans-serif;color:#05625e', '\ud83c\udf81  ' + REWARD)); rb.appendChild(el('div', 'font:700 21px/1.3 "Baloo 2",Verdana,sans-serif;word-break:break-word', rw.t)); arr.appendChild(rb); }
     // the buttons stay in view, however long the words above them are
-    var foot = el('div', 'position:sticky;bottom:0;margin:6px -24px -22px;padding:6px 24px 10px;background:#fcefd7;border-radius:0 0 22px 22px'), row = el('div', 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center');
+    arr.appendChild(el('div', 'height:16px')); // room for the row of buttons, which sits a little higher than its place in the page
+    var foot = el('div', 'position:sticky;bottom:0;margin:0 -24px -22px;padding:6px 24px 10px;background:#fcefd7;border-radius:0 0 22px 22px'), row = el('div', 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center');
     if (p.songs.length) { var sb = el('button', BTN2 + ';font-size:20px;min-height:62px', '\u266a  Listen to the song'); sb.id = 'arr-song';
       sb.onclick = function () { hush(); arr.style.display = 'none'; showSong(p.songs[0], function () { if (S.arrOpen) arr.style.display = 'block'; }); }; row.appendChild(sb);
       if (ME) { if (!ME.heard) ME.heard = {}; ME.heard[p.songs[0]] = 1; savePlayers(); } }
@@ -756,8 +828,13 @@
     jrn.appendChild(el('div', 'font:800 31px "Baloo 2",Verdana,sans-serif;color:#05625e', 'My journey'));
     jrn.appendChild(el('div', 'font-size:17px;margin-bottom:6px', badges() + ' of ' + PLACE.length + ' badges'));
     var grid = el('div', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px 6px;margin:8px 0'); grid.id = 'jrn-badges';
-    PLACE.forEach(function (p, i) { var on = hasBadge(i), cell = el('div', ''); cell.className = on ? 'jrn-on' : 'jrn-off'; cell.appendChild(badgeImg(i, 96, on));
-      cell.appendChild(el('div', 'font:800 17px "Baloo 2",Verdana,sans-serif;line-height:1.15;color:' + (on ? '#05625e' : '#8b8676'), p.value)); cell.appendChild(el('div', 'font-size:14px;line-height:1.15;color:' + (on ? '#12403d' : '#8b8676'), p.name)); grid.appendChild(cell); });
+    PLACE.forEach(function (p, i) { var on = hasBadge(i), cell = el('div', 'position:relative'), rw = on ? rewOf(ME, i) : null; cell.className = on ? 'jrn-on' : 'jrn-off'; cell.appendChild(badgeImg(i, 96, on));
+      if (rw && rw.g) { // the reward was given: a gold ribbon on the badge
+        [[-16, 6], [16, -6]].forEach(function (q) { cell.appendChild(el('div', 'position:absolute;top:24px;left:calc(50% + ' + (36 + q[1]) + 'px);width:9px;height:20px;background:#e08a1a;border-radius:0 0 3px 3px;transform:rotate(' + q[0] + 'deg)')); });
+        var rib = el('div', 'position:absolute;top:-2px;left:calc(50% + 22px);width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f5b21a 60%,#c77f00);border:2px solid #fff8dc;box-shadow:0 2px 5px rgba(0,0,0,.3);color:#7a4a00;font:800 19px/34px "Baloo 2",Verdana,sans-serif;text-align:center', '\u2605'); rib.className = 'jrn-ribbon'; rib.title = 'Reward given'; cell.appendChild(rib); }
+      cell.appendChild(el('div', 'font:800 17px "Baloo 2",Verdana,sans-serif;line-height:1.15;color:' + (on ? '#05625e' : '#8b8676'), p.value)); cell.appendChild(el('div', 'font-size:14px;line-height:1.15;color:' + (on ? '#12403d' : '#8b8676'), p.name));
+      if (rw && rw.t && !rw.g) { var wt = el('div', 'font:700 13px/1.2 "Baloo 2",Verdana,sans-serif;color:#b86e00;margin-top:3px;word-break:break-word', '\ud83c\udf81 ' + rw.t); wt.className = 'jrn-reward'; cell.appendChild(wt); }
+      grid.appendChild(cell); });
     jrn.appendChild(grid);
     jrn.appendChild(el('div', H2, 'My songs')); any = false;
     PLACE.forEach(function (p, i) { var open = []; p.songs.forEach(function (id, j) { if (songOpen(i, j)) open.push(j); }); if (!open.length) return; any = true;
@@ -2105,8 +2182,8 @@
     if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
     goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
     text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
-    if (/\/next\/(index\.html)?$/.test(location.pathname)) text('Preview 31', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
-    if (window.JOL && window.JOL.saved) text('✓ Puzzles are saved on this device. Stories need the internet.', 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
+    if (PREVIEW) text('Preview 32', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
+    text('For tablets and computers.' + (window.JOL && window.JOL.saved ? '  ✓ Puzzles are saved on this device. Stories need the internet.' : ''), 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks
   window.__game = { view: function () { setMode(); var r = cv.getBoundingClientRect(); return { s: r.width / W, yo: YO, left: r.left, top: r.top, vh: VH, f: F }; }, ui: function () { return { BEGIN: BEGIN, ZOOM: ZOOM, BTN: BTN, who: S.whoBtn, jrn: S.jrnBtn }; }, makeCode: makeCode, readCode: readCode,
@@ -2116,6 +2193,6 @@
     holeXY: function (h) { var hc = S.level.holes[h], cs = WG / S.level.n; return [WGX + (hc[0] % S.level.n + 0.5) * cs, WGY + (Math.floor(hc[0] / S.level.n) + 0.5) * cs]; },
     pathNext: function () { var j = pathSolve(); if (j < 0) return null; var c = S.level.cells[j]; return cellXY(c[0], c[1]); },
     raceY: function () { var c = Math.max(0, Math.min(S.level.len, Math.ceil(S.rc.pos - 0.42))); return OY + (S.level.path[c] + 0.5) * CH; },
-    partsSeen: partsSeen, group: group, mathQ: mathQ, showEarn: showEarn, MEMX: MEMX, MEMY: MEMY, ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, badges: badges, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND };
+    partsSeen: partsSeen, group: group, mathQ: mathQ, showEarn: showEarn, MEMX: MEMX, MEMY: MEMY, ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, badges: badges, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND, showRewards: showRewards, showCert: showCert, showArrival: showArrival, showJourney: showJourney, grownUps: listRemove, KEY: KEY, cardOpen: function () { return !!(S.arrOpen || S.jrnOpen || S.cele || S.pauseOpen || who.style.display === 'block' || vid.style.display === 'flex' || cert.style.display === 'block'); } };
   requestAnimationFrame(frame);
 })();

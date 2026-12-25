@@ -17,7 +17,7 @@ const ix = path.join(root, 'index.html'); let html = fs.readFileSync(ix, 'utf8')
 const before = html;
 html = html.replace('<title>Journey of Light: preview</title>', '<title>Journey of Light</title>')
   .replace(/<meta name="claude:search"[^>]*>\n/, '')
-  .replace('<meta name="robots" content="noindex">\n', '<meta name="description" content="Journey of Light: light puzzles and stories for children. Puzzles that practise memory, planning and patience.">\n');
+  .replace('<meta name="robots" content="noindex">\n', '<meta name="description" content="Journey of Light: light puzzles and stories for children, for tablets and computers. Puzzles that practise memory, planning and patience.">\n');
 if (html === before || /noindex|: preview/.test(html)) { console.error('The page head was not as expected; check next/index.html'); process.exit(1); }
 fs.writeFileSync(ix, html);
 console.log('copied', n, 'files; version', (html.match(/\?v=(\d+)/) || [])[1]);

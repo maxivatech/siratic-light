@@ -21,6 +21,26 @@
       }).catch(function () {});
     });
   }
+  // A new version reaches a returning player by itself. The page asks the site which version is the newest: when it opens, when the child comes
+  // back to it, and now and then while it stays open. A newer one is loaded at a quiet moment only (the start page, or the map with nothing open),
+  // never in the middle of a game. Progress is saved on the device, so nothing is lost.
+  var newer = false, asked = 0, came = false;
+  var quiet = function (mapToo) { var g = window.__game, sc = g && g.S && g.S.screen; return sc === 'title' || (mapToo && sc === 'map' && g.cardOpen && !g.cardOpen()); };
+  var renew = function (mapToo) {
+    if (!newer || !quiet(mapToo)) return;
+    try { if (window.sessionStorage.getItem('jol-renewed') === String(newer)) return; window.sessionStorage.setItem('jol-renewed', String(newer)); } catch (e) { return; } // once for each new version: never a loop of reloads
+    window.location.reload();
+  };
+  J.check = function () {
+    if (window.navigator.onLine === false) return Promise.resolve(false);
+    asked = Date.now();
+    return fetch('index.html?fresh=' + asked, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /game\.js\?v=(\d+)/.exec(t); if (m && Number(m[1]) > Number(V)) newer = Number(m[1]);
+      renew(came); came = false; return newer; }).catch(function () { return false; });
+  };
+  window.addEventListener('load', function () { setTimeout(J.check, 2500); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - asked > 5 * 60000) { came = true; J.check(); } });
+  setInterval(function () { if (document.visibilityState === 'visible' && Date.now() - asked > 30 * 60000) J.check(); else renew(false); }, 60000);
   // a full screen button for browsers (the home-screen app is full screen by itself)
   var de = document.documentElement, ask = de.requestFullscreen || de.webkitRequestFullscreen, leave = document.exitFullscreen || document.webkitExitFullscreen;
   var can = !!ask && !!leave && (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !J.standalone;
