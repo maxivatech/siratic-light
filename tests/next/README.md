@@ -9,6 +9,8 @@ Clicks are given in the game's own units; `lib.mjs` turns them into page positio
     node land.mjs 8 0 1                  # age 8, Easy, one story: all five games, story, questions, lantern game
     VP=1024x768 node land.mjs 9 0 21     # the whole journey at tablet size (about 25 minutes)
     node ci.mjs                          # what runs on every change: one whole story (ages 8 and 12) and the damaged-save checks; exits with an error if anything fails
+    node look33.mjs                      # Preview 33: the stories added after 23 (questions, recorded lines, no sacred name on anything a child taps) and the cards on a large computer screen
+    node map33.mjs                       # Preview 33: no two story lanterns on the map cover each other, none stands on a place or its name (pictures of the map)
     node rewards32.mjs                   # Preview 32: badge rewards from a grown-up (promise, arrival, ribbon, certificate), privacy notice, a new version arriving by itself, the preview's own saved players (VP=1024x768 for tablet size)
     node look31.mjs                      # Preview 31: story after four games, "Next game" / "Try it harder", level stars, journey numbers, locked stories (pictures and checks)
     node journey30.mjs                   # Preview 30: every arrival page, badge and song, then "My journey" with My songs and My stories (VP=1024x768 for tablet size)

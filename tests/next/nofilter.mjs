@@ -13,7 +13,7 @@ for(const [n,init] of [['with-filter',''],['no-filter',"Object.defineProperty(Ca
   console.log('persisted?',await G(()=>navigator.storage.persisted()));
   await ctx.setOffline(true); await p.reload().catch(e=>console.log('reload err',String(e).slice(0,100))); await p.waitForTimeout(4500); await shot('20-offline-title');
   try{ await begin(p); await p.waitForTimeout(700); await p.fill('#who-name','Off'); await p.click('.who-age[data-a="8"]'); await p.click('#who-start'); await p.waitForTimeout(2500); console.log('offline play',await G(()=>({scr:__game.S.screen,bg:__game.S.L.bgI.ok})));
-    await G(()=>{__game.S.warm=false;__game.S.screen='story';__game.S.card=0}); const U=await G(()=>__game.UI); await p.mouse.click(U.watch[0]+60,U.watch[1]+30); await p.waitForTimeout(1200); await shot('20-offline-story'); console.log('offline card',!!(await p.$('#story-offline')));
+    await G(()=>{const me=__game.me(),ep=__game.LAND[0].ep; for(let g=0;g<4;g++) me.stars[ep+'-'+g+'-0']=3; __game.S.warm=false;__game.S.screen='story';__game.S.card=0}); await p.waitForTimeout(400); /* since Preview 31 the story opens after four games */ const U=await G(()=>__game.UI); await p.mouse.click(U.watch[0]+60,U.watch[1]+30); await p.waitForTimeout(1200); await shot('20-offline-story'); console.log('offline card',!!(await p.$('#story-offline')));
     await p.click('#video-close'); for(const li of [1,2,3,4]){ await G(li=>{__game.S.screen='play';__game.loadLevel(li,5)},li); await p.waitForTimeout(900);} console.log('offline other land bg ok',await G(()=>__game.S.L.bgI.ok)); }catch(e){console.log('offline flow err',String(e).slice(0,200))}
   console.log('errs',errs.slice(0,5)); await b.close(); }
 srv.close();

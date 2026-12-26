@@ -37,5 +37,16 @@ for (const a of [['land.mjs', '8', '0', '1'], ['land.mjs', '12', '1', '1']]) {
     if (v.key !== 'jol-preview-players-v3' || !v.mainUntouched || !v.ownSaved) bad.push('rewards32.mjs: the preview does not keep its own players: ' + JSON.stringify(v));
     if (R.errs.length || R.errs2.length) bad.push('rewards32.mjs: script errors: ' + JSON.stringify(R.errs.concat(R.errs2)));
     console.log('rewards32.mjs checked: promise, arrival, ribbon, certificate, privacy notice, new version, preview players'); } }
+{ const out = run(['map33.mjs']), at = out.lastIndexOf('{"stories"'); let R = null; try { R = JSON.parse(out.slice(at)); } catch (e) {}
+  if (!R) bad.push('map33.mjs: no result\n' + out.slice(-600));
+  else { if (!R.ok || R.errs.length) bad.push('map33.mjs: story lanterns on the map cover each other or a place: ' + JSON.stringify(R)); console.log('map33.mjs checked:', R.stories, 'story lanterns, the closest two are', R.closest, 'apart'); } }
+{ const out = run(['look33.mjs']), at = out.indexOf('{\n'); let R = null; try { R = JSON.parse(out.slice(at)); } catch (e) {}
+  if (!R) bad.push('look33.mjs: no result\n' + out.slice(-600));
+  else { const sizes = Object.keys(R).filter(k => /^vp/.test(k));
+    if (!R.numbers || !R.puzzles || !R.left) bad.push('look33.mjs: story list: ' + JSON.stringify([R.stories, R.order, R.numbers, R.puzzles, R.left]));
+    if (!R.noName || !(R.newOnes || []).every(n => n[3] >= 3 && n[4] && n[5] && n[6])) bad.push('look33.mjs: a new story lacks questions or a recorded line, or a sacred name stands on something a child taps: ' + JSON.stringify(R.newOnes));
+    sizes.forEach(k => { const v = R[k]; if (!v.inside || v.errs.length || (v.cv[2] > 1300 && v.share < 40)) bad.push('look33.mjs: cards at ' + k + ': ' + JSON.stringify(v)); });
+    if (R.errs1.length) bad.push('look33.mjs: script errors: ' + JSON.stringify(R.errs1));
+    console.log('look33.mjs checked:', R.stories, 'stories, new stories with questions and voice, cards at', sizes.length, 'screen sizes'); } }
 if (bad.length) { console.error('FAILED\n' + bad.join('\n')); process.exit(1); }
 console.log('All checks passed.');

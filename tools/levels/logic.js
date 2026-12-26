@@ -1,0 +1,57 @@
+// Core puzzle logic (shared by the game, the level maker and the tests).
+// Directions: 0=E 1=S 2=W 3=N
+var COLS = 8, ROWS = 3;
+var DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+// piece orientation o=0 is "/", o=1 is "\"
+var REFLECT = [
+  [3, 2, 1, 0], // "/": E->N, S->W, W->S, N->E
+  [1, 0, 3, 2]  // "\": E->S, S->E, W->N, N->W
+];
+// Level: { src: row the light enters, rows: 3 or 4, mirrors: [[col,row,startOrientation,type]], poles: [columns with a painted lantern above], rocks: [[col,row]], gems: [[col,row]] }
+// types: 'm' brass mirror, 'c' crystal (lets light pass AND turns it), 'f' fixed mirror (cannot be turned)
+function buildGrid(level, orient) {
+  var g = {};
+  level.mirrors.forEach(function (m, i) { g[m[0] + ',' + m[1]] = { t: m[3] || 'm', i: i, o: orient[i] }; });
+  level.rocks.forEach(function (r) { g[r[0] + ',' + r[1]] = { t: 'r' }; });
+  return g;
+}
+// Returns { branches:[{pts:[[cx,cy]..] (cell units), from:{b,k}|null, pole:idx|-1}], lit:[bool per pole], hits:[{i,b,k}] }
+function trace(level, orient) {
+  var R = level.rows || ROWS, g = buildGrid(level, orient), lit = level.poles.map(function () { return false; }), hits = [], branches = [], seen = {};
+  var queue = [{ x: 0, y: level.src, d: 0, start: [-0.9, level.src], from: null }];
+  while (queue.length && branches.length < 12) {
+    var q = queue.shift(), x = q.x, y = q.y, d = q.d, br = { pts: [q.start], from: q.from, pole: -1 }, bi = branches.length;
+    branches.push(br);
+    for (var step = 0; step < 100; step++) {
+      if (x < 0 || y < 0 || x >= COLS || y >= R) {
+        var pi = (y < 0 && d === 3) ? level.poles.indexOf(x) : -1;
+        if (pi >= 0) { lit[pi] = true; br.pole = pi; br.pts.push([x, -0.5]); }
+        else br.pts.push([x - DX[d] * 0.45, y - DY[d] * 0.45]);
+        break;
+      }
+      var key = x + ',' + y + ',' + d; if (seen[key]) { br.pts.push([x, y]); break; } seen[key] = true;
+      var c = g[x + ',' + y];
+      if (c) {
+        if (c.t === 'r') { br.pts.push([x - DX[d] * 0.38, y - DY[d] * 0.38]); break; }
+        br.pts.push([x, y]); hits.push({ i: c.i, b: bi, k: br.pts.length - 1 });
+        var nd = REFLECT[c.o][d];
+        if (c.t === 'c') queue.push({ x: x + DX[nd], y: y + DY[nd], d: nd, start: [x, y], from: { b: bi, k: br.pts.length - 1 } });
+        else d = nd;
+      }
+      x += DX[d]; y += DY[d];
+    }
+  }
+  return { branches: branches, lit: lit, hits: hits };
+}
+function isSolved(level, orient) { return trace(level, orient).lit.every(Boolean); }
+// Brute force: nearest solution to the given orientation (fewest turns). Fixed mirrors are never turned.
+function solve(level, orient) {
+  var n = level.mirrors.length, best = null, bestD = 99, free = [];
+  for (var i = 0; i < n; i++) if (level.mirrors[i][3] !== 'f') free.push(i);
+  for (var m = 0; m < (1 << free.length); m++) {
+    var o = orient.slice(), dist = 0;
+    for (var k = 0; k < free.length; k++) if ((m >> k) & 1) { o[free[k]] = 1 - o[free[k]]; dist++; }
+    if (dist < bestD && isSolved(level, o)) { best = o; bestD = dist; }
+  }
+  return best ? { orient: best, flips: bestD } : null;
+}

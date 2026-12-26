@@ -1,4 +1,4 @@
-// Story questions for the published episodes, copied from the live game where the owner approved them. The first answer is the right one; "src" is the line from the book.
+// Story questions for the published episodes, copied from the live game where the owner approved them. Stories 24 to 29 are drafts in Claude's own simple words (hint lines too), waiting for the owner's approval. The first answer is the right one; "src" is the line from the book.
 var QUIZ = {
  "1": [
   {
@@ -1206,6 +1206,268 @@ var QUIZ = {
     "😀"
    ],
    "src": "They hurriedly removed their boots and joined the chants, with some even cutting through their boot laces with knives so as not to waste any time before the Imam set off from home."
+  }
+ ],
+ "24": [
+  {
+   "q": "What did the child do that night?",
+   "a": [
+    "He stayed awake and listened to his mother’s prayer",
+    "He went to sleep early",
+    "He played outside"
+   ],
+   "pic": [
+    "👂",
+    "💤",
+    "🏃"
+   ],
+   "src": "He did not sleep that night. He watched and listened while his mother prayed."
+  },
+  {
+   "q": "Who did his mother pray for all night?",
+   "a": [
+    "Other people, one name after another",
+    "Only herself",
+    "Nobody"
+   ],
+   "pic": [
+    "🤲",
+    "🙋",
+    "🚫"
+   ],
+   "src": "All night long she asked for good things for other people, and she said their names."
+  },
+  {
+   "q": "What did she say when he asked her why?",
+   "a": [
+    "First our neighbours, then ourselves",
+    "First ourselves, then our neighbours",
+    "Only our own family"
+   ],
+   "pic": [
+    "🏘️",
+    "🏠",
+    "👪"
+   ],
+   "src": "In the morning she told him that we pray for our neighbours first, and then for ourselves."
+  }
+ ],
+ "25": [
+  {
+   "q": "In a fair court, how should the two sides be treated?",
+   "a": [
+    "Both the same",
+    "The more famous one better",
+    "Only one is heard"
+   ],
+   "pic": [
+    "⚖️",
+    "👑",
+    "👂"
+   ],
+   "src": "In a fair court the two sides stand side by side, and both are treated the same."
+  },
+  {
+   "q": "How did the judge call the two men?",
+   "a": [
+    "One by a name of honour, the other by his plain name",
+    "Both by a name of honour",
+    "He did not call them at all"
+   ],
+   "pic": [
+    "🏷️",
+    "👑",
+    "🤐"
+   ],
+   "src": "The judge used a name of honour for one man and only the plain name for the other."
+  },
+  {
+   "q": "Why was the honoured man upset?",
+   "a": [
+    "Because the two were not treated the same",
+    "Because he had to stand beside the other man",
+    "Because he was tired"
+   ],
+   "pic": [
+    "⚖️",
+    "🧍",
+    "😴"
+   ],
+   "src": "He was not upset about standing next to the other man. He was upset that the two of them were not treated equally."
+  }
+ ],
+ "26": [
+  {
+   "q": "What were the travellers eating when they sat down to rest?",
+   "a": [
+    "Sweet grapes",
+    "Dates",
+    "Apples"
+   ],
+   "pic": [
+    "🍇",
+    "🌴",
+    "🍎"
+   ],
+   "src": "They sat down to rest for a little while and ate sweet grapes."
+  },
+  {
+   "q": "What did the first man say when he was offered grapes?",
+   "a": [
+    "Give me money instead",
+    "Thank you",
+    "May I have some water?"
+   ],
+   "pic": [
+    "🪙",
+    "🙏",
+    "💧"
+   ],
+   "src": "The first man did not want the grapes. He asked for money, and in the end he got nothing."
+  },
+  {
+   "q": "What happened each time the second man gave thanks?",
+   "a": [
+    "He was given more",
+    "He was sent away",
+    "The grapes were taken back"
+   ],
+   "pic": [
+    "🎁",
+    "👋",
+    "🚫"
+   ],
+   "src": "Each time he was given something, he praised God, and each time he was given more."
+  },
+  {
+   "q": "When did the giving stop?",
+   "a": [
+    "When he thanked the giver instead",
+    "When the grapes ran out",
+    "When it got dark"
+   ],
+   "pic": [
+    "🙇",
+    "🍇",
+    "🌙"
+   ],
+   "src": "The giving went on while he praised God. It stopped when he turned his thanks to the one who gave."
+  }
+ ],
+ "27": [
+  {
+   "q": "What were the young men doing?",
+   "a": [
+    "Lifting a very big stone",
+    "Running a race",
+    "Picking dates"
+   ],
+   "pic": [
+    "🪨",
+    "🏃",
+    "🌴"
+   ],
+   "src": "They were testing their strength. Each one tried to lift a huge stone."
+  },
+  {
+   "q": "What did they want to find out?",
+   "a": [
+    "Who was the strongest",
+    "Who was the tallest",
+    "Who was the fastest"
+   ],
+   "pic": [
+    "💪",
+    "📏",
+    "⚡"
+   ],
+   "src": "They wanted to see who among them was the strongest."
+  },
+  {
+   "q": "Who is truly the strongest?",
+   "a": [
+    "The one who stays fair and keeps calm",
+    "The one who lifts the biggest stone",
+    "The one who shouts the loudest"
+   ],
+   "pic": [
+    "🕊️",
+    "🪨",
+    "📢"
+   ],
+   "src": "The strongest is the one who stays fair when he likes something, stays in control when he is angry, and takes no more than his share when he has power."
+  },
+  {
+   "q": "What does the truly strong one do when he is angry?",
+   "a": [
+    "He stays in control and says only what is true",
+    "He shouts at everyone",
+    "He breaks things"
+   ],
+   "pic": [
+    "🤝",
+    "📢",
+    "💥"
+   ],
+   "src": "When anger rises in him, he stays master of himself. He says only what is true, with no lies and no insults."
+  }
+ ],
+ "29": [
+  {
+   "q": "The ruler gave the scholar three things to choose from. Which did he choose?",
+   "a": [
+    "To eat lunch with the ruler",
+    "To become the chief judge",
+    "To teach the ruler’s sons"
+   ],
+   "pic": [
+    "🍽️",
+    "⚖️",
+    "📚"
+   ],
+   "src": "He had to choose one of three things. He thought the lunch was the easiest one."
+  },
+  {
+   "q": "Why had he said no to the ruler’s jobs before?",
+   "a": [
+    "He wanted to stay away from an unfair ruler",
+    "He was too busy",
+    "He did not like teaching"
+   ],
+   "pic": [
+    "🚫",
+    "⏰",
+    "📚"
+   ],
+   "src": "He did not want to be part of an unjust rule. He was content with his simple life."
+  },
+  {
+   "q": "What happened not long after the rich lunch?",
+   "a": [
+    "He took both jobs and a salary",
+    "He went back to his simple life",
+    "He moved to another city"
+   ],
+   "pic": [
+    "💰",
+    "🏡",
+    "🧳"
+   ],
+   "src": "Not long after the lunch he was the chief judge and the teacher of the ruler’s sons, and he was paid from the treasury."
+  },
+  {
+   "q": "What did he say he had traded away?",
+   "a": [
+    "His faith",
+    "His house",
+    "His books"
+   ],
+   "pic": [
+    "💛",
+    "🏠",
+    "📚"
+   ],
+   "src": "He said he had given up something far more precious than food: his faith."
   }
  ]
 };

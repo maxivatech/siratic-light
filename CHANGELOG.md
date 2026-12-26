@@ -3,6 +3,19 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 33 · 2026-12-25 · Five new stories (24, 25, 26, 27, 29) and larger cards on big screens (at /next/ only)
+- Five stories published on the channel after story 23 are in the game, each with its own painted scene (night and lit), five games and questions: 24 "First the Neighbours!" (The Neighbours' Lane, Kindness road), 25 "Fair to Both!" (The Fair Court, Justice road), 26 (The Travellers' Rest, Faith road, the first story on the road to Jerusalem, so the Faith badge can now be earned), 27 "Who Is Truly Strongest?" (The Stone Field, Patience road), 29 "Just One Lunch?" (The Palace Yard, Courage road). The game now has 26 stories and 130 games
+- Story 28 (6 minutes 20) and story 23 stay out: videos over six minutes are left out unless the owner makes an exception
+- Story 26: the channel's title begins with a sacred name, so the label a child taps on the map and the shelf is the book's title "In the Land of Mina"; the channel's words stand on the story card
+- The 18 questions of the new stories and their hint lines are drafts in simple words written for this preview, not sentences of the book. They wait for the owner's approval. No sacred name stands in an answer a child taps or in a spoken question
+- The new paintings have no people, no animals and no writing; the scenes are ordinary places (a lane, a court yard, a resting place in the desert, a field, a palace yard). Their lanterns hang near the edges of the picture, so the board of these lands runs from the first column to the last
+- All mirror puzzles were made again for the new order of 26 stories (650, each checked by the solver). The maker of the puzzles is now in the repository: tools/levels (node tools/levels/gen.js writes next/core.js)
+- Journey numbers run 1 to 26; a story's number can change when stories are added (saves are kept by the channel's story number, so no progress moves)
+- Map: three or more stories on a short stretch of road now each take a free spot on or beside the road, so that no lantern covers another one, a place or the name of a place
+- On a large computer screen the cards made of page elements (who is playing, questions, arrival page, My journey, rewards, pause) grow with the picture and keep the same share of the screen as on a 1280 pixel wide window
+- 31 new recorded lines (same voice): the names of the new stories, their closing lines, tips and questions. 307 lines in all
+- Tests: tests/next/look33.mjs and map33.mjs (both part of ci.mjs)
+
 ## Preview 32 · 2026-12-25 · Badge rewards from parents, Siratic privacy notice, previews with their own players, new versions arrive by themselves (at /next/ first)
 - Badge rewards (the owner's idea): under "For grown-ups", behind the sum, a parent can type a promise for each badge of each player (for example "a trip to the park"). The words are kept only on the device, with the player's progress
 - When the badge is earned, the arrival page shows the promise and says "A reward is waiting for you. Show your grown-up!" (recorded line; the parent's own words are read by a voice that lives on the device, or shown without sound when there is none)
