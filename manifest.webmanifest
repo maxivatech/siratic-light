@@ -1,7 +1,7 @@
 {
   "name": "Journey of Light",
   "short_name": "Journey of Light",
-  "description": "Light puzzles and stories for children. Puzzles that practise memory, planning and patience.",
+  "description": "Light puzzles and stories for children, for tablets and computers. Puzzles that practise memory, planning and patience.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

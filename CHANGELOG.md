@@ -16,7 +16,7 @@ Copies of each index.html are also kept in the project files under versions/.
 - 31 new recorded lines (same voice): the names of the new stories, their closing lines, tips and questions. 307 lines in all
 - Tests: tests/next/look33.mjs and map33.mjs (both part of ci.mjs)
 
-## Preview 32 · 2026-12-25 · Badge rewards from parents, Siratic privacy notice, previews with their own players, new versions arrive by themselves (at /next/ first)
+## Preview 32 · 2026-12-25 · Badge rewards from parents, Siratic privacy notice, previews with their own players, new versions arrive by themselves (at /next/ first) (moved to the main address on 2026-12-27 at the owner’s word, made from commit f023cda while /next/ already held Preview 33)
 - Badge rewards (the owner's idea): under "For grown-ups", behind the sum, a parent can type a promise for each badge of each player (for example "a trip to the park"). The words are kept only on the device, with the player's progress
 - When the badge is earned, the arrival page shows the promise and says "A reward is waiting for you. Show your grown-up!" (recorded line; the parent's own words are read by a voice that lives on the device, or shown without sound when there is none)
 - "My journey" shows a waiting reward under its badge. When the parent marks it "Reward given", the badge gets a gold ribbon

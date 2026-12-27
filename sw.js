@@ -32,6 +32,7 @@ function fromNet(req, cacheName, key) { // fetch the whole file, keep a copy, an
 self.addEventListener('fetch', function (e) {
   var req = e.request, u = new URL(req.url);
   if (req.method !== 'GET' || !sameOrigin(u)) return; // YouTube and everything else outside go straight to the network
+  if (u.searchParams.has('fresh')) return; // the page asking which version is the newest: always from the network, never kept
   if (req.mode === 'navigate') { // the page itself: the newest one when there is internet, the saved one when there is none
     e.respondWith(new Promise(function (done) {
       var settled = false, saved = caches.match('index.html');
