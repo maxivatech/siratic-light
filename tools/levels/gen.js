@@ -2,10 +2,10 @@ const fs=require('fs'); const vm=require('vm');
 const logic=fs.readFileSync(__dirname+'/logic.js','utf8'); vm.runInThisContext(logic);
 function rng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // Makes next/core.js: every mirror puzzle of the game, checked by the solver. Run: node tools/levels/gen.js
-// When a story is added: put its number into ORDER (the same order as the game shows: road by road) and its lantern columns into POLES.
-// The stories in the order a child meets them: road by road (each road carries the stories of one value), by number within a road.
+// When a story is added: put its number at the END of ORDER (the same list as ORDER in next/game.js) and its lantern columns into POLES.
+// The stories in the order a child meets them: the order of the channel, eleven to a road. A new story always goes to the end.
 // What a land teaches depends on its position on the journey; where its two lanterns hang depends on its own painting.
-const ORDER=[5,7,16,24,1,19,2,3,21,11,12,22,29,9,14,25,10,13,27,26,4,8,18,20,6,17];
+const ORDER=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,17,18,19,20,21,22,24,25,26,27,29];
 const POLES={1:[2,7],2:[1,7],3:[1,7],4:[1,7],5:[1,7],6:[1,3],7:[2,7],8:[2,7],9:[2,7],10:[2,7],11:[3,6],12:[2,7],13:[2,7],14:[2,7],16:[2,6],17:[3,6],18:[2,6],19:[2,7],20:[2,7],21:[2,7],22:[2,7],24:[1,7],25:[0,7],26:[0,7],27:[0,7],29:[0,7]};
 const FEAT=[{},{},{moreRocks:1},{crystal:true},{crystal:true,fixed:true},{crystal:true,fixed:true},{crystal:true,fixed:true},{crystal:true,fixed:true,moreRocks:1},{crystal:true,fixed:true},{crystal:true,fixed:true,moreRocks:1},{crystal:true,fixed:true},{crystal:true,fixed:true},
   {crystal:true,fixed:true,plus:1},{crystal:true,fixed:true,plus:1,moreRocks:1},{crystal:true,fixed:true,plus:1},{crystal:true,fixed:true,plus:1},{crystal:true,fixed:true,plus:1,moreRocks:1},{crystal:true,fixed:true,plus:1,moreRocks:1},{crystal:true,fixed:true,plus:1},{crystal:true,fixed:true,plus:1,moreRocks:1},{crystal:true,fixed:true,plus:1}];

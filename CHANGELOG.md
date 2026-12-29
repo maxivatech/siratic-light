@@ -3,6 +3,18 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 34 · 2026-12-29 · Stories in the order of the channel, eleven to a road; each badge belongs to the one honoured at its place (at /next/ only)
+- The owner's choice of 28 and 29 December: the stories follow each other in the order of the channel (journey number 1 is story 1), so a new story is always the next lantern at the end and never lands on an earlier road. The grouping of the stories by value is gone
+- Each road holds eleven stories: the first eleven on the road to Mashhad, the next eleven on the road to Qom, and so on; the last road takes what is left of the book. A story that was left out and is let in later also goes to the end
+- A place lights up, and gives its badge, only when its road is full and every story on it glows. With the 26 stories of today the roads to Mashhad and Qom are full and the road to Samarra has four of eleven: two badges (Kindness, Knowledge) can be earned now; the other eight, the three songs and the ending at the Kaaba wait for new stories
+- The ten badges, their words and the arrival texts are unchanged. The badge of a place belongs to the one honoured there (approved by the owner on 29 December): Mashhad Imam Reza, Qom Lady Fatima Masuma, Samarra Imam Mahdi, Kadhimiya Imam al-Kadhim, Karbala Imam Husayn, Najaf Imam Ali, Damascus Lady Zaynab, Medina the Prophet; the badges of Jerusalem and Mecca stay with the place. The names are said on the arrival page only, never on a button
+- Where the stories end for now a small sign stands on the road ("More stories soon"). When every story glows, Little Light waits beside it and says "You lit every story so far! The road goes on when a new story arrives." (two new recorded lines, same voice; 309 in all)
+- The light stops at the sign; it travels on to the Kaaba only when the whole journey is done
+- Journey numbers changed once (they followed the value roads before). What a child has won is kept, because wins are saved by the channel's story number. A place that was lit under the old roads and is dark again is celebrated when its road is done
+- All mirror puzzles were made again for the new order (650, each checked by the solver)
+- Map: eleven lanterns on a short road stand on and beside it; a crowded stretch is settled in three passes so that no lantern covers another one
+- Test: tests/next/map34.mjs (part of ci.mjs, replaces map33.mjs)
+
 ## Preview 33 · 2026-12-25 · Five new stories (24, 25, 26, 27, 29) and larger cards on big screens (at /next/ only)
 - Five stories published on the channel after story 23 are in the game, each with its own painted scene (night and lit), five games and questions: 24 "First the Neighbours!" (The Neighbours' Lane, Kindness road), 25 "Fair to Both!" (The Fair Court, Justice road), 26 (The Travellers' Rest, Faith road, the first story on the road to Jerusalem, so the Faith badge can now be earned), 27 "Who Is Truly Strongest?" (The Stone Field, Patience road), 29 "Just One Lunch?" (The Palace Yard, Courage road). The game now has 26 stories and 130 games
 - Story 28 (6 minutes 20) and story 23 stay out: videos over six minutes are left out unless the owner makes an exception
