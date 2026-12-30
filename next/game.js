@@ -781,7 +781,7 @@
     var pic = el('img', 'width:104px;height:auto;flex:none'); pic.src = 'places/' + p.id + '.png'; pic.alt = ''; top.appendChild(pic);
     top.appendChild(el('div', 'font:800 33px "Baloo 2",Verdana,sans-serif;color:#05625e', p.name)); arr.appendChild(top);
     var t = el('div', 'font-size:19px;line-height:1.42;text-align:left;background:#fff7e3;border-left:6px solid #fab82c;border-radius:0 14px 14px 0;padding:9px 16px;margin:4px 0 8px', p.say); t.id = 'arr-say'; arr.appendChild(t);
-    if (p.full) { var bl = 'You earned the ' + p.value + ' badge!'; lines.push(bl); var br = el('div', 'display:flex;align-items:center;justify-content:center;gap:14px;margin:30px 0 26px;position:relative;z-index:2'), bi = badgeImg(k, 100, true), bw = el('div', 'position:relative;width:100px;height:100px;flex:none'); bi.style.margin = '0'; bw.appendChild(bi); br.appendChild(bw);
+    if (p.full) { var bl = 'You earned the ' + p.value + ' badge!'; lines.push(bl); var br = el('div', 'display:flex;align-items:center;justify-content:center;gap:56px;margin:30px 0 26px;position:relative;z-index:2'), bi = badgeImg(k, 100, true), bw = el('div', 'position:relative;width:100px;height:100px;flex:none'); bi.style.margin = '0'; bw.appendChild(bi); br.appendChild(bw);
       var bt = el('div', 'font:800 23px "Baloo 2",Verdana,sans-serif;color:#05625e;line-height:1.2;text-align:left', bl); bt.id = 'arr-badge'; br.appendChild(bt); arr.appendChild(br); badgePop(bw, bi, k); }
     else arr.appendChild(el('div', 'font-size:17px;margin:6px 0', 'The stories of this road are still to come. Its badge is waiting for you.'));
     var rw = p.full ? rewOf(ME, k) : null;
@@ -2255,7 +2255,7 @@
     if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
     goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
     text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
-    if (PREVIEW) text('Preview 37', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
+    if (PREVIEW) text('Preview 38', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
     text('For tablets and computers.' + (window.JOL && window.JOL.saved ? '  ✓ Puzzles are saved on this device. Stories need the internet.' : ''), 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks

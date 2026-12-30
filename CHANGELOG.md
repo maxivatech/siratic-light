@@ -3,6 +3,10 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 38 · 2026-12-30 · The badge burst no longer touches the words beside the badge (at /next/ only)
+- The owner's comment of 30 December on the picture of Preview 36: while the badge popped in, its rings and sparks ran over the words "You earned the ... badge!"
+- The words now stand further from the badge, clear of the whole burst. Test: lottie36.mjs measures the distance
+
 ## Preview 37 · 2026-12-30 · The whole journey shows the ten places; each road opens close up with its own story lanterns (at /next/ only)
 - The owner's choice of 27 and 30 December (he found the map crowded and approved the sample): the map of the whole journey no longer carries a lantern for every story. It shows the ten places, the road and the light as far as it has come. Under the name of each place stands how many story lanterns glow on the road that leads there ("3 of 11"); a road whose stories are still to come says "soon"
 - Tapping a name with its lanterns opens that road close up, on a view of its own: a winding road with room for all its stories (eleven), the place it leaves small at the start, the place it leads to large at the end, the badge that waits there, and the journey number on every lantern. This holds a hundred stories and more without crowding
