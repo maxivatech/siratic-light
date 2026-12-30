@@ -3,6 +3,17 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 37 · 2026-12-30 · The whole journey shows the ten places; each road opens close up with its own story lanterns (at /next/ only)
+- The owner's choice of 27 and 30 December (he found the map crowded and approved the sample): the map of the whole journey no longer carries a lantern for every story. It shows the ten places, the road and the light as far as it has come. Under the name of each place stands how many story lanterns glow on the road that leads there ("3 of 11"); a road whose stories are still to come says "soon"
+- Tapping a name with its lanterns opens that road close up, on a view of its own: a winding road with room for all its stories (eleven), the place it leaves small at the start, the place it leads to large at the end, the badge that waits there, and the journey number on every lantern. This holds a hundred stories and more without crowding
+- On a road: a glowing lantern opens its story again, the waiting one pulses and carries a label with the picture of its story, later ones wear a padlock. Little Light stands beside the waiting story. Two buttons step to the road before and the road after (only roads that have stories). The round button at the bottom right goes to the whole journey and back to the road of the waiting story
+- After a story the child comes back to the road of the next story. When a place lights up, the whole journey is shown with the place, as before; after the words about the place the next road opens
+- The places stay scenery: their pictures cannot be tapped, on the whole journey or on a road. What a child taps is the name plate with the lantern count, and the story lanterns
+- Where the stories end for now, the sign "More stories soon" stands on the road close up (and on the whole journey); Little Light waits beside it when every story glows
+- The backdrop of a road is the painted map, close to that stretch and softened by hand (no canvas blur, so it looks the same on an iPad)
+- The names of Qom and Karbala stand on another side of their pictures, so that the larger name plates do not cover each other
+- No new spoken lines; no change to the games, the stories, the questions, the badges or the saves
+- Test: tests/next/map37.mjs (part of ci.mjs, replaces map34.mjs; map30.mjs removed): every point of the journey at 1280x720, 1024x768, 1180x820 and 1920x1080
 ## Preview 36 · 2026-12-30 · Little Light's walk and the badge that pops in are Lottie animations (at /next/ only)
 - The owner's choice of 30 December: add only Lottie, with nothing to install on his computer. The Lottie player (lottie-web 5.13.0, MIT licence, the small canvas build) is kept in the game's own folder as next/lottie.min.js; nothing is loaded from another site
 - Little Light's walk: each foot stays where it lands while the body passes over it and then swings forward, the arms swing against the legs, the lantern rocks from foot to foot, and a small breath of light shows where a foot lands. Used wherever Little Light walks or runs (start page, the stones game, race the dawn); standing, cheering and hopping are drawn as before

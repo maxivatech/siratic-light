@@ -77,11 +77,12 @@
   // ---------- the journey map ----------
   // The light begins far in the east and travels west, past ten places, to the Kaaba, where the journey ends.
   // The map is drawn with south at the top, the way many old maps were: the light travels to the right and upward, and the Kaaba stands at the top.
-  // The places are scenery only: they are never tappable and no game is played inside them.
+  // The places are scenery only: their pictures are never tappable and no game is played inside them.
+  // Each name stands beside its picture (side: 1 right, -1 left, 2 below, -2 above; then a small step in screen units), with the lanterns of its road under it.
   var MW = 1200, MH = 900, START = [86, 738]; var ZALL0 = W / MW;
-  var PLACE = [['mashhad', 'Mashhad', 236, 690, 74, -2], ['qom', 'Qom', 529, 634, 62, 1], ['samarra', 'Samarra', 775, 652, 60, 1], ['kadhimiya', 'Kadhimiya', 659, 608, 60, -2], ['karbala', 'Karbala', 809, 577, 70, 2],
-    ['najaf', 'Najaf', 678, 510, 58, -1], ['damascus', 'Damascus', 974, 596, 62, 1], ['jerusalem', 'Jerusalem', 920, 516, 76, 1], ['medina', 'Medina', 832, 290, 74, -1], ['mecca', 'Mecca', 853, 196, 108, 1]]
-    .map(function (p) { return { id: p[0], name: p[1], x: p[2], y: p[3], w: p[4], side: p[5], im: img('places/' + p[0] + '.png'), dk: null, glow: 0, litT: -99 }; });
+  var PLACE = [['mashhad', 'Mashhad', 236, 690, 74, -2], ['qom', 'Qom', 529, 634, 62, -1, 0, -16], ['samarra', 'Samarra', 775, 652, 60, 1, 0, 14], ['kadhimiya', 'Kadhimiya', 659, 608, 60, -2, -6, 6], ['karbala', 'Karbala', 809, 577, 70, 1, 0, -4],
+    ['najaf', 'Najaf', 678, 510, 58, -1, 0, -14], ['damascus', 'Damascus', 974, 596, 62, 1, 0, 22], ['jerusalem', 'Jerusalem', 920, 516, 76, 1, 0, -6], ['medina', 'Medina', 832, 290, 74, -1], ['mecca', 'Mecca', 853, 196, 108, 1]]
+    .map(function (p) { return { id: p[0], name: p[1], x: p[2], y: p[3], w: p[4], side: p[5], dx: p[6] || 0, dy: p[7] || 0, im: img('places/' + p[0] + '.png'), dk: null, glow: 0, litT: -99 }; });
   var RW = [START, [176, 696], [269, 700], [400, 638], [529, 644], [640, 688], [748, 662], [714, 638], [686, 618], [726, 594], [768, 566], [738, 540], [704, 520], [732, 496], [800, 508], [870, 552], [918, 594], [946, 606], [936, 572], [954, 526], [968, 456], [938, 395], [900, 345], [865, 300], [880, 246], [853, 200]];
   var RWP = [2, 4, 6, 8, 10, 12, 17, 19, 23, 25], RN = 14; // the waypoint each place stands at
   var RT = (function () { var p = [RW[0]].concat(RW, [RW[RW.length - 1]]), out = [];
@@ -93,39 +94,14 @@
   function routeAt(d) { d = Math.max(0, Math.min(RLEN, d)); var lo = 1, hi = RL.length - 1; while (lo < hi) { var m = (lo + hi) >> 1; if (RL[m] < d) lo = m + 1; else hi = m; }
     var f = (d - RL[lo - 1]) / Math.max(1e-6, RL[lo] - RL[lo - 1]); return [RT[lo - 1][0] + (RT[lo][0] - RT[lo - 1][0]) * f, RT[lo - 1][1] + (RT[lo][1] - RT[lo - 1][1]) * f]; }
   function routePts(d0, d1) { var out = [routeAt(d0)]; for (var i = 1; i < RT.length - 1; i++) if (RL[i] > d0 && RL[i] < d1) out.push(RT[i]); out.push(routeAt(d1)); return out; }
-  // The stories of a road stand along the stretch that leads to its place. A road may have no story yet (its stories are still to come).
+  // The stories of a road belong to the stretch that leads to its place: l.rd says how far along the whole road the light has come when that story waits.
+  // Their lanterns are not drawn on the whole journey (a hundred would not fit): each road opens on a close-up of its own. A road may have no story yet.
   // A place lights up when every story before it is glowing.
   (function () { var seg = [], n = LAND.length, j, at = 0;
     PLACE.forEach(function (p, k) { p.rd = RL[RWP[k] * RN]; var d0 = k ? PLACE[k - 1].rd + PLACE[k - 1].w * 0.5 : 34, d1 = p.rd - p.w * (k === PLACE.length - 1 ? 0.62 : 0.5);
       if (d1 < d0 + 8) { var m = (d0 + d1) / 2; d0 = m - 4; d1 = m + 4; } seg.push({ a: d0, b: d1, c: LAND.filter(function (l) { return l.sg === k; }).length }); });
     seg.forEach(function (g, i) { for (j = 0; j < g.c; j++) { var l = LAND[at++]; l.rd = g.a + (g.b - g.a) * (j + 0.5) / ROAD[i]; l.sg = i; } PLACE[i].need = at; PLACE[i].n = g.c; PLACE[i].full = g.c >= ROAD[i]; });
-    // a story lantern never stands on the picture of a place: it steps along the road until it is clear of them all
-    var PAR = { damascus: 0.86, jerusalem: 0.78, kadhimiya: 0.85, karbala: 0.8, mecca: 0.9, qom: 0.83, samarra: 0.85 };
-    var roomAt = function (q) { var m = 1e9; PLACE.forEach(function (p) { var hh = p.w * (PAR[p.id] || 0.82), x0 = p.x - p.w * 0.38, x1 = p.x + p.w * 0.38, y0 = p.y - hh * 0.86 + hh * 0.12, y1 = p.y + hh * 0.14 - hh * 0.12;
-      m = Math.min(m, Math.hypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(y0 - q[1], 0, q[1] - y1))); }); return m; };
-    var room = function (d) { return roomAt(routeAt(d)); };
-    LAND.forEach(function (l, k) { var lo = Math.max(l.sg ? PLACE[l.sg - 1].rd + 4 : 20, k ? LAND[k - 1].rd + 22 : 0), hi = Math.min(PLACE[l.sg].rd - 4, k + 1 < n && LAND[k + 1].sg === l.sg ? LAND[k + 1].rd - 8 : 1e9), best = l.rd, br = room(l.rd), o, s, d, r;
-      for (o = 3; o <= 72 && br < 16; o += 3) for (s = -1; s <= 1; s += 2) { d = l.rd + s * o; if (d < lo || d > hi) continue; r = room(d); if (r >= 16 || r > br + 0.5) { best = d; br = r; if (r >= 16) break; } }
-      l.rd = best; l.map = routeAt(best); l.room = br; });
-    // where a stretch of road is too short for its stories, their lanterns stand beside the road, so that no two cover each other and none stands on a picture
-    var side = function (d, off) { var a = routeAt(d - 3), b = routeAt(d + 3), q = routeAt(d), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / L * off, q[1] + (b[0] - a[0]) / L * off]; };
-    var GAP = 29, AL = [0, -4, 4, -8, 8, -12, 12, -16, 16], OF = [0, -8, 8, -12, 12, -16, 16];
-    for (var k0 = 0; k0 < n; k0++) { var k1 = k0; while (k1 + 1 < n && Math.hypot(LAND[k1 + 1].map[0] - LAND[k1].map[0], LAND[k1 + 1].map[1] - LAND[k1].map[1]) < GAP) k1++;
-      if (k1 === k0) continue;
-      if (k1 === k0 + 1) { var A = LAND[k0], B = LAND[k1], lo = (A.sg ? PLACE[A.sg - 1].rd + 4 : 20), hi = PLACE[B.sg].rd - 4, cand = function (l) { var out = []; AL.forEach(function (al) { var d = l.rd + al; if (d < lo || d > hi) return; OF.forEach(function (of) { var q = side(d, of); out.push([d, q, roomAt(q), Math.abs(al) + Math.abs(of)]); }); }); return out; },
-          ca = cand(A), cb = cand(B), bestS = -1e9, bestC = 1e9, pa = null, pb = null;
-        ca.forEach(function (x) { cb.forEach(function (y) { if (y[0] < x[0]) return; var sc = Math.min(0, Math.hypot(x[1][0] - y[1][0], x[1][1] - y[1][1]) - GAP, (x[2] - 14) * 2, (y[2] - 14) * 2), cost = x[3] + y[3]; if (sc > bestS + 1e-6 || (sc > bestS - 1e-6 && cost < bestC)) { bestS = sc; bestC = cost; pa = x; pb = y; } }); });
-        if (pa) { A.rd = pa[0]; A.map = pa[1]; A.room = pa[2]; B.rd = pb[0]; B.map = pb[1]; B.room = pb[2]; } }
-      else { // three or more on a short stretch: each one in turn takes the nearest free spot on or beside the road, clear of the pictures and of every lantern already standing
-        var AL3 = [0, -4, 4, -8, 8, -12, 12, -16, 16, -20, 20, -24, 24, -28, 28, -32, 32], OF3 = [0, -12, 12, -18, 18, -24, 24, -30, 30, -36, 36, -42, 42, -48, 48];
-        var nameRoom = function (q) { var m = 1e9; PLACE.forEach(function (p) { var bw = (8.6 * p.name.length + 18) / ZALL0, bh = 25 / ZALL0, hp = p.w * (PAR[p.id] || 0.82), x0 = p.side === 1 ? p.x + p.w / 2 + 3 : p.side === -1 ? p.x - p.w / 2 - 3 - bw : p.x - bw / 2, y0 = p.side === 2 ? p.y + hp * 0.14 + 2 : p.side === -2 ? p.y - hp * 0.86 - bh - 2 : p.y - 20 - bh / 2;
-          m = Math.min(m, Math.hypot(Math.max(x0 - q[0], 0, q[0] - x0 - bw), Math.max(y0 - q[1], 0, q[1] - y0 - bh))); }); return m; }; // the name of a place, as wide as it is drawn when the whole map shows
-        for (var pass = 0; pass < 3; pass++) for (j = k0; j <= k1; j++) (function (l, j) { var lo3 = Math.max(l.sg ? PLACE[l.sg - 1].rd + 4 : 20, j > k0 ? LAND[j - 1].rd + 2 : 0), hi3 = Math.min(PLACE[l.sg].rd - 4, pass && j < k1 ? LAND[j + 1].rd - 2 : 1e9), bS = -1e9, bC = 1e9, bq = null; // the first pass sets them down one after the other, the next passes let each one find more room among all the others
-          AL3.forEach(function (al) { var d = l.rd + al; if (d < lo3 || d > hi3) return; OF3.forEach(function (of) { var q = side(d, of), near = 1e9;
-            LAND.forEach(function (o, i) { if (i === j || (!pass && i > j && i <= k1)) return; near = Math.min(near, Math.hypot(q[0] - o.map[0], q[1] - o.map[1])); });
-            var sc = Math.min(0, near - GAP, (roomAt(q) - 14) * 2, (nameRoom(q) - 15) * 2), cost = Math.abs(al) + Math.abs(of); if (sc > bS + 1e-6 || (sc > bS - 1e-6 && cost < bC)) { bS = sc; bC = cost; bq = [d, q]; } }); });
-          if (bq) { l.rd = bq[0]; l.map = bq[1]; l.room = roomAt(bq[1]); } })(LAND[j], j); }
-      k0 = k1; } })();
+  })();
   // every story has five games of three kinds: M = mirrors, P = the light path, R = race the dawn (always the last one)
   var MIX = ['MCPWR', 'PWMCR', 'CMWPR', 'WPCMR'], KIND = { M: 'Mirrors', P: 'Light path', R: 'Race the dawn', C: 'Light the courtyard', W: 'Window of light' };
   function typeAt(land, li) { return MIX[land % MIX.length].charAt(li) || 'M'; }
@@ -232,7 +208,7 @@
   function totalStars() { var n = 0; if (ME) for (var k in ME.stars) n += ME.stars[k]; return n; }
   function choosePlayer(p) {
     ME = p; PL.last = PL.players.indexOf(p); keepSafe(); if (!p.done || Array.isArray(p.done)) p.done = {}; if (!p.stars) p.stars = {}; if (!p.clear) p.clear = {}; if (!p.lan) p.lan = {}; if (!p.mode) p.mode = {};
-    S.done = LAND.map(function (l) { return !!p.done[l.ep]; }); savePlayers(); S.tip = tipGoal(); S.night = undefined; S.view = 'near'; S.follow = 0; S.mapMsg = '';
+    S.done = LAND.map(function (l) { return !!p.done[l.ep]; }); savePlayers(); S.tip = tipGoal(); S.night = undefined; S.view = 'near'; S.road = undefined; S.follow = 0; S.mapMsg = '';
     who.style.display = 'none'; sfxLit(0);
     if (!S.done.some(Boolean) && !p.warm && LAND[FIRST_PUZZLE] && LAND[FIRST_PUZZLE].puzzle) { S.warm = true; S.mode = 0; S.resume = null; S.screen = 'play'; S.stepMsg = 'Hello! I am Little Light. Tap a mirror to turn it, and send my light up to the lantern.'; loadLevel(0, FIRST_PUZZLE); S.stepMsg = ''; return; } // play first: one quick puzzle before the first story
     S.warm = false; goMap();
@@ -919,16 +895,21 @@
       if (S.cele) { if (S.cele.phase === 'lit' && S.t - S.cele.t0 > 2.4) celeNext(); return; }
       if (S.whoBtn && x >= S.whoBtn[0] && x <= S.whoBtn[0] + S.whoBtn[2] && y >= S.whoBtn[1] - 6 && y <= S.whoBtn[1] + S.whoBtn[3] + 6) { showWho(); return; }
       if (S.jrnBtn && x >= S.jrnBtn[0] && x <= S.jrnBtn[0] + S.jrnBtn[2] && y >= S.jrnBtn[1] - 5 && y <= S.jrnBtn[1] + S.jrnBtn[3] + 5) { sfxTurn(); showJourney(); return; }
-      if (inBtn(ZOOM, x, y)) { S.view = S.view === 'all' ? 'near' : 'all'; camHome(); sfxTurn(); return; }
-      // only the story lanterns can be tapped. The ten places are scenery.
-      var pick = -1, pd = 34;
-      LAND.forEach(function (l, i) { var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], d = Math.hypot(x - c[0], y - c[1]); if (open && d < pd) { pd = d; pick = i; } });
+      if (inBtn(ZOOM, x, y)) { if (S.view === 'all') openRoad(roadNow()); else { S.view = 'all'; camHome(true); } sfxTurn(); return; }
+      if (S.view === 'all') { // the whole journey: the name of a place, with the lanterns of its road, opens that road. The pictures of the places are scenery.
+        var hit = -1; PLACE.forEach(function (p, k) { var b = p.lb; if (b && x >= b[0] - 6 && x <= b[0] + b[2] + 6 && y >= b[1] - 6 && y <= b[1] + b[3] + 6) hit = k; });
+        if (hit >= 0) { if (PLACE[hit].n) { openRoad(hit); sfxTurn(); } else { S.mapMsg = SOON2; S.mapMsgT = S.t; if (audio()) tone(300, 0, 0.15, 0.1); speak(SOON2); } }
+        return; }
+      if (S.rdPrev && inBox(S.rdPrev, x, y)) { openRoad(S.road - 1); sfxTurn(); return; }
+      if (S.rdNext && inBox(S.rdNext, x, y)) { openRoad(S.road + 1); sfxTurn(); return; }
+      // on a road only its story lanterns can be tapped
+      var pick = -1, pd = 34 * F + 8;
+      LAND.forEach(function (l, i) { var c = stopXY(i); if (!c) return; var open = i === 0 || S.done[i - 1] || S.done[i], d = Math.hypot(x - c[0], y - c[1]); if (open && d < pd) { pd = d; pick = i; } });
       if (pick < 0) { var cur = S.done.indexOf(false); if (cur >= 0 && S.labelBox && inBox(S.labelBox, x, y)) pick = cur; } // the label is tappable too
       if (pick >= 0) { S.lockTip = null; S.screen = 'story'; S.card = pick; S.cardT = S.t; S.cardNews = ''; sfxLit(2); var pl = LAND[pick]; S.mode = (ME && ME.mode[pl.ep]) || 0; S.tryM = null;
         speak([pl.hook, storyLine(pl)]); }
-      if (pick < 0) { var lk = -1, ld = 30; LAND.forEach(function (l, i) { var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], d = Math.hypot(x - c[0], y - c[1]); if (!open && d < ld) { ld = d; lk = i; } });
+      if (pick < 0) { var lk = -1, ld = 30 * F + 6; LAND.forEach(function (l, i) { var c = stopXY(i); if (!c) return; var open = i === 0 || S.done[i - 1] || S.done[i], d = Math.hypot(x - c[0], y - c[1]); if (!open && d < ld) { ld = d; lk = i; } });
         if (lk >= 0) { S.lockTip = { i: lk, t: S.t }; S.mapMsg = LOCKED; S.mapMsgT = S.t; if (audio()) tone(300, 0, 0.15, 0.1); speak(LOCKED); return; } } // a locked story says its name, and what to do first
-      if (pick < 0 && S.view !== 'all') S.drag = { x: x, y: y, cx: CT.x, cy: CT.y }; // drag to look around
       return;
     }
     if (S.screen === 'memory') {
@@ -1875,7 +1856,7 @@
     ctx.strokeStyle = '#2a2f66'; ctx.lineWidth = 1.8 * k; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y - 1.6 * k, 2.6 * k, Math.PI, 0); ctx.stroke();
     ctx.fillStyle = '#2a2f66'; roundRect(x - 4.2 * k, y - 1.4 * k, 8.4 * k, 6.2 * k, 1.6 * k); ctx.fill(); }
   var LOCKED = 'This story is still locked. Play the stories before it first.';
-  function drawLockTip() { var q = S.lockTip; if (!q || S.t - q.t > 6 || S.screen !== 'map') return; var l = LAND[q.i], c = m2s(l.map), a = Math.min(1, (S.t - q.t) * 5) * Math.min(1, (6 - (S.t - q.t)) * 2);
+  function drawLockTip() { var q = S.lockTip; if (!q || S.t - q.t > 6 || S.screen !== 'map') return; var l = LAND[q.i], c = stopXY(q.i); if (!c) return; var a = Math.min(1, (S.t - q.t) * 5) * Math.min(1, (6 - (S.t - q.t)) * 2);
     ctx.globalAlpha = a; ctx.font = 'bold 22px ' + FONT; var lw = Math.max(ctx.measureText(l.hook).width, 200) + 40, bx = Math.max(16, Math.min(W - 16 - lw, c[0] - lw / 2)), by = c[1] - 88 < 116 ? c[1] + 28 : c[1] - 88;
     ctx.fillStyle = 'rgba(24,26,60,.95)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.85)'; ctx.lineWidth = 2; ctx.stroke();
     text(l.hook, bx + 20, by + 21, 22, '#e8ecff', 'left', true); text('Story ' + l.no + '  \u00b7  Locked', bx + 20, by + 45, 16, 'rgba(220,228,255,.9)', 'left'); ctx.globalAlpha = 1; }
@@ -1928,23 +1909,12 @@
   function camTo(x, y, z, snap) { CT.x = x; CT.y = y; CT.z = z; camClamp(CT); if (snap) { CAM.x = CT.x; CAM.y = CT.y; CAM.z = CT.z; } }
   function camStep(dt, k) { var f = 1 - Math.exp(-dt * (k || 2.6)); CAM.x += (CT.x - CAM.x) * f; CAM.y += (CT.y - CAM.y) * f; CAM.z += (CT.z - CAM.z) * f; }
   function m2s(p) { return [(p[0] - CAM.x) * CAM.z + W / 2, (p[1] - CAM.y) * CAM.z + H / 2]; }
-  function llSpot(c, key) { // Little Light stands by the story lantern, and never over one of the ten places
-    var z = CAM.z, offs = [[2, -58], [58, -14], [-58, -14], [2, 68], [46, -50], [-46, -50], [48, 54], [-48, 54], [86, -30], [-86, -30], [86, 34], [-86, 34], [2, -98], [2, 104], [118, -8], [-118, -8], [100, -76], [-100, -76], [100, 86], [-100, 86], [2, -136], [2, 140]], best = 0, bestS = 1e9, sc = [], k;
-    for (k = 0; k < offs.length; k++) { var x = c[0] + offs[k][0], y = c[1] + offs[k][1], v = k;
-      PLACE.forEach(function (p) { var q = m2s([p.x, p.y]), ww = p.w * z, hh = p.im.ok ? ww * p.im.naturalHeight / p.im.naturalWidth : ww * 0.82,
-        ox = Math.min(x + 32, q[0] + ww / 2) - Math.max(x - 32, q[0] - ww / 2), oy = Math.min(y + 32, q[1] + hh * 0.14) - Math.max(y - 46, q[1] - hh * 0.86); if (ox > 0 && oy > 0) v += 40 + ox * oy; });
-      LAND.forEach(function (o, j) { if (j === (key >= 0 ? key : LAND.length - 1)) return; var q = m2s(o.map); if (Math.abs(q[0] - x) < 36 && q[1] > y - 50 && q[1] < y + 36) v += 220; }); // never on another lantern's number
-      PLACE.forEach(function (p) { var b = p.lb; if (b && x + 22 > b[0] && x - 22 < b[0] + b[2] && y + 24 > b[1] && y - 38 < b[1] + b[3]) v += 120; }); // nor on the name of a place
-      if (x < 40 || x > W - 40 || y < 120 || y > H - 70) v += 30;
-      sc.push(v); if (v < bestS) { bestS = v; best = k; } }
-    if (S.llk && S.llk.key === key && sc[S.llk.k] < bestS + 30) best = S.llk.k; S.llk = { key: key, k: best };
-    return [c[0] + offs[best][0], c[1] + offs[best][1]]; }
   function lead() { var k = S.done.indexOf(false); return k < 0 ? LAND.length : k; } // how many stories are glowing, counted from the first
   function tipGoal() { var k = lead(); return k >= LAND.length ? (journeyDone() ? RLEN : roadEnd()) : LAND[k].rd; } // the light has travelled as far as the story that is waiting
   function placesLit() { var c = 0; while (c < PLACE.length && placeLit(c)) c++; return c; }
   function roadEnd() { var l = LAND[LAND.length - 1], p = PLACE[l.sg]; return p.full ? p.rd + p.w * 0.5 + 34 : l.rd + 34; } // where the road stops for now: just past the last story that is in the game
   function journeyDone() { return placesLit() >= PLACE.length; } // the whole journey is done only when the last place is lit
-  function camHome(snap) { var k = lead(), q = routeAt(k >= LAND.length ? (journeyDone() ? RLEN : roadEnd()) : LAND[k].rd + 40); if (S.view === 'all') camTo(600, 432, ZALL, snap); else camTo(q[0], q[1] - 10, 2, snap); } // the camera follows the road, a little ahead of the story that is waiting
+  function camHome(snap) { camTo(600, 432, ZALL, snap); } // the whole journey; the camera only moves closer while a place lights up
   function goMap(how) { // how: 'land' right after a finished land, 'quiet' when the child only steps back to look
     S.screen = 'map'; setMode(); S.mapT = S.t; S.cele = null; S.drag = null; S.earnOpen = false; earn.style.display = 'none'; S.pauseOpen = false; pause.style.display = 'none'; stopMusic(); if (how === 'quiet') hush();
     var lc = placesLit();
@@ -1953,8 +1923,9 @@
       if (lc > ME.seen) S.cele = { k: ME.seen, to: lc, phase: 'go', t0: S.t }; }
     if (ME && !S.cele && how === 'land') { var ns = newSong(); if (ns) showSongNews(ns[0], ns[1]); }
     if (S.tip === undefined || S.tip > tipGoal()) S.tip = tipGoal();
-    if (S.cele) S.tip = Math.min(S.tip, Math.max(0, PLACE[S.cele.k].rd - 110));
-    else { camHome(); if (how === 'land') S.follow = S.t + 0.8; }
+    // a place that lights up is shown on the whole journey; otherwise the child comes to the road of the story that is waiting (or stays on the road they were looking at)
+    if (S.cele) { S.view = 'all'; S.tip = Math.min(S.tip, Math.max(0, PLACE[S.cele.k].rd - 110)); }
+    else { if (how !== 'quiet' || S.road === undefined || S.view === 'all') openRoad(roadNow()); camHome(true); if (how === 'land') S.follow = S.t + 0.8; }
     // the first time a child sees the map, Little Light says what the journey is
     var say1 = []; if (ME && !ME.intro) { ME.intro = 1; savePlayers(); S.mapMsg = JOURNEY; S.mapMsgT = S.t; say1.push(JOURNEY); }
     if (how === 'land' && !S.cele) { if (lead() >= LAND.length && !journeyDone()) { say1.push(SOON1); say1.push(SOON2); } say1.push('Follow the Light!'); } if (say1.length) speak(say1);
@@ -2004,68 +1975,112 @@
     q = m2s(START); var lh = 46 * z, lw = IMG.lanOn.ok ? lh * IMG.lanOn.naturalWidth / IMG.lanOn.naturalHeight : lh * 0.5;
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, q[0], q[1], 62 * z * (1 + 0.05 * Math.sin(S.t * 2)), '255,200,100', 0.42); rays(q[0], q[1], 9, 70 * z, 0.06, S.t * 0.05); ctx.globalCompositeOperation = 'source-over';
     if (IMG.lanOn.ok) ctx.drawImage(IMG.lanOn, q[0] - lw / 2, q[1] - lh * 0.55, lw, lh);
-    if (labels) PLACE.forEach(function (p) { var s = m2s([p.x, p.y]), ww = p.w * z, fs = Math.round(15 * zf); ctx.font = 'bold ' + fs + 'px ' + FONT;
-      var tw = ctx.measureText(p.name).width, bw = tw + 18 * zf, bh = fs + 10 * zf, hp = p.im.ok ? ww * p.im.naturalHeight / p.im.naturalWidth : ww * 0.82, bx = p.side === 1 ? s[0] + ww / 2 + 3 * zf : p.side === -1 ? s[0] - ww / 2 - 3 * zf - bw : s[0] - bw / 2, by = p.side === 2 ? s[1] + hp * 0.14 + 2 * zf : p.side === -2 ? s[1] - hp * 0.86 - bh - 2 * zf : s[1] - 20 * z - bh / 2, on = p.glow > 0.5;
-      ctx.fillStyle = on ? 'rgba(255,246,220,.94)' : 'rgba(22,22,56,.8)'; roundRect(bx, by, bw, bh, bh / 2); ctx.fill(); ctx.strokeStyle = on ? 'rgba(160,104,20,.95)' : 'rgba(190,200,240,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = on ? '#4a2c04' : 'rgba(225,232,255,.88)'; ctx.fillText(p.name, bx + bw / 2, by + bh / 2 + 1); p.lb = [bx, by, bw, bh]; });
+    // the name of each place, and under it how many story lanterns glow on the road that leads there. This is what a child taps to open a road.
+    if (labels) { var nowK = S.cele ? -1 : roadNow(), pu = 0.5 + 0.5 * Math.sin(S.t * 3.4); PLACE.forEach(function (p, k) { var s = m2s([p.x, p.y]), ww = p.w * z, fs = Math.round(15 * zf), cs = Math.round(14 * zf), ih = 18 * zf, li = roadLit(k) ? IMG.lanOn : IMG.lanOff, iw = li.ok ? ih * li.naturalWidth / li.naturalHeight : ih * 0.54, ct = p.n ? roadLit(k) + ' of ' + p.n : 'soon';
+      ctx.font = 'bold ' + fs + 'px ' + FONT; var tw = ctx.measureText(p.name).width; ctx.font = 'bold ' + cs + 'px ' + FONT; var cw = ctx.measureText(ct).width + (p.n ? iw + 5 * zf : 0);
+      var bw = Math.max(tw, cw, 62 * zf) + 24 * zf, bh = fs + cs + 16 * zf, hp = p.im.ok ? ww * p.im.naturalHeight / p.im.naturalWidth : ww * 0.82, bx = (p.side === 1 ? s[0] + ww / 2 + 4 * zf : p.side === -1 ? s[0] - ww / 2 - 4 * zf - bw : s[0] - bw / 2) + p.dx * zf, by = (p.side === 2 ? s[1] + hp * 0.14 + 2 * zf : p.side === -2 ? s[1] - hp * 0.86 - bh - 2 * zf : s[1] - 20 * z - bh / 2) + p.dy * zf, on = p.glow > 0.5, now = k === nowK && !on;
+      if (now) { ctx.fillStyle = 'rgba(255,214,110,' + (0.34 - 0.2 * pu) + ')'; roundRect(bx - (4 + 6 * pu) * zf, by - (4 + 6 * pu) * zf, bw + (8 + 12 * pu) * zf, bh + (8 + 12 * pu) * zf, (18 + 6 * pu) * zf); ctx.fill(); }
+      ctx.fillStyle = now ? '#ffd66e' : on ? 'rgba(255,246,220,.95)' : 'rgba(22,22,56,.86)'; roundRect(bx, by, bw, bh, 15 * zf); ctx.fill(); ctx.strokeStyle = now ? '#fffaf0' : on ? 'rgba(160,104,20,.95)' : 'rgba(190,200,240,.55)'; ctx.lineWidth = 2; ctx.stroke();
+      var ink = now || on ? '#4a2c04' : 'rgba(225,232,255,.92)'; ctx.textBaseline = 'middle'; ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.font = 'bold ' + fs + 'px ' + FONT; ctx.fillText(p.name, bx + bw / 2, by + 5 * zf + fs / 2 + 1);
+      var cx0 = bx + bw / 2 - cw / 2, cy0 = by + bh - 6 * zf - cs / 2; ctx.font = 'bold ' + cs + 'px ' + FONT; ctx.textAlign = 'left';
+      if (p.n && li.ok) ctx.drawImage(li, cx0, cy0 - ih / 2 - 1, iw, ih); ctx.fillText(ct, cx0 + (p.n ? iw + 5 * zf : 0), cy0 + 1); p.lb = [bx, by, bw, bh]; }); }
   }
-  // the story lanterns along the road: glowing when finished, pulsing when it is the next one, dark while still waiting
-  function drawStops() {
-    var zf = Math.sqrt(CAM.z / ZALL), cur = S.cele ? -1 : S.done.indexOf(false); S.labelBox = null;
-    var lab = false; // the label of the waiting story: its spot is chosen first, so its joining line can be drawn under the lanterns
-    if (cur >= 0) { lab = true; var l = LAND[cur], c = m2s(l.map);
-      ctx.font = 'bold 22px ' + FONT; var lw = Math.max(ctx.measureText(l.hook).width, 190) + 40, bx = 0, by = 0, bestS = 1e9, bestK = 0, z = CAM.z;
-      // the label looks for a free spot: not over other lanterns, not over a place, not over Little Light
-      var LL = llSpot(c, cur);
-      var score = function (q) { var x2 = Math.max(16, Math.min(W - 16 - lw, q[0])), y2 = Math.max(116, Math.min(H - 134, q[1])), sc = Math.abs(x2 - q[0]) + Math.abs(y2 - q[1]);
-        LAND.forEach(function (o, j) { if (j === cur) return; var s = m2s(o.map); if (s[0] > x2 - 18 && s[0] < x2 + lw + 18 && s[1] > y2 - 18 && s[1] < y2 + 78) sc += 200; });
-        PLACE.forEach(function (p) { var s = m2s([p.x, p.y]), ww = p.w * z, hh = ww * 0.82; if (s[0] + ww / 2 > x2 && s[0] - ww / 2 < x2 + lw && s[1] + hh * 0.14 > y2 && s[1] - hh * 0.86 < y2 + 60) sc += 320; });
-        PLACE.forEach(function (p) { var b = p.lb; if (b && b[0] + b[2] > x2 - 4 && b[0] < x2 + lw + 4 && b[1] + b[3] > y2 - 4 && b[1] < y2 + 64) sc += 250; });
-        if (LL[0] + 36 > x2 && LL[0] - 36 < x2 + lw && LL[1] + 36 > y2 && LL[1] - 48 < y2 + 60) sc += 400; return [sc, x2, y2]; };
-      var cands = [[c[0] + 44, c[1] - 30], [c[0] - 44 - lw, c[1] - 30], [c[0] + 44, c[1] + 16], [c[0] - 44 - lw, c[1] + 16], [c[0] + 44, c[1] - 96], [c[0] - 44 - lw, c[1] - 96], [c[0] - lw / 2, c[1] + 40], [c[0] - lw / 2, c[1] - 176], [c[0] + 74, c[1] + 44], [c[0] - 74 - lw, c[1] + 44]].map(score);
-      // no room beside the lantern: look a little further away, all around it, and last of all at the sides of the screen
-      var far = [[16, H - 134], [W - 16 - lw, H - 134], [W - 16 - lw, 116], [440, 116]], ra, an; for (ra = 130; ra <= 250; ra += 60) for (an = 0; an < 12; an++) far.push([c[0] + Math.cos(an * 0.5236) * (ra + lw / 2) - lw / 2, c[1] + Math.sin(an * 0.5236) * ra - 30]);
-      // the thin line that joins a far label to its lantern must not cross a place, a place name, another lantern or Little Light
-      var lineCost = function (r) { var ex = Math.max(r[1], Math.min(r[1] + lw, c[0])), ey = Math.max(r[2], Math.min(r[2] + 60, c[1])), n = Math.ceil(Math.hypot(ex - c[0], ey - c[1]) / 6), hp = 0, hl = 0, hm = 0, t, x, y, k2, o, q2, ww, hh, b;
-        for (t = 4; t < n; t++) { x = c[0] + (ex - c[0]) * t / n; y = c[1] + (ey - c[1]) * t / n;
-          for (k2 = 0; k2 < PLACE.length && !hp; k2++) { o = PLACE[k2]; q2 = m2s([o.x, o.y]); ww = o.w * z; hh = ww * 0.82; b = o.lb; if ((x > q2[0] - ww * 0.42 && x < q2[0] + ww * 0.42 && y > q2[1] - hh * 0.8 && y < q2[1] + hh * 0.1) || (b && x > b[0] - 4 && x < b[0] + b[2] + 4 && y > b[1] - 4 && y < b[1] + b[3] + 4)) hp = 1; }
-          for (k2 = 0; k2 < LAND.length && !hl; k2++) { if (k2 === cur) continue; q2 = m2s(LAND[k2].map); if (Math.abs(q2[0] - x) < 15 * zf + 4 && Math.abs(q2[1] - y) < 15 * zf + 4) hl = 1; }
-          if (Math.abs(LL[0] - x) < 26 && y > LL[1] - 40 && y < LL[1] + 26) hm = 1; }
-        return hp * 300 + hl * 70 + hm * 90; };
-      cands = cands.concat(far.map(function (q, k) { var r = score(q); r[0] += (k < 4 ? 70 : 24) + Math.hypot(r[1] + lw / 2 - c[0], r[2] + 30 - c[1]) * 0.06; if (r[0] < 420) r[0] += lineCost(r); return r; }));
-      cands.forEach(function (q, k) { if (q[0] < bestS) { bestS = q[0]; bestK = k; } });
-      if (S.lab && S.lab.cur === cur && cands[S.lab.k][0] < bestS + 120) bestK = S.lab.k; S.lab = { cur: cur, k: bestK }; bx = cands[bestK][1]; by = cands[bestK][2];
-      if (bestK >= 10) { var ex = Math.max(bx, Math.min(bx + lw, c[0])), ey = Math.max(by, Math.min(by + 60, c[1])), el = Math.hypot(ex - c[0], ey - c[1]) || 1, er = 30 * zf; ctx.beginPath(); ctx.moveTo(c[0] + (ex - c[0]) / el * er, c[1] + (ey - c[1]) / el * er); ctx.lineTo(ex, ey); ctx.strokeStyle = 'rgba(5,56,54,.55)'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = 'rgba(255,224,150,.95)'; ctx.lineWidth = 2; ctx.stroke(); } }
-    LAND.forEach(function (l, i) {
-      var c = m2s(l.map), open = i === 0 || S.done[i - 1] || S.done[i], isCur = i === cur, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4), lit = S.done[i] && S.tip >= l.rd - 2;
-      if (c[0] < -60 || c[0] > W + 60 || c[1] < -60 || c[1] > H + 60) return;
-      if (S.hush && S.cele && c[0] > S.hush[0] && c[0] < S.hush[2] && c[1] > S.hush[1] && c[1] < S.hush[3]) return;
-      if (!open) { ctx.fillStyle = 'rgba(24,26,60,.92)'; ctx.beginPath(); ctx.arc(c[0], c[1], 12 * zf, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.75)'; ctx.lineWidth = 2; ctx.stroke(); plain(String(l.no), c[0], c[1] + 1, Math.round(12 * zf), 'rgba(220,228,255,.92)'); padlock(c[0] + 10 * zf, c[1] - 10 * zf, zf); return; } // a story that is not open yet wears a small padlock
-      if (isCur) { ctx.strokeStyle = 'rgba(255,224,150,' + (0.95 - 0.6 * pu) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c[0], c[1], (22 + 9 * pu) * zf, 0, 6.283); ctx.stroke(); }
-      var r = (isCur ? 19 : 14) * zf;
-      if (lit) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0], c[1], r * 2.3, '255,200,100', 0.4); ctx.globalCompositeOperation = 'source-over'; }
-      ctx.fillStyle = lit ? '#ffd66e' : 'rgba(30,24,56,.96)'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.283); ctx.fill(); ctx.strokeStyle = lit ? '#8a5a10' : '#ffe2a0'; ctx.lineWidth = 2.5; ctx.stroke();
-      plain(String(l.no), c[0], c[1] + 1, Math.round((isCur ? 19 : 14) * zf), lit ? '#4a2c04' : '#ffe2a0');
-      if (watched(l.ep) && quizDone(l.ep)) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0] + r * 0.8, c[1] - r * 0.9, 12, '255,240,170', 0.8); ctx.globalCompositeOperation = 'source-over'; text('\u2605', c[0] + r * 0.8, c[1] - r * 0.9, 15, '#fff6cf', 'center', true); }
-    });
-    if (lab) {
-      ctx.fillStyle = 'rgba(5,56,54,.92)'; roundRect(bx, by, lw, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw, 60];
-      text(l.hook, bx + 20, by + 21, 22, '#ffe2a0', 'left', true); text('Story ' + l.no + '  \u00b7  Tap to open', bx + 20, by + 45, 16, 'rgba(255,243,214,.9)', 'left');
-      llAt(LL[0], LL[1] + 3, 0.47, '', 'still'); }
-    // where the stories end for now, a small sign stands on the road. When every story glows, Little Light waits beside it for the next one.
-    var more = !PLACE[PLACE.length - 1].full, sq = more ? m2s(routeAt(roadEnd())) : null, endNow = !S.cele && lead() >= LAND.length;
-    if (more && !(S.hush && sq[0] > S.hush[0] && sq[0] < S.hush[2] && sq[1] > S.hush[1] && sq[1] < S.hush[3])) {
-      var sf = Math.round(13 * zf), st = 'More stories soon'; ctx.font = 'bold ' + sf + 'px ' + FONT; var sw = ctx.measureText(st).width + 20 * zf, sh2 = sf + 10 * zf, sy = sq[1] - 20 * zf - sh2;
-      ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5 * zf; ctx.beginPath(); ctx.moveTo(sq[0], sq[1] + 4 * zf); ctx.lineTo(sq[0], sy + sh2); ctx.stroke(); // the post
-      ctx.fillStyle = 'rgba(5,56,54,.94)'; roundRect(sq[0] - sw / 2, sy, sw, sh2, 7 * zf); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffe2a0'; ctx.fillText(st, sq[0], sy + sh2 / 2 + 1); S.soonBox = [sq[0] - sw / 2, sy, sw, sh2]; }
-    if (!lab && endNow) { if (more) { llAt(sq[0] + 46, sq[1] + 3, 0.47, 'cheer', 'still');
-        ctx.font = fz(16) + 'px ' + FONT; var ew2 = ctx.measureText(SOON2).width; ctx.font = 'bold ' + fz(22) + 'px ' + FONT; var ew = Math.max(ctx.measureText(SOON1).width, ew2, 190) + 44, ex = Math.max(12, Math.min(W - ew - 12, sq[0] - ew / 2)), ey = sq[1] + 30 * zf; if (ey + 60 > H - 70) ey = sq[1] - 60 * zf - 70;
-        ctx.fillStyle = 'rgba(5,56,54,.92)'; roundRect(ex, ey, ew, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke();
-        text(SOON1, ex + 20, ey + 21, 22, '#ffe2a0', 'left', true); text(SOON2, ex + 20, ey + 45, 16, 'rgba(255,243,214,.9)', 'left'); }
-      else { var e = llSpot(m2s(LAND[LAND.length - 1].map), -1); llAt(e[0], e[1] + 3, 0.47, 'cheer', 'still'); } }
+  // ---------- one road, close up ----------
+  // A road opens on a view of its own: its story lanterns stand along a winding road, from the place it leaves to the place it leads to
+  // (the owner's choice of 27 and 30 December: the whole journey shows the ten places, and each road is looked at closely). The places are scenery here too.
+  // The road is laid out for a 1280 x 720 view; on a taller screen it is spread over the height.
+  var RP = (function () { var p = [], a, i; for (i = 0; i <= 40; i++) p.push([170 + 770 * i / 40, 556]);
+    for (i = 1; i <= 16; i++) { a = Math.PI / 2 - Math.PI * i / 16; p.push([940 + 89 * Math.cos(a), 467 + 89 * Math.sin(a)]); }
+    for (i = 1; i <= 34; i++) p.push([940 - 660 * i / 34, 378]);
+    for (i = 1; i <= 16; i++) { a = Math.PI / 2 + Math.PI * i / 16; p.push([280 + 89 * Math.cos(a), 289 + 89 * Math.sin(a)]); }
+    for (i = 1; i <= 34; i++) p.push([280 + 650 * i / 34, 200]); return p; })();
+  var RPL = [0]; for (var rpi = 1; rpi < RP.length; rpi++) RPL.push(RPL[rpi - 1] + Math.hypot(RP[rpi][0] - RP[rpi - 1][0], RP[rpi][1] - RP[rpi - 1][1]));
+  var RPLEN = RPL[RPL.length - 1];
+  function rdY(y) { return y * H / 720; }
+  function rpAt(d) { d = Math.max(0, Math.min(RPLEN, d)); var lo = 1, hi = RPL.length - 1; while (lo < hi) { var m = (lo + hi) >> 1; if (RPL[m] < d) lo = m + 1; else hi = m; }
+    var f = (d - RPL[lo - 1]) / Math.max(1e-6, RPL[lo] - RPL[lo - 1]); return [RP[lo - 1][0] + (RP[lo][0] - RP[lo - 1][0]) * f, rdY(RP[lo - 1][1] + (RP[lo][1] - RP[lo - 1][1]) * f)]; }
+  function rpPts(d0, d1) { var out = [rpAt(d0)]; for (var i = 1; i < RP.length - 1; i++) if (RPL[i] > d0 && RPL[i] < d1) out.push([RP[i][0], rdY(RP[i][1])]); out.push(rpAt(d1)); return out; }
+  function slotD(k, j) { return RPLEN * (0.075 + 0.875 * j / (ROAD[k] - 1)); } // a road has room for all its stories, also for those still to come
+  function roadFirst(k) { return PLACE[k].need - PLACE[k].n; } // the first story of a road
+  function roadLit(k) { return Math.max(0, Math.min(PLACE[k].n, lead() - roadFirst(k))); } // how many of its story lanterns glow
+  function roadNow() { return LAND[Math.min(lead(), LAND.length - 1)].sg; } // the road of the story that is waiting (the last road with stories, when every story glows)
+  function nearView() { return S.screen === 'map' && !S.cele && S.view !== 'all'; }
+  function openRoad(k) { S.road = k; S.view = 'near'; S.lockTip = null; }
+  function stopXY(i) { var l = LAND[i]; if (!nearView() || l.sg !== S.road) return null; return rpAt(slotD(l.sg, i - roadFirst(l.sg))); } // where a story lantern stands on the screen; nothing when its road is not open
+  // The painted map behind the road, close to this stretch and soft. It is made small and drawn large, so it is soft on every device (Safari does not blur a canvas).
+  var RBG = { c: null, k: -1, h: 0 };
+  function roadBack(k) { if (RBG.c && RBG.k === k && RBG.h === H) return RBG.c; if (!IMG.map.ok) return null;
+    var p = PLACE[k], a = k ? [PLACE[k - 1].x, PLACE[k - 1].y] : START, span = Math.max(300, Math.hypot(p.x - a[0], p.y - a[1]) * 2.1), sh = span * H / W;
+    var x0 = Math.max(0, Math.min(MW - span, (a[0] + p.x) / 2 - span / 2)), y0 = Math.max(0, Math.min(MH - sh, (a[1] + p.y) / 2 - 20 - sh / 2)), f = IMG.map.naturalWidth / MW;
+    var s1 = document.createElement('canvas'); s1.width = 160; s1.height = Math.round(160 * H / W); var x1 = s1.getContext('2d'); x1.imageSmoothingEnabled = true; x1.imageSmoothingQuality = 'high'; x1.drawImage(IMG.map, x0 * f, y0 * f, span * f, sh * f, 0, 0, s1.width, s1.height);
+    var s2 = document.createElement('canvas'); s2.width = 320; s2.height = Math.round(320 * H / W); var x2 = s2.getContext('2d'), nn = 0, ox, oy; x2.imageSmoothingEnabled = true; x2.imageSmoothingQuality = 'high';
+    for (ox = -6; ox <= 6; ox += 3) for (oy = -6; oy <= 6; oy += 3) { x2.globalAlpha = 1 / ++nn; x2.drawImage(s1, ox - 6, oy - 6, s2.width + 12, s2.height + 12); } // the same picture laid over itself a little to each side: a soft blur made by hand
+    RBG = { c: s2, k: k, h: H }; return s2; }
+  function signAt(q, zf) { var sf = Math.round(13 * zf), st = 'More stories soon'; ctx.font = 'bold ' + sf + 'px ' + FONT; var sw = ctx.measureText(st).width + 20 * zf, sh2 = sf + 10 * zf, sy = q[1] - 20 * zf - sh2;
+    ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2.5 * zf; ctx.beginPath(); ctx.moveTo(q[0], q[1] + 4 * zf); ctx.lineTo(q[0], sy + sh2); ctx.stroke(); // the post
+    ctx.fillStyle = 'rgba(5,56,54,.94)'; roundRect(q[0] - sw / 2, sy, sw, sh2, 7 * zf); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffe2a0'; ctx.fillText(st, q[0], sy + sh2 / 2 + 1); S.soonBox = [q[0] - sw / 2, sy, sw, sh2]; }
+  function drawRoad() {
+    var k = S.road, p = PLACE[k], from = k ? PLACE[k - 1] : null, n = p.n, first = roadFirst(k), lit = roadLit(k), cur = S.done.indexOf(false), curOn = cur >= 0 && LAND[cur].sg === k, done = placeLit(k), zf = F, i, im, ww, hh, lab = null;
+    S.labelBox = null; S.soonBox = null;
+    ctx.fillStyle = '#0b0d24'; ctx.fillRect(0, -YO, W, VH); var bg = roadBack(k); if (bg) ctx.drawImage(bg, 0, 0, W, H);
+    var sg = ctx.createRadialGradient(W / 2, H * 0.55, 60, W / 2, H * 0.55, W * 0.62); sg.addColorStop(0, 'rgba(10,12,44,.34)'); sg.addColorStop(1, 'rgba(8,10,40,.78)'); ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    // the road: its bed, the part that still waits, and the light as far as it has come
+    var ends = !p.full && lit >= n, reach = done ? RPLEN : ends ? slotD(k, n - 1) + (slotD(k, 1) - slotD(k, 0)) * 0.5 : curOn ? slotD(k, cur - first) : 0, all = rpPts(0, RPLEN);
+    strokePath(ctx, all, 44, 'rgba(20,16,52,.5)'); strokePath(ctx, all, 30, 'rgba(236,206,150,.3)');
+    if (reach < RPLEN - 1) { ctx.setLineDash([2.5, 12]); strokePath(ctx, rpPts(reach, RPLEN), 3.5, 'rgba(255,255,255,.75)'); ctx.setLineDash([]); }
+    if (reach > 0) { var lp = rpPts(0, reach); ctx.globalCompositeOperation = 'lighter'; strokePath(ctx, lp, 26, 'rgba(255,190,80,.16)'); strokePath(ctx, lp, 15, 'rgba(255,200,90,.3)'); ctx.globalCompositeOperation = 'source-over'; strokePath(ctx, lp, 5, '#fff0bf'); }
+    // where the road comes from: the place before it, or the first lantern
+    var q0 = rpAt(0);
+    if (from) { im = from.im; ww = 112; hh = im.ok ? ww * im.naturalHeight / im.naturalWidth : ww * 0.82; if (im.ok) { ctx.drawImage(im, q0[0] - ww, q0[1] - hh * 0.72, ww, hh); if (!placeLit(k - 1) && darkSprite(from)) ctx.drawImage(from.dk, q0[0] - ww, q0[1] - hh * 0.72, ww, hh); }
+      text('from ' + from.name, q0[0] - ww / 2, q0[1] + hh * 0.28 + 16, 15, '#e8ecff', 'center', true); }
+    else { var lh = 104, lw = IMG.lanOn.ok ? lh * IMG.lanOn.naturalWidth / IMG.lanOn.naturalHeight : 52; ctx.globalCompositeOperation = 'lighter'; glow(ctx, q0[0] - 56, q0[1] - 12, 92 * (1 + 0.05 * Math.sin(S.t * 2)), '255,200,100', 0.42); ctx.globalCompositeOperation = 'source-over';
+      if (IMG.lanOn.ok) ctx.drawImage(IMG.lanOn, q0[0] - 56 - lw / 2, q0[1] - 68, lw, lh); text('the first lantern', q0[0] - 56, q0[1] + 54, 15, '#e8ecff', 'center', true); }
+    // where the road leads: the place (dark until its road is done), its name, and the badge that waits there
+    var qe = rpAt(RPLEN), ex = Math.min(1100, qe[0] + 150), ew = 250; im = p.im; hh = im.ok ? ew * im.naturalHeight / im.naturalWidth : ew * 0.82; if (hh > qe[1] + 40) { ew *= (qe[1] + 40) / hh; hh = qe[1] + 40; }
+    if (done) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, ex, qe[1] + 62 - hh * 0.5, ew * (0.95 + 0.05 * Math.sin(S.t * 1.7)), '255,205,110', 0.3); ctx.globalCompositeOperation = 'source-over'; }
+    if (im.ok) { ctx.drawImage(im, ex - ew / 2, qe[1] + 62 - hh, ew, hh); if (!done && darkSprite(p)) ctx.drawImage(p.dk, ex - ew / 2, qe[1] + 62 - hh, ew, hh); }
+    ctx.font = 'bold 21px ' + FONT; var nw = ctx.measureText(p.name).width + 40, ny = qe[1] + 68; ctx.fillStyle = done ? 'rgba(255,246,220,.96)' : 'rgba(22,22,56,.9)'; roundRect(ex - nw / 2, ny, nw, 34, 17); ctx.fill(); ctx.strokeStyle = done ? 'rgba(160,104,20,.95)' : 'rgba(190,200,240,.55)'; ctx.lineWidth = 2; ctx.stroke(); plain(p.name, ex, ny + 18, 21, done ? '#4a2c04' : '#e1e8ff');
+    if (!p.bd) p.bd = img('badges/' + p.value.toLowerCase() + '.png');
+    var bdx = 1176, bdy = rdY(378) - 6; if (p.bd.ok) { ctx.globalAlpha = done ? 1 : 0.36; ctx.drawImage(p.bd, bdx - 52, bdy, 104, 104); ctx.globalAlpha = 1; } text(p.value + ' badge', bdx, bdy + 118, 16, done ? '#ffe2a0' : 'rgba(255,226,160,.7)', 'center', true); if (done) text('earned', bdx, bdy + 138, 15, '#fff3d6', 'center');
+    // the story lanterns of this road: glowing when finished, pulsing when it is the next one, with a small padlock while still waiting
+    for (i = 0; i < n; i++) { var g = first + i, l = LAND[g], c = rpAt(slotD(k, i)), open = g === 0 || S.done[g - 1] || S.done[g], isCur = g === cur, on = !!S.done[g], pu = 0.5 + 0.5 * Math.sin(S.t * 3.4), r = (isCur ? 34 : 27) * zf;
+      if (!open) { ctx.fillStyle = 'rgba(27,26,72,.94)'; ctx.beginPath(); ctx.arc(c[0], c[1], 25 * zf, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(200,210,245,.7)'; ctx.lineWidth = 2.5; ctx.stroke(); plain(String(l.no), c[0], c[1] + 1, Math.round(21 * zf), 'rgba(220,228,255,.92)'); padlock(c[0] + 19 * zf, c[1] - 19 * zf, 1.25 * zf); continue; }
+      if (isCur) { ctx.strokeStyle = 'rgba(255,224,150,' + (0.95 - 0.6 * pu) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(c[0], c[1], r + (6 + 10 * pu) * zf, 0, 6.283); ctx.stroke(); lab = [l, c]; }
+      if (on || isCur) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0], c[1], r * 2.2, '255,200,100', on ? 0.42 : 0.26); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.fillStyle = on ? '#ffd66e' : 'rgba(30,24,56,.97)'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.283); ctx.fill(); ctx.strokeStyle = on ? '#8a5a10' : '#ffe2a0'; ctx.lineWidth = 3; ctx.stroke();
+      plain(String(l.no), c[0], c[1] + 1, Math.round((isCur ? 30 : 24) * zf), on ? '#4a2c04' : '#ffe2a0');
+      if (watched(l.ep) && quizDone(l.ep)) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, c[0] + r * 0.8, c[1] - r * 0.85, 14, '255,240,170', 0.8); ctx.globalCompositeOperation = 'source-over'; text('\u2605', c[0] + r * 0.8, c[1] - r * 0.85, 19, '#fff6cf', 'center', true); } }
+    // the label of the story that is waiting, with its picture; Little Light stands beside its lantern
+    if (lab) { var l2 = lab[0], c2 = lab[1], th = l2.bgI, right = c2[0] > 958, gap = 34 * zf + 18; ctx.font = '700 ' + fz(22) + 'px ' + FONT; var lw2 = Math.max(ctx.measureText(l2.hook).width, 190) + 40 + 110, lh2 = 74, bx, by;
+      // the label looks for a free spot near its lantern: above it, under it or beside it, never over another lantern, the sign, a place or the buttons
+      var others = []; for (i = 0; i < n; i++) if (first + i !== cur) others.push(rpAt(slotD(k, i))); if (!p.full && k === LAND[LAND.length - 1].sg) { var sq0 = rpAt(slotD(k, n)); others.push(sq0, [sq0[0], sq0[1] - 44 * zf]); }
+      var llx = c2[0] + (right ? 1 : -1) * (34 * zf + 30), best = 1e9, cands = [], sx = lw2 / 2 - 50;
+      [0, -sx, sx, -sx * 0.5, sx * 0.5].forEach(function (dx, j) { cands.push([c2[0] - lw2 / 2 + dx, c2[1] - gap - lh2, j * 3]); cands.push([c2[0] - lw2 / 2 + dx, c2[1] + gap, j * 3 + 8]); });
+      cands.push([c2[0] + gap, c2[1] - lh2 / 2, 6]); cands.push([c2[0] - gap - lw2, c2[1] - lh2 / 2, 6]);
+      [rdY(289) - lh2 / 2, rdY(467) - lh2 / 2].forEach(function (yy) { if (Math.abs(yy + lh2 / 2 - c2[1]) < rdY(100)) { cands.push([c2[0] + gap, yy, 10]); cands.push([c2[0] - gap - lw2, yy, 10]); cands.push([c2[0] - lw2 / 2, yy, 14]); } }); // between two stretches of the road there is always room
+      cands.forEach(function (q) { var x = Math.max(14, Math.min(W - 14 - lw2, q[0])), y = q[1], sc = q[2] + Math.abs(x - q[0]) * 0.5;
+        others.forEach(function (o) { if (o[0] > x - 32 * zf && o[0] < x + lw2 + 32 * zf && o[1] > y - 32 * zf && o[1] < y + lh2 + 32 * zf) sc += 500; });
+        if (llx > x - 26 && llx < x + lw2 + 26 && c2[1] + 6 > y - 36 && c2[1] + 6 < y + lh2 + 56) sc += 300; // Little Light
+        if (y < 112 * (1 + (F - 1) * 0.6) && x < 480) sc += 400; if (y < 96) sc += 400; if (y + lh2 > H - 74 * F) sc += 400; // the name of the road, the top edge, the buttons below
+        if (x + lw2 > ex - ew / 2 + 10 && y < qe[1] + 106) sc += 400; if (x + lw2 > bdx - 60 && y + lh2 > bdy - 4 && y < bdy + 150) sc += 300; if (x < q0[0] + 6 && y + lh2 > q0[1] - 70) sc += 300; // the place ahead, the badge, the place behind
+        if (sc < best) { best = sc; bx = x; by = y; } });
+      ctx.fillStyle = 'rgba(5,56,54,.95)'; roundRect(bx, by, lw2, lh2, 18); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2; ctx.stroke(); S.labelBox = [bx, by, lw2, lh2];
+      ctx.save(); roundRect(bx + 9, by + 9, 100, 56, 10); ctx.clip(); if (th.ok) ctx.drawImage(th, bx + 9, by + 9, 100, 56); else { ctx.fillStyle = '#15173a'; ctx.fillRect(bx + 9, by + 9, 100, 56); } ctx.restore(); ctx.strokeStyle = 'rgba(224,184,96,.7)'; ctx.lineWidth = 1.5; roundRect(bx + 9, by + 9, 100, 56, 10); ctx.stroke();
+      text(l2.hook, bx + 122, by + 26, 22, '#ffe2a0', 'left', true); text('Story ' + l2.no + '  \u00b7  Tap to open', bx + 122, by + 52, 16, 'rgba(255,243,214,.92)', 'left');
+      llAt(c2[0] + (right ? 1 : -1) * (34 * zf + 30), c2[1] + 6, 0.5, '', 'still'); }
+    // where the stories end for now, a small sign stands on this road. When every story glows, Little Light waits beside it for the next one.
+    if (!p.full && k === LAND[LAND.length - 1].sg) { var sq = rpAt(slotD(k, n)); signAt(sq, 1.5 * zf);
+      if (ends && lead() >= LAND.length) { llAt(sq[0] + 50, sq[1] + 6, 0.5, 'cheer', 'still');
+        ctx.font = fz(16) + 'px ' + FONT; var ew2 = ctx.measureText(SOON2).width; ctx.font = '700 ' + fz(22) + 'px ' + FONT; var ewd = Math.max(ctx.measureText(SOON1).width, ew2, 190) + 44, exx = Math.max(14, sq[0] - ewd - 44), eyy = sq[1] > rdY(300) ? sq[1] - 118 : sq[1] + 44; // the words stand to the left of the sign, between two stretches of the road
+        ctx.fillStyle = 'rgba(5,56,54,.95)'; roundRect(exx, eyy, ewd, 60, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.85)'; ctx.lineWidth = 2; ctx.stroke();
+        text(SOON1, exx + 22, eyy + 21, 22, '#ffe2a0', 'left', true); text(SOON2, exx + 22, eyy + 45, 16, 'rgba(255,243,214,.9)', 'left'); } }
     drawLockTip();
   }
+  // On the whole journey: the sign where the stories end for now, and Little Light where the light has come to.
+  function drawMarks() { var zf = Math.sqrt(CAM.z / ZALL); S.soonBox = null; S.labelBox = null;
+    if (!PLACE[PLACE.length - 1].full && !S.cele) signAt(m2s(routeAt(roadEnd())), zf);
+    if (!S.cele) { var q = m2s(routeAt(Math.min(S.tip, RLEN))); var end = lead() >= LAND.length; llAt(q[0] - (end ? 34 * zf : 0), q[1] + (end ? 4 : -16) * zf, 0.44 * zf, end ? 'cheer' : '', 'still'); } } // beside the sign when every story glows
   function ribbon(y, big, small, a) { ctx.globalAlpha = a; ctx.font = 'bold 40px ' + FONT; var w = Math.max(ctx.measureText(big).width, small ? 300 : 0) + 110, h = small ? 108 : 76;
     ctx.fillStyle = 'rgba(5,50,48,.9)'; roundRect(W / 2 - w / 2, y, w, h, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.95)'; ctx.lineWidth = 2.5; ctx.stroke();
     text(big, W / 2, y + 40, 40, '#ffe2a0', 'center', true); if (small) text(small, W / 2, y + 82, 21, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
@@ -2092,9 +2107,8 @@
     camStep(dt);
     var allLit = journeyDone() && !c;
     if (S.night === undefined) S.night = 0.62; S.night += ((allLit ? 0 : 0.62) - S.night) * Math.min(1, dt * 0.9);
-    drawWorld(S.night, S.tip, true);
-    S.hush = null; if (c && c.phase === 'lit') { var hy = c.up ? (c.k === PLACE.length - 1 ? 30 : 84) : H - 190; S.hush = [W / 2 - 236, hy - 100, W / 2 + 236, hy + 150]; } // story lanterns step aside where the words of a celebration stand
-    drawStops();
+    var near = nearView(); if (near && (S.road === undefined || !PLACE[S.road] || !PLACE[S.road].n)) S.road = roadNow();
+    if (near) drawRoad(); else { drawWorld(S.night, S.tip, true); drawMarks(); } // one road close up, or the whole journey
     ctx.globalCompositeOperation = 'lighter'; motes.forEach(function (m) { m.x += 0.1 * m.s; m.y -= 0.06; if (m.x > W) m.x = 0; if (m.y < 0) m.y = H; glow(ctx, m.x, m.y, 2 * m.s + 1, '255,235,190', 0.12 + 0.1 * Math.sin(S.t * 2 + m.p)); }); ctx.globalCompositeOperation = 'source-over';
     drawParts(dt);
     if (c) { // a place lights up: its name, and the words of the journey
@@ -2110,26 +2124,36 @@
     }
     // the name of the game and how far the light has come (top left, over the sea, away from the road)
     var pk = 1 + (F - 1) * 0.6, ts0 = TS; ctx.save(); ctx.scale(pk, pk); TS = 1;
-    ctx.fillStyle = 'rgba(16,14,40,.86)'; roundRect(18, 14, 446, 92, 22); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
-    text('Journey of Light', 40, 46, 34, '#ffe2a0', 'left', true);
-    text(nd + ' of ' + LAND.length + ' stories glowing   \u00b7   ' + placesLit() + ' of ' + PLACE.length + ' places lit', 40, 84, 17, '#fff3d6', 'left');
+    var rp = near ? PLACE[S.road] : null, t1 = near ? 'The road to ' + rp.name : 'Journey of Light', t2 = near ? roadLit(S.road) + ' of ' + rp.n + ' story lanterns lit' + (rp.full ? '' : '   \u00b7   more stories soon') : nd + ' of ' + LAND.length + ' stories glowing   \u00b7   ' + placesLit() + ' of ' + PLACE.length + ' places lit';
+    ctx.font = '700 34px ' + FONT; var pw1 = ctx.measureText(t1).width; ctx.font = '500 17px ' + FONT; var pw0 = near ? Math.max(pw1, ctx.measureText(t2).width) + 46 : 446;
+    ctx.fillStyle = 'rgba(16,14,40,.86)'; roundRect(18, 14, pw0, 92, 22); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
+    text(t1, 40, 46, 34, '#ffe2a0', 'left', true);
+    text(t2, 40, 84, 17, '#fff3d6', 'left');
+    if (!near) {
     // a small compass in the name panel: this map has south at the top, so the needle points down to the north
     var kx = 424, ky = 56; ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(kx, ky, 25, 0, 6.283); ctx.stroke();
     ctx.fillStyle = 'rgba(255,243,214,.5)'; ctx.beginPath(); ctx.moveTo(kx, ky - 19); ctx.lineTo(kx + 5, ky - 6); ctx.lineTo(kx - 5, ky - 6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffd66e'; ctx.beginPath(); ctx.moveTo(kx, ky + 6); ctx.lineTo(kx + 5, ky - 6); ctx.lineTo(kx - 5, ky - 6); ctx.closePath(); ctx.fill(); plain('N', kx, ky + 15, 13, '#ffe2a0');
+    ctx.fillStyle = '#ffd66e'; ctx.beginPath(); ctx.moveTo(kx, ky + 6); ctx.lineTo(kx + 5, ky - 6); ctx.lineTo(kx - 5, ky - 6); ctx.closePath(); ctx.fill(); plain('N', kx, ky + 15, 13, '#ffe2a0'); }
     ctx.restore(); TS = ts0;
-    var fa = S.follow ? S.t - S.follow : 99; if (fa > 0 && fa < 5) { var a = Math.min(1, fa * 2) * Math.min(1, (5 - fa) * 1.5); ctx.globalCompositeOperation = 'lighter'; var fy0 = H > 800 ? H - 210 : 610; glow(ctx, 790, fy0, 250, '255,200,90', 0.14 * a); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', 790, fy0, 50, 'rgba(255,226,160,' + a + ')', 'center', true); }
+    var fa = S.follow ? S.t - S.follow : 99; if (fa > 0 && fa < 5) { var a = Math.min(1, fa * 2) * Math.min(1, (5 - fa) * 1.5); ctx.globalCompositeOperation = 'lighter'; var fy0 = near ? 60 * pk : H > 800 ? H - 210 : 610, fx0 = near ? 760 : 790; glow(ctx, fx0, fy0, near ? 190 : 250, '255,200,90', 0.14 * a); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', fx0, fy0, near ? 40 : 50, 'rgba(255,226,160,' + a + ')', 'center', true); }
     var ma = S.mapMsg ? S.t - S.mapMsgT : 99; if (ma < 9) { ctx.globalAlpha = Math.min(1, ma * 2) * Math.min(1, (9 - ma) * 1.5); ctx.font = fz(20) + 'px ' + FONT; var mw = ctx.measureText(S.mapMsg).width + 48; ctx.fillStyle = 'rgba(5,56,54,.9)'; roundRect(W / 2 - mw / 2, H - 132, mw, 46, 23); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); text(S.mapMsg, W / 2, H - 108, 20, '#fff3d6', 'center'); ctx.globalAlpha = 1; }
     if (ME) { var pf = fz(17), phh = 38 * F; ctx.font = pf + 'px ' + FONT; var pt = ME.name + '  ·  ★ ' + totalStars() + '  ·  lanterns ' + lanterns() + '  ·  change player', pw = ctx.measureText(pt).width + 36, px = ZOOM[0] - ZOOM[2] - 18 - pw, py = ZOOM[1] - phh / 2; ctx.fillStyle = 'rgba(5,56,54,.84)'; roundRect(px, py, pw, phh, phh / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.7)'; ctx.lineWidth = 1.5; ctx.stroke(); text(pt, px + 18, py + phh / 2 + 1, 17, '#fff3d6', 'left'); S.whoBtn = [px, py, pw, phh];
       var jt = '\u2726  My journey  \u00b7  ' + badges() + ' of ' + PLACE.length + ' badges', jw = ctx.measureText(jt).width + 36, jx = px - 12 - jw, jy = py; if (jx < 16) { jx = ZOOM[0] + ZOOM[2] - jw; jy = py - phh - 12; } ctx.fillStyle = 'rgba(5,56,54,.9)'; roundRect(jx, jy, jw, phh, phh / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.95)'; ctx.lineWidth = 2; ctx.stroke(); text(jt, jx + 18, jy + phh / 2 + 1, 17, '#ffe2a0', 'left'); S.jrnBtn = [jx, jy, jw, phh]; }
-    // look closer, or see the whole journey
+    // on a road: step to the road before it, or the one after it (when that road has stories)
+    S.rdPrev = null; S.rdNext = null;
+    if (near) { var bh0 = 42 * F, by0 = ZOOM[1] - bh0 / 2, bx0 = 18, step = function (kk, fwd) { var nm = PLACE[kk].name; ctx.font = '700 ' + fz(17) + 'px ' + FONT; var bw0 = ctx.measureText(nm).width + 62, tx = fwd ? bx0 + bw0 - 24 : bx0 + 24, d = fwd ? 1 : -1;
+        ctx.fillStyle = 'rgba(5,56,54,.9)'; roundRect(bx0, by0, bw0, bh0, bh0 / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#ffe2a0'; ctx.beginPath(); ctx.moveTo(tx + 8 * d, by0 + bh0 / 2); ctx.lineTo(tx - 6 * d, by0 + bh0 / 2 - 9); ctx.lineTo(tx - 6 * d, by0 + bh0 / 2 + 9); ctx.closePath(); ctx.fill();
+        text(nm, fwd ? bx0 + 20 : bx0 + 42, by0 + bh0 / 2 + 1, 17, '#ffe2a0', 'left', true); var b = [bx0, by0, bw0, bh0]; bx0 += bw0 + 12; return b; };
+      if (S.road > 0) S.rdPrev = step(S.road - 1, false); if (S.road < PLACE.length - 1 && PLACE[S.road + 1].n) S.rdNext = step(S.road + 1, true); }
+    // see the whole journey, or come back to the road of the story that is waiting
     ctx.save(); ctx.translate(ZOOM[0], ZOOM[1]); ctx.scale(F, F); var zb = [0, 0, 28]; ctx.fillStyle = 'rgba(5,56,54,.84)'; ctx.beginPath(); ctx.arc(zb[0], zb[1], zb[2], 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.8)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(zb[0] - 3, zb[1] - 3, 10, 0, 6.283); ctx.moveTo(zb[0] + 5, zb[1] + 5); ctx.lineTo(zb[0] + 13, zb[1] + 13); ctx.moveTo(zb[0] - 8, zb[1] - 3); ctx.lineTo(zb[0] + 2, zb[1] - 3); if (S.view === 'all') { ctx.moveTo(zb[0] - 3, zb[1] - 8); ctx.lineTo(zb[0] - 3, zb[1] + 2); } ctx.stroke(); ctx.restore();
   }
   function celeNext() { var c = S.cele; if (!c || S.arrOpen) return;
     if (c.phase === 'lit' && !c.told) { c.told = true; showArrival(c.k, celeNext); return; } c.told = false; // first the words about the place and its badge, then the journey goes on
     if (c.k + 1 < c.to) { c.k++; c.phase = 'go'; c.t0 = S.t; return; }
-    var fin = c.to === PLACE.length; if (ME) { ME.seen = c.to; savePlayers(); } S.cele = null; if (fin) startFinale(); else { camHome(); S.follow = S.t + 0.6; } }
+    var fin = c.to === PLACE.length; if (ME) { ME.seen = c.to; savePlayers(); } S.cele = null; if (fin) startFinale(); else { camHome(true); openRoad(roadNow()); S.follow = S.t + 0.6; } } // after a place has lit up, the child stands on the road of the next story
   // ---------- the end of the road: the light has reached the Kaaba ----------
   var FIN = null;
   function startFinale() { if (!FIN) FIN = img('opening.jpg'); S.screen = 'finale'; S.finT = S.t; S.parts = []; if (ME) { ME.fin = true; savePlayers(); }
@@ -2231,12 +2255,12 @@
     if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
     goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
     text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
-    if (PREVIEW) text('Preview 36', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
+    if (PREVIEW) text('Preview 37', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
     text('For tablets and computers.' + (window.JOL && window.JOL.saved ? '  ✓ Puzzles are saved on this device. Stories need the internet.' : ''), 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks
-  window.__game = { lot: function () { return { walk: !!LOT.walk, drawn: LOT.n, pops: LOT.pops, badge: !!LOT.badge }; }, view: function () { setMode(); var r = cv.getBoundingClientRect(); return { s: r.width / W, yo: YO, left: r.left, top: r.top, vh: VH, f: F }; }, ui: function () { return { BEGIN: BEGIN, ZOOM: ZOOM, BTN: BTN, who: S.whoBtn, jrn: S.jrnBtn }; }, makeCode: makeCode, readCode: readCode,
-    me: function () { return ME; }, goMap: goMap, mapXY: function (i) { return m2s(LAND[i].map); }, PLACE: PLACE, CAM: CAM, celeNext: celeNext, startFinale: startFinale, typeAt: typeAt, placesLit: placesLit, lead: lead,
+  window.__game = { lot: function () { return { walk: !!LOT.walk, drawn: LOT.n, pops: LOT.pops, badge: !!LOT.badge }; }, view: function () { setMode(); var r = cv.getBoundingClientRect(); return { s: r.width / W, yo: YO, left: r.left, top: r.top, vh: VH, f: F }; }, ui: function () { return { BEGIN: BEGIN, ZOOM: ZOOM, BTN: BTN, who: S.whoBtn, jrn: S.jrnBtn, roads: PLACE.map(function (p) { return p.lb; }), prev: S.rdPrev, next: S.rdNext, label: S.labelBox }; }, makeCode: makeCode, readCode: readCode,
+    me: function () { return ME; }, goMap: goMap, mapXY: function (i) { if (S.screen === 'map' && !S.cele && (S.view === 'all' || S.road !== LAND[i].sg)) openRoad(LAND[i].sg); return stopXY(i) || [-99, -99]; }, openRoad: openRoad, roadNow: roadNow, roadLit: roadLit, stopXY: stopXY, PLACE: PLACE, CAM: CAM, celeNext: celeNext, startFinale: startFinale, typeAt: typeAt, placesLit: placesLit, lead: lead,
     courtNext: function () { var pl = courtPlan(); if (!pl) return null; var q = courtXY(pl[1]); return [pl[0], q[0], q[1]]; }, courtSolve: courtSolve, makeCourt: makeCourt, makeWindow: makeWindow, winFits: winFits, pieceCells: pieceCells,
     winNext: function () { var pl = windowPlan(); if (!pl) return null; var s = traySlot(pl[0]), hc = S.level.holes[pl[1]], cs = WG / S.level.n; return { piece: pl[0], hole: pl[1], turns: pl[2], sel: S.wq.sel === pl[0], px: s[0], py: s[1], hx: WGX + (hc[0] % S.level.n + 0.5) * cs, hy: WGY + (Math.floor(hc[0] / S.level.n) + 0.5) * cs }; },
     holeXY: function (h) { var hc = S.level.holes[h], cs = WG / S.level.n; return [WGX + (hc[0] % S.level.n + 0.5) * cs, WGY + (Math.floor(hc[0] / S.level.n) + 0.5) * cs]; },

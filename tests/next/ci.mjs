@@ -40,9 +40,9 @@ for (const a of [['land.mjs', '8', '0', '1'], ['land.mjs', '12', '1', '1']]) {
     if (v.key !== 'jol-preview-players-v3' || !v.mainUntouched || !v.ownSaved) bad.push('rewards32.mjs: the preview does not keep its own players: ' + JSON.stringify(v));
     if (R.errs.length || R.errs2.length) bad.push('rewards32.mjs: script errors: ' + JSON.stringify(R.errs.concat(R.errs2)));
     console.log('rewards32.mjs checked: promise, arrival, ribbon, certificate, privacy notice, new version, preview players'); } }
-{ const out = run(['map34.mjs']), at = out.lastIndexOf('{"stories"'); let R = null; try { R = JSON.parse(out.slice(at)); } catch (e) {}
-  if (!R) bad.push('map34.mjs: no result\n' + out.slice(-600));
-  else { if (!R.ok || R.errs.length) bad.push('map34.mjs: the stories are not in order with eleven to a road, a place lit too early, the sign is missing, or lanterns cover each other or a place: ' + JSON.stringify(R)); console.log('map34.mjs checked:', R.stories, 'story lanterns in order, roads', JSON.stringify(R.roads), ', the closest two are', R.closest, 'apart'); } }
+{ const out = run(['map37.mjs']), at = out.lastIndexOf('{"stories"'); let R = null; try { R = JSON.parse(out.slice(at)); } catch (e) {}
+  if (!R) bad.push('map37.mjs: no result\n' + out.slice(-600));
+  else { if (!R.ok || R.errs.length) bad.push('map37.mjs: the whole journey or a road close up is not right (order, eleven to a road, a place lit too early, lanterns or names that cover each other, a road that does not open, the sign): ' + JSON.stringify(R)); console.log('map37.mjs checked:', R.stories, 'stories in order, roads', JSON.stringify(R.roads), ', every road close up and the whole journey'); } }
 { const out = run(['look33.mjs']), at = out.indexOf('{\n'); let R = null; try { R = JSON.parse(out.slice(at)); } catch (e) {}
   if (!R) bad.push('look33.mjs: no result\n' + out.slice(-600));
   else { const sizes = Object.keys(R).filter(k => /^vp/.test(k));

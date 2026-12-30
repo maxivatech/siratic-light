@@ -10,13 +10,12 @@ Clicks are given in the game's own units; `lib.mjs` turns them into page positio
     VP=1024x768 node land.mjs 9 0 21     # the whole journey at tablet size (about 25 minutes)
     node ci.mjs                          # what runs on every change: one whole story (ages 8 and 12) and the damaged-save checks; exits with an error if anything fails
     node lottie36.mjs                    # Preview 36: Little Light's walk and the badge pop-in are played by Lottie; without Lottie the game plays as before (pictures)
-    node map34.mjs                       # Preview 34: stories in the order of the channel, eleven to a road; a place lights only when its road is full; the sign where the stories end; no lantern covers another (pictures of the map)
+    node map37.mjs                       # Preview 37: the whole journey (ten places, each name with the lanterns of its road) and every road close up: no lantern or name covers another, a name opens its road, a lantern opens its story (VP=1024x768 for tablet size)
     node look33.mjs                      # Preview 33: the stories added after 23 (questions, recorded lines, no sacred name on anything a child taps) and the cards on a large computer screen
     node rewards32.mjs                   # Preview 32: badge rewards from a grown-up (promise, arrival, ribbon, certificate), privacy notice, a new version arriving by itself, the preview's own saved players (VP=1024x768 for tablet size)
     node look31.mjs                      # Preview 31: story after four games, "Next game" / "Try it harder", level stars, journey numbers, locked stories (pictures and checks)
     node journey34.mjs                   # every arrival page, badge and song, the end of today's stories at the sign, then "My journey" with My songs and My stories (VP=1024x768 for tablet size)
     node scenes30.mjs                    # a mirrors game in each of the eleven new scenes, before and after the win (pictures)
-    node map30.mjs                       # pictures of the map at three points of the journey and zoomed out
     node look29.mjs 0 9                  # pictures of the new look (Preview 29): counters, "leave this game?", out of turns, glass signs, story card, questions, win card
     node title29.mjs                     # pictures of the start page as Little Light walks in
     node who29.mjs                       # pictures of "Who is playing?" (EMPTY=1 for a first visit)
