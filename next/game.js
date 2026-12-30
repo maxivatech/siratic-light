@@ -798,15 +798,15 @@
   }
   var arr = document.createElement('div');
   arr.style.cssText = who.style.cssText + ';width:min(calc(94vw / var(--cz,1)),660px);z-index:4'; arr.style.display = 'none'; document.body.appendChild(arr);
-  function closeArrival() { S.arrOpen = false; arr.style.display = 'none'; hush(); var f = S.arrThen; S.arrThen = null; if (f) f(); }
+  function closeArrival() { S.arrOpen = false; arr.style.display = 'none'; stopBadgePop(); hush(); var f = S.arrThen; S.arrThen = null; if (f) f(); }
   function showArrival(k, then) {
     var p = PLACE[k], lines = [p.say]; S.arrOpen = true; S.arrThen = then || null; hush(); arr.innerHTML = ''; arr.style.display = 'block'; arr.scrollTop = 0;
     var top = el('div', 'display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:6px');
     var pic = el('img', 'width:104px;height:auto;flex:none'); pic.src = 'places/' + p.id + '.png'; pic.alt = ''; top.appendChild(pic);
     top.appendChild(el('div', 'font:800 33px "Baloo 2",Verdana,sans-serif;color:#05625e', p.name)); arr.appendChild(top);
     var t = el('div', 'font-size:19px;line-height:1.42;text-align:left;background:#fff7e3;border-left:6px solid #fab82c;border-radius:0 14px 14px 0;padding:9px 16px;margin:4px 0 8px', p.say); t.id = 'arr-say'; arr.appendChild(t);
-    if (p.full) { var bl = 'You earned the ' + p.value + ' badge!'; lines.push(bl); var br = el('div', 'display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0'), bi = badgeImg(k, 100, true); bi.style.margin = '0'; bi.style.flex = 'none'; br.appendChild(bi);
-      var bt = el('div', 'font:800 23px "Baloo 2",Verdana,sans-serif;color:#05625e;line-height:1.2;text-align:left', bl); bt.id = 'arr-badge'; br.appendChild(bt); arr.appendChild(br); }
+    if (p.full) { var bl = 'You earned the ' + p.value + ' badge!'; lines.push(bl); var br = el('div', 'display:flex;align-items:center;justify-content:center;gap:14px;margin:30px 0 26px;position:relative;z-index:2'), bi = badgeImg(k, 100, true), bw = el('div', 'position:relative;width:100px;height:100px;flex:none'); bi.style.margin = '0'; bw.appendChild(bi); br.appendChild(bw);
+      var bt = el('div', 'font:800 23px "Baloo 2",Verdana,sans-serif;color:#05625e;line-height:1.2;text-align:left', bl); bt.id = 'arr-badge'; br.appendChild(bt); arr.appendChild(br); badgePop(bw, bi, k); }
     else arr.appendChild(el('div', 'font-size:17px;margin:6px 0', 'The stories of this road are still to come. Its badge is waiting for you.'));
     var rw = p.full ? rewOf(ME, k) : null;
     if (rw && rw.t && !rw.g) { lines.push(REWARD); lines.push({ own: rw.t }); // a grown-up promised a reward for this badge
@@ -824,7 +824,7 @@
   }
   // a further song of a place opens along the road to it: the child is told once, on the map
   function showSongNews(k, j) {
-    var p = PLACE[k]; S.arrOpen = true; S.arrThen = null; hush(); arr.innerHTML = ''; arr.style.display = 'block'; arr.scrollTop = 0;
+    var p = PLACE[k]; S.arrOpen = true; S.arrThen = null; hush(); stopBadgePop(); arr.innerHTML = ''; arr.style.display = 'block'; arr.scrollTop = 0;
     arr.appendChild(el('div', 'font:800 32px "Baloo 2",Verdana,sans-serif;color:#05625e;margin-bottom:6px', 'A new song!'));
     arr.appendChild(el('div', 'font-size:19px;line-height:1.45;margin-bottom:12px', 'You opened a new song on the road to ' + p.name + '. It is kept in "My journey".'));
     var sb = el('button', BTNCSS + ';display:block;width:min(100%,340px);margin:8px auto;font-size:22px;min-height:60px', '\u266a  Listen to the song'); sb.id = 'arr-song';
@@ -1082,6 +1082,19 @@
   // The lantern is a painting (ll.png). The face, the arms, the legs and the shine are drawn here, so that Little Light can blink, walk, wave and glow.
   // (x, y) is the middle of the ball of light; the feet stand 61 below it and the ring on top is 104 above it.
   var LLA = { x: null, y: 0, t: -9, ph: 0, mv: -9, dir: 1 }, LLOOK = null;
+  // Lottie (lottie.min.js, kept in the game's own folder) plays two animations made by tools/anim/make.mjs: Little Light's walk and the badge that pops in.
+  // If it is missing or fails, the game draws Little Light and shows the badge as before.
+  var LOT = { walk: null, badge: null, n: 0, pops: 0 };
+  (function () { try { if (!window.lottie || !window.JOL_ANIM) return; var o = document.createElement('canvas'); o.width = 480; o.height = 600; // three times the size of the animation, so it stays sharp on a tablet
+    var a = window.lottie.loadAnimation({ renderer: 'canvas', loop: false, autoplay: false, animationData: JSON.parse(JSON.stringify(window.JOL_ANIM.walk)), assetsPath: '', rendererSettings: { context: o.getContext('2d'), clearCanvas: true } });
+    a.addEventListener('DOMLoaded', function () { LOT.walk = { a: a, o: o }; }); } catch (e) {} })();
+  function stopBadgePop() { if (LOT.badge) { try { LOT.badge.destroy(); } catch (e) {} LOT.badge = null; } }
+  function badgePop(box, img, k) { // the badge grows in with rings and sparks; the plain picture stays underneath until the animation is ready
+    stopBadgePop(); if (CALM || !window.lottie || !window.JOL_ANIM) return;
+    try { var d = JSON.parse(JSON.stringify(window.JOL_ANIM.badge)); d.assets[0].p = 'badges/' + PLACE[k].value.toLowerCase() + '.png';
+      var h = el('div', 'position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px 0 0 -130px;pointer-events:none'); h.id = 'arr-pop'; box.appendChild(h);
+      var a = window.lottie.loadAnimation({ container: h, renderer: 'canvas', loop: false, autoplay: true, animationData: d, assetsPath: '', rendererSettings: { clearCanvas: true } });
+      a.addEventListener('DOMLoaded', function () { img.style.visibility = 'hidden'; LOT.pops++; }); LOT.badge = a; } catch (e) {} }
   function llSize() { return Math.max(0.7, Math.min(1, CH / 100)); } // a little smaller where the rows of a puzzle are low
   function onLL(px, py, x, y, k) { k = k || 1; return Math.abs(px - x) < 48 * k && py > y - 108 * k && py < y + 66 * k; } // was Little Light touched?
   function llAt(x, y, k, mood, act) { if (S.llLook) LLOOK = [(S.llLook[0] - x) / k, (S.llLook[1] - y) / k]; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); drawLittleLight(0, 0, mood, act); ctx.restore(); LLOOK = null; }
@@ -1095,6 +1108,7 @@
     LLA.x = wx; LLA.y = wy; LLA.t = t;
     var run = act === 'run', walk = run ? 1 : Math.max(0, Math.min(1, (0.26 - (t - LLA.mv)) / 0.14)), ph = run ? t * 15 : LLA.ph, dir = run ? 1 : LLA.dir;
     var kick = Math.max(0, 1 - (t - (S.llKick || -9)) / 0.45), spin = Math.max(0, 1 - (t - (S.llSpin || -9)) / 0.7), cheer = mood === 'cheer';
+    var sw = 0; if (LOT.walk && walk > 0 && !cheer && kick <= 0 && spin <= 0) { sw = walk; walk = 0; } // walking: the Lottie animation takes over (it fades in and out over the standing pose)
     var up = Math.max(cheer ? 1 : 0, Math.min(1, spin * 2.2), kick * 0.7); // how high the arms are
     var joy = Math.max(cheer ? 1 : 0, spin, kick * 0.6); // Little Light shines more when happy
     var jump = Math.sin(kick * Math.PI) * 13 + (cheer ? Math.abs(Math.sin(t * 5.2)) * 7 : 0), bob = Math.abs(Math.sin(ph)) * 2.4 * walk + Math.sin(t * 2.2) * 1.1 * (1 - walk), fl = 0.94 + 0.06 * Math.sin(t * 3.1);
@@ -1102,6 +1116,7 @@
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y - 14 - jump, 122, '255,180,70', (0.2 + 0.16 * joy) * fl); glow(ctx, x, y + 54, 58, '255,200,110', 0.12 + 0.08 * joy); ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.translate(x, y - jump);
     ctx.translate(0, 57); ctx.rotate(Math.sin(spin * Math.PI * 3) * 0.15 * spin + Math.sin(ph) * 0.04 * walk); ctx.scale(1 + 0.06 * Math.sin(kick * Math.PI), 1 - 0.05 * Math.sin(kick * Math.PI)); ctx.translate(0, -57);
+    if (sw < 1) {
     // two short legs of brass with round feet
     [-1, 1].forEach(function (sd) { var p2 = ph + (sd > 0 ? Math.PI : 0), fx = sd * 13 + dir * Math.sin(p2) * 7 * walk, lift = Math.max(0, Math.cos(p2)) * 6 * walk;
       llLimb(sd * 12, 35 - bob, (sd * 12 + fx) / 2 + dir * 2.5 * walk + sd * 1.5, 47 - lift * 0.4, fx, 54 - lift, 4.2);
@@ -1121,6 +1136,8 @@
     else { ctx.beginPath(); ctx.arc(-7 + lx, -2.5 + ly, 2.5, 0, 6.283); ctx.arc(7 + lx, -2.5 + ly, 2.5, 0, 6.283); ctx.fill(); }
     ctx.beginPath(); ctx.arc(0, cheer || spin > 0 ? -1 : 0, cheer || spin > 0 ? 7.2 : 5.8, 0.17 * Math.PI, 0.83 * Math.PI); ctx.stroke();
     ctx.restore();
+    }
+    if (sw > 0) { try { var fr = (((ph / 6.2832) % 1) + 1) % 1 * 24; LOT.walk.a.goToAndStop(fr, true); ctx.save(); ctx.globalAlpha *= sw; ctx.scale(dir, 1); ctx.drawImage(LOT.walk.o, -80, -116, 160, 200); ctx.restore(); LOT.n++; } catch (e) { LOT.walk = null; } }
     // the shine: from the ball of light, and up through the small openings of the dome
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -bob, 30, '255,236,170', (0.2 + 0.3 * joy) * fl); glow(ctx, 0, -74 - bob, 36, '255,214,130', (0.12 + 0.42 * joy) * fl);
     if (joy > 0.05) { glow(ctx, 0, -96 - bob, 60, '255,220,140', 0.2 * joy * fl);
@@ -2214,11 +2231,11 @@
     if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
     goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
     text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
-    if (PREVIEW) text('Preview 35', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
+    if (PREVIEW) text('Preview 36', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
     text('For tablets and computers.' + (window.JOL && window.JOL.saved ? '  ✓ Puzzles are saved on this device. Stories need the internet.' : ''), 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks
-  window.__game = { view: function () { setMode(); var r = cv.getBoundingClientRect(); return { s: r.width / W, yo: YO, left: r.left, top: r.top, vh: VH, f: F }; }, ui: function () { return { BEGIN: BEGIN, ZOOM: ZOOM, BTN: BTN, who: S.whoBtn, jrn: S.jrnBtn }; }, makeCode: makeCode, readCode: readCode,
+  window.__game = { lot: function () { return { walk: !!LOT.walk, drawn: LOT.n, pops: LOT.pops, badge: !!LOT.badge }; }, view: function () { setMode(); var r = cv.getBoundingClientRect(); return { s: r.width / W, yo: YO, left: r.left, top: r.top, vh: VH, f: F }; }, ui: function () { return { BEGIN: BEGIN, ZOOM: ZOOM, BTN: BTN, who: S.whoBtn, jrn: S.jrnBtn }; }, makeCode: makeCode, readCode: readCode,
     me: function () { return ME; }, goMap: goMap, mapXY: function (i) { return m2s(LAND[i].map); }, PLACE: PLACE, CAM: CAM, celeNext: celeNext, startFinale: startFinale, typeAt: typeAt, placesLit: placesLit, lead: lead,
     courtNext: function () { var pl = courtPlan(); if (!pl) return null; var q = courtXY(pl[1]); return [pl[0], q[0], q[1]]; }, courtSolve: courtSolve, makeCourt: makeCourt, makeWindow: makeWindow, winFits: winFits, pieceCells: pieceCells,
     winNext: function () { var pl = windowPlan(); if (!pl) return null; var s = traySlot(pl[0]), hc = S.level.holes[pl[1]], cs = WG / S.level.n; return { piece: pl[0], hole: pl[1], turns: pl[2], sel: S.wq.sel === pl[0], px: s[0], py: s[1], hx: WGX + (hc[0] % S.level.n + 0.5) * cs, hy: WGY + (Math.floor(hc[0] / S.level.n) + 0.5) * cs }; },

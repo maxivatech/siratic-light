@@ -4,7 +4,7 @@ var V = (self.location.search.match(/v=(\d+)/) || [0, '0'])[1];
 // The game (at the main address) and its preview (under next/) live side by side: each keeps its own page and scripts, and neither clears the other's.
 var TAG = /\/next\//.test(self.location.pathname) ? 'next-' : 'main-';
 var SHELL = 'jol-shell-' + TAG + V, ART = 'jol-art-1';
-var CORE = ['./', 'index.html', 'core.js?v=' + V, 'quiz.js?v=' + V, 'voice.js?v=' + V, 'game.js?v=' + V, 'app.js?v=' + V, 'manifest.webmanifest', 'icon2-180.png', 'icon2-192.png', 'fonts/baloo2-500.woff2', 'fonts/baloo2-700.woff2', 'fonts/baloo2-800.woff2'];
+var CORE = ['./', 'index.html', 'core.js?v=' + V, 'quiz.js?v=' + V, 'voice.js?v=' + V, 'lottie.min.js?v=' + V, 'anim.js?v=' + V, 'game.js?v=' + V, 'app.js?v=' + V, 'manifest.webmanifest', 'icon2-180.png', 'icon2-192.png', 'fonts/baloo2-500.woff2', 'fonts/baloo2-700.woff2', 'fonts/baloo2-800.woff2'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) { return c.addAll(CORE.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });

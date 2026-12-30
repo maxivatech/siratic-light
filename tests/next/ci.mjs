@@ -51,5 +51,6 @@ for (const a of [['land.mjs', '8', '0', '1'], ['land.mjs', '12', '1', '1']]) {
     sizes.forEach(k => { const v = R[k]; if (!v.inside || v.errs.length || (v.cv[2] > 1300 && v.share < 40)) bad.push('look33.mjs: cards at ' + k + ': ' + JSON.stringify(v)); });
     if (R.errs1.length) bad.push('look33.mjs: script errors: ' + JSON.stringify(R.errs1));
     console.log('look33.mjs checked:', R.stories, 'stories, new stories with questions and voice, cards at', sizes.length, 'screen sizes'); } }
+{ const out = run(['lottie36.mjs']); if (!/lottie36 passed/.test(out)) bad.push('lottie36.mjs: ' + out.slice(-900)); else console.log('lottie36.mjs checked: Little Light walks and the badge pops in with Lottie; the game plays without it'); }
 if (bad.length) { console.error('FAILED\n' + bad.join('\n')); process.exit(1); }
 console.log('All checks passed.');

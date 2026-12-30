@@ -3,6 +3,15 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 36 · 2026-12-30 · Little Light's walk and the badge that pops in are Lottie animations (at /next/ only)
+- The owner's choice of 30 December: add only Lottie, with nothing to install on his computer. The Lottie player (lottie-web 5.13.0, MIT licence, the small canvas build) is kept in the game's own folder as next/lottie.min.js; nothing is loaded from another site
+- Little Light's walk: each foot stays where it lands while the body passes over it and then swings forward, the arms swing against the legs, the lantern rocks from foot to foot, and a small breath of light shows where a foot lands. Used wherever Little Light walks or runs (start page, the stones game, race the dawn); standing, cheering and hopping are drawn as before
+- A badge pops in on the arrival page: it grows from nothing, goes a little too far and settles, with two rings of light and small sparks in the game's colours. The sparks have four points and stay clear of the words about the place
+- Both animations are made by tools/anim/make.mjs (node tools/anim/make.mjs writes next/anim.js), so no drawing program is needed
+- If Lottie is missing or fails, the game draws Little Light and shows the badge as in Preview 35. With "reduce motion" switched on in the device the badge appears without the burst
+- Works without internet: the player and the animations are saved with the game's scripts
+- Test: tests/next/lottie36.mjs (part of ci.mjs)
+
 ## Preview 35 · 2026-12-30 · The words about a place and its badge open by themselves (at /next/ only)
 - The owner's report of 30 December: the arrival talk and the badge seemed to come only after a tap. They did open by themselves, but only after seven and a half seconds, under a line that said "Tap to go on"
 - Now the arrival page opens by itself four seconds after the place lights up (six at the Kaaba), and the line "Tap to go on" is gone. A tap still opens it sooner
