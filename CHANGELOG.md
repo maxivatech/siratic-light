@@ -3,6 +3,11 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 35 · 2026-12-30 · The words about a place and its badge open by themselves (at /next/ only)
+- The owner's report of 30 December: the arrival talk and the badge seemed to come only after a tap. They did open by themselves, but only after seven and a half seconds, under a line that said "Tap to go on"
+- Now the arrival page opens by itself four seconds after the place lights up (six at the Kaaba), and the line "Tap to go on" is gone. A tap still opens it sooner
+- Test: journey34.mjs reaches the first place without a tap and checks that the page opens
+
 ## Preview 34 · 2026-12-29 · Stories in the order of the channel, eleven to a road; each badge belongs to the one honoured at its place (at /next/ only)
 - The owner's choice of 28 and 29 December: the stories follow each other in the order of the channel (journey number 1 is story 1), so a new story is always the next lantern at the end and never lands on an earlier road. The grouping of the stories by value is gone
 - Each road holds eleven stories: the first eleven on the road to Mashhad, the next eleven on the road to Qom, and so on; the last road takes what is left of the book. A story that was left out and is let in later also goes to the end

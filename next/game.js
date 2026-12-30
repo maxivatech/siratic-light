@@ -2070,7 +2070,7 @@
         camTo(p.x + (c.dx || 0), p.y - p.w * 0.3 + (c.dy === undefined ? 22 : c.dy), cz); if (S.tip >= p.rd - 1.5 && ct > 1.7) { c.phase = 'lit'; c.t0 = S.t; p.litT = S.t; var s = m2s([p.x, p.y - p.w * 0.4]); sfxWin(); if (fin && audio()) [0, 2, 4, 5].forEach(function (k, j) { bell(SCALE[k] * 2, 1.4 + j * 0.22, 0.12); });
           for (i = 0; i < (fin ? 10 : 5); i++) { var an = fin ? i * 0.628 : Math.random() * 6.283, rr = fin ? p.w * CAM.z * 0.95 : 60 + Math.random() * 60; burst(s[0] + Math.cos(an) * rr * 1.15, s[1] + Math.sin(an) * rr * 0.7, fin ? 16 : 26, i % 2 ? '255,230,150' : '255,246,214', fin ? 70 : 150); } // at the Kaaba the sparks rise around the place, never over it
           speak(fin ? 'The light has reached the end of the road!' : ['The light has reached a new place!', 'Follow the Light!']); } }
-      else if (ct > (fin ? 8 : 7.5)) celeNext();
+      else if (ct > (fin ? 6 : 4)) celeNext(); // the words about the place and its badge open by themselves, a moment after the place lights up (a tap opens them sooner)
     }
     camStep(dt);
     var allLit = journeyDone() && !c;
@@ -2088,7 +2088,7 @@
         var sh = Math.min(1, t2 * 2); ctx.save(); ctx.translate(W / 2, ry + 28); ctx.scale(1, 0.4); var sg = ctx.createRadialGradient(0, 0, 40, 0, 0, 340); sg.addColorStop(0, 'rgba(12,10,30,' + 0.62 * sh + ')'); sg.addColorStop(1, 'rgba(12,10,30,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, 340, 0, 6.283); ctx.fill(); ctx.restore();
         ribbon(ry, pl.name, last ? 'The light has reached the end of the road!' : 'The light has reached ' + pl.name + '!', Math.min(1, t2 * 2));
         if (!last && t2 > 2.6) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, W / 2, fy, 230, '255,200,90', 0.16); ctx.globalCompositeOperation = 'source-over'; text('Follow the Light', W / 2, fy, 44, 'rgba(255,226,160,' + Math.min(1, (t2 - 2.6) * 1.5) + ')', 'center', true); }
-        if (t2 > 2.4) text('Tap to go on', W / 2, c.up ? ry + 132 : H - 50, 20, 'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(S.t * 4)) + ')', 'center'); }
+      }
       return;
     }
     // the name of the game and how far the light has come (top left, over the sea, away from the road)
@@ -2214,7 +2214,7 @@
     if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
     goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
     text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
-    if (PREVIEW) text('Preview 34', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
+    if (PREVIEW) text('Preview 35', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
     text('For tablets and computers.' + (window.JOL && window.JOL.saved ? '  ✓ Puzzles are saved on this device. Stories need the internet.' : ''), 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks

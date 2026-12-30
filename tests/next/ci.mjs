@@ -24,6 +24,7 @@ for (const a of [['land.mjs', '8', '0', '1'], ['land.mjs', '12', '1', '1']]) {
     if (R.steps.length !== 10 || noCard.length) bad.push('journey34.mjs: an arrival page did not open: ' + JSON.stringify(noCard.map(s => s.place)));
     if (walked.some(s => !s.badge) || R.steps.some(s => !s.walked && s.badge) || R.early0 || R.early1) bad.push('journey34.mjs: a badge was given for a road that is not full, or not given for a full one: ' + JSON.stringify(R.steps.map(s => [s.place, s.walked, s.badge])));
     if (e.screen !== 'map' || e.cele || e.card || e.lit !== walked.length || e.badges !== walked.length || !e.sign || !/every story so far/.test(e.said)) bad.push('journey34.mjs: the end of today\'s stories: ' + JSON.stringify(e));
+    if (!R.selfOpen) bad.push('journey34.mjs: the arrival page did not open by itself when the place lit up');
     if (R.steps.some(s => s.song && !(s.songBox && s.back))) bad.push('journey34.mjs: a song did not open or did not come back to the arrival page');
     if (!j.open || j.on !== walked.length || j.on + j.off !== 10 || !j.stories || !R.shelfStory || !R.shelfStoryBack || !R.closed) bad.push('journey34.mjs: My journey: ' + JSON.stringify(j));
     if (R.errs.length || R.e404.length) bad.push('journey34.mjs: script errors or missing files: ' + JSON.stringify(R.errs.concat(R.e404)));

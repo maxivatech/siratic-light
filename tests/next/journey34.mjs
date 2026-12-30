@@ -25,7 +25,9 @@ const page=async (k,walked)=>{ const st={k,place:R.roads[k][0],walked,card:await
 for(let k=0;k<R.roads.length&&full[k];k++){ // the roads that are full: walk them, the place lights and its page opens
   await finish(R.roads[k][3]-1); await p.waitForTimeout(600); R['early'+k]=await G(()=>!!__game.S.cele); // one story short: nothing happens yet
   await finish(R.roads[k][3]);
-  for(let i=0;i<40;i++){ if(await vis('#arr-go')) break; const c=await G(()=>!!__game.S.cele); if(!c) break; await p.waitForTimeout(700); await p.mouse.click(640,360); }
+  // at the first place nothing is tapped: the words about the place and its badge must open by themselves (Preview 35); at the next one a tap opens them sooner
+  for(let i=0;i<40;i++){ if(await vis('#arr-go')) break; const c=await G(()=>!!__game.S.cele); if(!c) break; await p.waitForTimeout(700); if(k) await p.mouse.click(640,360); }
+  if(!k) R.selfOpen=await vis('#arr-go');
   await page(k,true); }
 // every story of today is done: no further place lights, no ending; the sign and Little Light's words stand on the map
 await finish(nAll); await p.waitForTimeout(2500);
