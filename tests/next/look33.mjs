@@ -7,8 +7,8 @@ const srv=serve(8475); const R={};
   R.stories=await G(()=>__game.LAND.length); R.numbers=await G(()=>__game.LAND.map(l=>l.no).join(',')===Array.from({length:__game.LAND.length},(_,i)=>i+1).join(','));
   R.order=await G(()=>__game.LAND.map(l=>l.ep).join(' '));
   R.puzzles=await G(()=>__game.LAND.every(l=>l.p>=0&&LANDS[l.p].id==='s'+l.ep&&LANDS[l.p].tiers.length===5));
-  R.newOnes=await G(()=>[24,25,26,27,29].map(e=>{ const l=__game.LAND.find(x=>x.ep===e); return [e,l.no,l.hook,QUIZ[e].length,!!VOX[l.hook],!!VOX[l.done],QUIZ[e].every(q=>!!VOX[q.q])]; }));
-  R.noName=await G(()=>[24,25,26,27,29].every(e=>{ const l=__game.LAND.find(x=>x.ep===e); return !/Allah|God|Prophet|Imam|pbuh/i.test(l.hook+' '+l.name+' '+l.done+' '+QUIZ[e].map(q=>q.a.join(' ')).join(' ')); }));
+  R.newOnes=await G(()=>[24,25,26,27,29,30,31,32].map(e=>{ const l=__game.LAND.find(x=>x.ep===e); return [e,l.no,l.hook,QUIZ[e].length,!!VOX[l.hook],!!VOX[l.done],QUIZ[e].every(q=>!!VOX[q.q])]; }));
+  R.noName=await G(()=>[24,25,26,27,29,30,31,32].every(e=>{ const l=__game.LAND.find(x=>x.ep===e); return !/Allah|God|Prophet|Imam|pbuh/i.test(l.hook+' '+l.name+' '+l.done+' '+QUIZ[e].map(q=>q.a.join(' ')).join(' ')); }));
   R.left=await G(()=>[15,23,28].every(e=>!__game.LAND.some(l=>l.ep===e)));
   R.faith=await G(()=>{ const k=7, P=__game.PLACE?__game.PLACE[k]:null; return P?[P.n,P.need]:null; });
   R.errs1=errs.filter(e=>!/404/.test(e)); await b.close(); }

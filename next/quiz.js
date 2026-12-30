@@ -1,4 +1,4 @@
-// Story questions for the published episodes, copied from the live game where the owner approved them. Stories 24 to 29 are drafts in Claude's own simple words (hint lines too), waiting for the owner's approval. The first answer is the right one; "src" is the line from the book.
+// Story questions for the published episodes, copied from the live game where the owner approved them. Stories 24 to 32 are drafts in Claude's own simple words (hint lines too), waiting for the owner's approval. The first answer is the right one; "src" is the line from the book.
 var QUIZ = {
  "1": [
   {
@@ -1468,6 +1468,180 @@ var QUIZ = {
     "📚"
    ],
    "src": "He said he had given up something far more precious than food: his faith."
+  }
+ ],
+ "30": [
+  {
+   "q": "What was the man’s trouble?",
+   "a": [
+    "His neighbour kept bothering him",
+    "His house was too small",
+    "He had lost his way"
+   ],
+   "pic": [
+    "😣",
+    "🏠",
+    "🧭"
+   ],
+   "src": "A man said that his neighbour was making his life miserable and disturbing his peace."
+  },
+  {
+   "q": "What was he told the first two times?",
+   "a": [
+    "Be patient",
+    "Move away",
+    "Shout back"
+   ],
+   "pic": [
+    "⏳",
+    "🧳",
+    "📢"
+   ],
+   "src": "He was told to be patient and not to stir up trouble, because the neighbour might change his ways."
+  },
+  {
+   "q": "What was he told to do the third time?",
+   "a": [
+    "Put his things outside, where people walk by",
+    "Build a high wall",
+    "Lock his door"
+   ],
+   "pic": [
+    "📦",
+    "🧱",
+    "🔒"
+   ],
+   "src": "On Friday he put his belongings outside his house. When people asked why, he told them about his neighbour."
+  },
+  {
+   "q": "What did the neighbour do in the end?",
+   "a": [
+    "He said sorry and promised to stop",
+    "He laughed",
+    "He moved away"
+   ],
+   "pic": [
+    "🤝",
+    "😄",
+    "🧳"
+   ],
+   "src": "The neighbour begged for forgiveness and promised never to trouble him or his family again."
+  }
+ ],
+ "31": [
+  {
+   "q": "Where did the man’s palm tree stand?",
+   "a": [
+    "In another family’s garden",
+    "In the market",
+    "On a hill"
+   ],
+   "pic": [
+    "🏡",
+    "🛒",
+    "⛰️"
+   ],
+   "src": "He owned one date palm tree in a garden that belonged to another man, whose family lived right there."
+  },
+  {
+   "q": "What did the family ask him to do?",
+   "a": [
+    "Let them know before he came in",
+    "Give them his dates",
+    "Cut the tree down"
+   ],
+   "pic": [
+    "🔔",
+    "🧺",
+    "🪓"
+   ],
+   "src": "The owner asked him not to come in suddenly and without notice, so that the family could have some privacy."
+  },
+  {
+   "q": "What was he offered for his tree?",
+   "a": [
+    "A higher and higher price",
+    "A camel",
+    "A new house"
+   ],
+   "pic": [
+    "💰",
+    "🐪",
+    "🏠"
+   ],
+   "src": "He was offered a price for the tree, then a higher one, and even a tree in paradise. Each time he said no."
+  },
+  {
+   "q": "What happened to the tree in the end?",
+   "a": [
+    "It was pulled up and given back to him",
+    "It stayed where it was",
+    "It was sold"
+   ],
+   "pic": [
+    "🌴",
+    "🏡",
+    "💰"
+   ],
+   "src": "The tree was pulled up and laid in front of him, and he was told to plant it wherever he liked. Nobody may cause harm to others."
+  }
+ ],
+ "32": [
+  {
+   "q": "When did she wake up?",
+   "a": [
+    "In the middle of the night",
+    "At sunrise",
+    "At noon"
+   ],
+   "pic": [
+    "🌙",
+    "🌅",
+    "☀️"
+   ],
+   "src": "It was midnight when she woke up and saw that he was not asleep."
+  },
+  {
+   "q": "What was he doing in the quiet corner?",
+   "a": [
+    "Praying with tears",
+    "Reading a letter",
+    "Mending his cloak"
+   ],
+   "pic": [
+    "🤲",
+    "📜",
+    "🧵"
+   ],
+   "src": "He stood in a dim corner with his hands raised and tears on his face, praying."
+  },
+  {
+   "q": "What did he ask for in his prayer?",
+   "a": [
+    "Never to be left on his own, even for a moment",
+    "A bigger house",
+    "A long journey"
+   ],
+   "pic": [
+    "💛",
+    "🏠",
+    "🐪"
+   ],
+   "src": "He asked God never to leave him to himself, not even for the blink of an eye."
+  },
+  {
+   "q": "Why did she begin to cry?",
+   "a": [
+    "If even he asks like this, she needs it even more",
+    "She was cold",
+    "She had lost something"
+   ],
+   "pic": [
+    "💭",
+    "🥶",
+    "🔍"
+   ],
+   "src": "She said: you are held so high, and still you ask like this. What hope is there for someone like me?"
   }
  ]
 };

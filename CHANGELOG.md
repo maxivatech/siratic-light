@@ -3,6 +3,12 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 39 · 2026-12-30 · Three new stories from the channel: 30, 31 and 32 (at /next/ only)
+- The owner's request of 30 December ("there is more story updated in the YouTube channel"): stories 30 "Not Again! | The Troublesome Neighbour", 31 "My Tree! | The Date Palm Tree" and 32 "Where Is He? | At Umm Salama's Home" join at the end, in channel order, as journey stories 27, 28 and 29. All three are under six minutes. The road to Samarra now holds 7 of its 11 stories; nothing earlier moved
+- Three new scenes painted in the owner's Gemini, dark and lit: The Busy Street, The Palm Garden and a quiet night courtyard. Story 32 is set in a holy home, so its games are set in an ordinary courtyard and the picture of Medina stands on the story card only. No people, no animals, no writing in any scene
+- Twelve DRAFT questions (four per story), written in simple words from the book text, waiting for the owner's approval. No sacred name stands on anything a child taps or in a spoken question
+- 19 new recorded lines in the same voice (328 lines in all), 75 new puzzles (725 in all, every one checked solvable), offline list 416 files
+- Tests: map37 and look33 now expect 29 stories; scenes30 played a mirrors game in each new scene
 ## Preview 38 · 2026-12-30 · The badge burst no longer touches the words beside the badge (at /next/ only)
 - The owner's comment of 30 December on the picture of Preview 36: while the badge popped in, its rings and sparks ran over the words "You earned the ... badge!"
 - The words now stand further from the badge, clear of the whole burst. Test: lottie36.mjs measures the distance

@@ -13,9 +13,9 @@ const road=()=>G(()=>{ const S=__game.S, L=__game.LAND, v=__game.view(), W=1280,
   const inside=pts.every(q=>q[1]>40&&q[1]<W-40&&q[2]>110&&q[2]<H-70), lb=S.labelBox, cur=S.done.indexOf(false)+1;
   const covers=lb?pts.filter(q=>q[0]!==cur&&q[1]>lb[0]-27&&q[1]<lb[0]+lb[2]+27&&q[2]>lb[1]-27&&q[2]<lb[1]+lb[3]+27).map(q=>q[0]):[];
   return {view:S.view,road:S.road,n:pts.length,closest:Math.round(min),inside,label:!!lb,labelIn:!lb||(lb[0]>=0&&lb[0]+lb[2]<=W&&lb[1]>=100&&lb[1]+lb[3]<=H-60),covers,lit:[__game.placesLit(),__game.badges()],soon:!!S.soonBox}; });
-R.at={}; for(let n=0;n<=26;n++){ await set(n); R.at[n]=await road(); if([0,5,7,10,11,17,21,22,24,26].includes(n)) await shot(`${TAG}-road-at-${n}`); }
+R.at={}; for(let n=0;n<=29;n++){ await set(n); R.at[n]=await road(); if([0,5,7,10,11,17,21,22,24,26,29].includes(n)) await shot(`${TAG}-road-at-${n}`); }
 // the whole journey
-const Z=await G(()=>__game.ui().ZOOM); await p.mouse.click(Z[0],Z[1]); await p.waitForTimeout(1500); await shot(`${TAG}-whole-at-26`);
+const Z=await G(()=>__game.ui().ZOOM); await p.mouse.click(Z[0],Z[1]); await p.waitForTimeout(1500); await shot(`${TAG}-whole-at-29`);
 R.whole=await G(()=>{ const S=__game.S, bs=__game.ui().roads, v=__game.view(), over=[]; for(let i=0;i<bs.length;i++) for(let j=i+1;j<bs.length;j++){ const a=bs[i], c=bs[j]; if(a[0]<c[0]+c[2]&&c[0]<a[0]+a[2]&&a[1]<c[1]+c[3]&&c[1]<a[1]+a[3]) over.push([i,j]); }
   return {view:S.view,over,inside:bs.every(q=>q[0]>=4&&q[0]+q[2]<=1276&&q[1]>=4&&q[1]+q[3]<=v.vh-4),small:bs.filter(q=>q[3]<44).length,soon:!!S.soonBox}; });
 const tapRoad=async k=>{ const q=await G(k=>__game.ui().roads[k],k); await p.mouse.click(q[0]+q[2]/2,q[1]+q[3]/2); await p.waitForTimeout(700); return G(()=>[__game.S.view,__game.S.road,__game.S.mapMsg]); };
@@ -33,7 +33,7 @@ await G(()=>__game.goMap('quiet')); await p.waitForTimeout(700); R.quiet=await G
 xy=await G(()=>__game.mapXY(3)); await p.mouse.click(xy[0],xy[1]); await p.waitForTimeout(900); R.byLantern=await G(()=>[__game.S.screen,__game.S.card,__game.S.road]);
 const A=R.at, inOrder=R.eps.every((e,i)=>!i||e>R.eps[i-1])&&R.nos.every((n,i)=>n===i+1), roadsOk=Object.keys(A).every(n=>A[n].view==='near'&&A[n].inside&&A[n].closest>=64&&A[n].labelIn&&!A[n].covers.length);
 R.ok=inOrder&&R.order&&R.roads[0]===11&&R.roads[1]===11&&R.full[0]&&R.full[1]&&!R.full[2]&&roadsOk
-  &&A[0].road===0&&A[10].road===0&&A[11].road===1&&A[22].road===2&&A[26].road===2&&A[11].lit[0]===1&&A[22].lit[0]===2&&A[26].lit[0]===2&&A[26].soon&&!A[26].label&&A[24].label&&A[0].n===11&&A[22].n===4
+  &&A[0].road===0&&A[10].road===0&&A[11].road===1&&A[22].road===2&&A[29].road===2&&A[11].lit[0]===1&&A[22].lit[0]===2&&A[29].lit[0]===2&&A[29].soon&&!A[29].label&&A[24].label&&A[0].n===11&&A[22].n===7
   &&R.whole.view==='all'&&!R.whole.over.length&&R.whole.inside&&!R.whole.small&&R.whole.soon
   &&R.closed[0]==='all'&&!!R.closed[2]&&R.opened[0]==='near'&&R.opened[1]===0&&R.stepNext===1&&R.stepPrev===0
   &&R.picture[0]==='all'&&R.picture[1]==='map'&&R.back[0]==='near'&&R.back[1]===1&&R.locked.tip===14&&R.locked.scr==='map'&&R.byLabel[0]==='story'&&R.byLabel[1]===12&&R.quiet[0]==='near'&&R.quiet[1]===1&&R.byLantern[0]==='story'&&R.byLantern[1]===3;

@@ -44,11 +44,15 @@
     { ep: 25, hook: 'Fair to Both!', title: 'Before the Judge', yt: 'wrpHJIBoOuo', name: 'The Fair Court', bg: 's25.jpg', lit: 's25_lit.jpg', OY: 436, SH: 270, pole: { 0: [187, 205, 1.3], 7: [1094, 205, 1.3] }, CW: 129.57, OX: 122.2, done: 'The court is glowing!', tip: 'Give every mirror the same care.', puzzle: true },
     { ep: 26, hook: 'In the Land of Mina', title: 'Thank Allah First!', yt: 'Rj8U-4IAdqY', name: 'The Travellers\u2019 Rest', bg: 's26.jpg', lit: 's26_lit.jpg', OY: 436, SH: 270, pole: { 0: [185, 265, 1.4], 7: [1097, 265, 1.4] }, CW: 130.29, OX: 119.86, done: 'The resting place is glowing!', tip: 'Every little light counts. Be glad of each one.', puzzle: true },
     { ep: 27, hook: 'Who Is Truly Strongest?', title: 'The Weightlifters', yt: 'XBfUSJ4CZ3Q', name: 'The Stone Field', bg: 's27.jpg', lit: 's27_lit.jpg', OY: 436, SH: 270, pole: { 0: [211, 262, 1.4], 7: [1060, 262, 1.4] }, CW: 121.29, OX: 150.36, done: 'The field is glowing!', tip: 'Strong is good. Calm is stronger.', puzzle: true },
-    { ep: 29, hook: 'Just One Lunch?', title: 'Temptation', yt: 'yhaR5AqaBls', name: 'The Palace Yard', bg: 's29.jpg', lit: 's29_lit.jpg', OY: 436, SH: 270, pole: { 0: [207, 185, 1.3], 7: [1063, 185, 1.3] }, CW: 122.29, OX: 145.86, done: 'The palace yard is glowing!', tip: 'Do not take the first easy turn. Think it through.', puzzle: true }
+    { ep: 29, hook: 'Just One Lunch?', title: 'Temptation', yt: 'yhaR5AqaBls', name: 'The Palace Yard', bg: 's29.jpg', lit: 's29_lit.jpg', OY: 436, SH: 270, pole: { 0: [207, 185, 1.3], 7: [1063, 185, 1.3] }, CW: 122.29, OX: 145.86, done: 'The palace yard is glowing!', tip: 'Do not take the first easy turn. Think it through.', puzzle: true },
+    // Preview 39: stories 30 to 32. Story 32 is set in the Prophet's home, so its games are set in an ordinary courtyard and the picture of Medina stands on the story card only.
+    { ep: 30, hook: 'Not Again!', title: 'The Troublesome Neighbour', yt: 'sd0PUfj3cYg', name: 'The Busy Street', bg: 's30.jpg', lit: 's30_lit.jpg', OY: 436, SH: 270, pole: { 0: [170, 190, 1.3], 7: [1108, 190, 1.3] }, CW: 134, OX: 103, done: 'The street is glowing!', tip: 'Be patient. If it does not work, try another way.', puzzle: true },
+    { ep: 31, hook: 'My Tree!', title: 'The Date Palm Tree', yt: 'kdMx1MQ40W8', name: 'The Palm Garden', bg: 's31.jpg', lit: 's31_lit.jpg', OY: 436, SH: 270, pole: { 0: [170, 186, 1.3], 7: [1108, 186, 1.3] }, CW: 134, OX: 103, done: 'The garden is glowing!', tip: 'Look first. Then make your move.', puzzle: true },
+    { ep: 32, hook: 'Where Is He?', title: 'At Umm Salama\u2019s Home', yt: 'XHU6S-AEuXE', name: 'Medina', card: 'medina.jpg', bg: 's32.jpg', lit: 's32_lit.jpg', OY: 436, SH: 270, pole: { 0: [170, 190, 1.3], 7: [1108, 190, 1.3] }, CW: 134, OX: 103, done: 'The courtyard is glowing!', tip: 'Stay watchful. Check every piece.', puzzle: true }
   ];
   // The stories in the order a child meets them: the order of the channel. A new story is added at the END of this list, also one that was left out before
   // and is let in later, so that no story ever moves to an earlier road. Stories whose video is longer than six minutes are left out for now (15, 23 and 28).
-  var ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29];
+  var ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 32];
   LAND = ORDER.map(function (e) { return LAND.filter(function (l) { return l.ep === e; })[0]; });
   // Each road leads to one place and holds eleven stories, in order: the first eleven on the road to Mashhad, the next eleven on the road to Qom, and so on
   // (the owner's choice of 29 December). The last road takes what is left of the book. A place lights up, and gives its badge, when its road is full and every story on it glows.
@@ -2255,7 +2259,7 @@
     if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
     goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
     text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
-    if (PREVIEW) text('Preview 38', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
+    if (PREVIEW) text('Preview 39', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
     text('For tablets and computers.' + (window.JOL && window.JOL.saved ? '  ✓ Puzzles are saved on this device. Stories need the internet.' : ''), 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks
