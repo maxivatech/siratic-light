@@ -52,5 +52,6 @@ for (const a of [['land.mjs', '8', '0', '1'], ['land.mjs', '12', '1', '1']]) {
     if (R.errs1.length) bad.push('look33.mjs: script errors: ' + JSON.stringify(R.errs1));
     console.log('look33.mjs checked:', R.stories, 'stories, new stories with questions and voice, cards at', sizes.length, 'screen sizes'); } }
 { const out = run(['lottie36.mjs']); if (!/lottie36 passed/.test(out)) bad.push('lottie36.mjs: ' + out.slice(-900)); else console.log('lottie36.mjs checked: Little Light walks and the badge pops in with Lottie; the game plays without it'); }
+{ const out = run(['kinds41.mjs']); if (!/kinds41 passed/.test(out)) bad.push('kinds41.mjs: ' + out.slice(-1200)); else console.log('kinds41.mjs checked: every level of the five newer games can be won; each is played to the end at ages 6, 9 and 12'); }
 if (bad.length) { console.error('FAILED\n' + bad.join('\n')); process.exit(1); }
 console.log('All checks passed.');

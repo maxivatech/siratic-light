@@ -9,6 +9,7 @@ Clicks are given in the game's own units; `lib.mjs` turns them into page positio
     node land.mjs 8 0 1                  # age 8, Easy, one story: all five games, story, questions, lantern game
     VP=1024x768 node land.mjs 9 0 21     # the whole journey at tablet size (about 25 minutes)
     node ci.mjs                          # what runs on every change: one whole story (ages 8 and 12) and the damaged-save checks; exits with an error if anything fails
+    node kinds41.mjs                     # Preview 41: the five newer games (join the stars, measure the oil, clear the way, tile pairs, the dark way): every level of every story is made and checked, each game is played to the end at ages 6, 9 and 12, with hints, wrong taps and dragging (VP=1024x768 for tablet size)
     node lottie36.mjs                    # Preview 36: Little Light's walk and the badge pop-in are played by Lottie; without Lottie the game plays as before (pictures)
     node map37.mjs                       # Preview 37: the whole journey (ten places, each name with the lanterns of its road) and every road close up: no lantern or name covers another, a name opens its road, a lantern opens its story (VP=1024x768 for tablet size)
     node look33.mjs                      # Preview 33: the stories added after 23 (questions, recorded lines, no sacred name on anything a child taps) and the cards on a large computer screen

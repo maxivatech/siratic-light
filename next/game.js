@@ -106,8 +106,9 @@
       if (d1 < d0 + 8) { var m = (d0 + d1) / 2; d0 = m - 4; d1 = m + 4; } seg.push({ a: d0, b: d1, c: LAND.filter(function (l) { return l.sg === k; }).length }); });
     seg.forEach(function (g, i) { for (j = 0; j < g.c; j++) { var l = LAND[at++]; l.rd = g.a + (g.b - g.a) * (j + 0.5) / ROAD[i]; l.sg = i; } PLACE[i].need = at; PLACE[i].n = g.c; PLACE[i].full = g.c >= ROAD[i]; });
   })();
-  // every story has five games of three kinds: M = mirrors, P = the light path, R = race the dawn (always the last one)
-  var MIX = ['MCPWR', 'PWMCR', 'CMWPR', 'WPCMR'], KIND = { M: 'Mirrors', P: 'Light path', R: 'Race the dawn', C: 'Light the courtyard', W: 'Window of light' };
+  // every story has five games, each of another kind. There are ten kinds: M mirrors, C light the courtyard, P the light path, W window of light, R race the dawn,
+  // and T join the stars, O measure the oil, B clear the way, F tile pairs, D the dark way. Two stories in a row show all ten. The last game is the race or the dark way.
+  var MIX = ['MTCOR', 'PFWBD', 'OWTPR', 'BCFMD', 'TPBCR', 'FMOWD', 'WBMFR', 'COTPD'], KIND = { M: 'Mirrors', P: 'Light path', R: 'Race the dawn', C: 'Light the courtyard', W: 'Window of light', T: 'Join the stars', O: 'Measure the oil', B: 'Clear the way', F: 'Tile pairs', D: 'The dark way' };
   function typeAt(land, li) { return MIX[land % MIX.length].charAt(li) || 'M'; }
   function rnd(seed) { var s = seed >>> 0; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -416,20 +417,21 @@
     S.L = LAND[S.land]; S.d = diff();
     S.levels = LANDS[S.L.p].tiers[S.d]; S.li = i; S.type = S.warm ? 'M' : typeAt(S.land, i); POLE = S.L.pole;
     if (S.type === 'M') S.level = S.levels[i];
-    else { var mk = S.type === 'P' ? makePath(S.L.ep, i, S.d, S.land) : S.type === 'C' ? makeCourt(S.L.ep, i, S.d, S.land) : S.type === 'W' ? makeWindow(S.L.ep, i, S.d, S.land) : makeRace(S.L.ep, i, S.d, S.land); mk.mirrors = []; mk.rocks = []; mk.gems = []; mk.par = 0; mk.src = 1; mk.poles = S.type === 'W' ? [] : Object.keys(POLE).map(Number); S.level = mk; }
+    else { var g2 = G2[S.type], mk = g2 ? keep2(S.type, S.L.ep, i, S.d, function () { return g2.make(S.L.ep, i, S.d, S.land); }) : S.type === 'P' ? makePath(S.L.ep, i, S.d, S.land) : S.type === 'C' ? makeCourt(S.L.ep, i, S.d, S.land) : S.type === 'W' ? makeWindow(S.L.ep, i, S.d, S.land) : makeRace(S.L.ep, i, S.d, S.land); mk.mirrors = []; mk.rocks = []; mk.gems = []; mk.par = 0; mk.src = 1; mk.poles = S.type === 'W' ? [] : Object.keys(POLE).map(Number); S.level = mk; }
     NR = S.level.rows || 3; PS = NR === 4 ? 0.8 : 1; OY = S.L.OY; CH = S.L.SH / NR; CELL = S.L.CW || 117; OX = S.L.OX || 96.5; // a painting whose lanterns hang a little closer together has a slightly narrower board
     S.orient = S.level.mirrors.map(function (m) { return m[2]; });
     startMusic();
-    S.hintsLeft = S.d >= 3 ? 1 : ((S.level && S.level.field) || ((S.type === 'C' || S.type === 'W') && S.d === 2)) ? 3 : 99; S.hintsUsed = 0; S.lastMoveT = S.t;
+    S.hintsLeft = S.d >= 3 ? 1 : ((S.level && S.level.field) || ((S.type === 'C' || S.type === 'W' || G2[S.type]) && S.d === 2)) ? 3 : 99; S.hintsUsed = 0; S.lastMoveT = S.t;
     S.ang = S.orient.map(targetAngle);
     S.litAt = S.level.poles.map(function () { return false; });
     S.litGlow = S.level.poles.map(function () { return 0; });
     S.gemAt = (S.level.gems || []).map(function () { return false; }); S.gemGlow = S.gemAt.map(function () { return 0; });
     S.moves = 0; S.won = false; S.wonT = 0; S.hint = -1; S.parts = []; S.mix = 0;
     S.par = S.level.par;
-    S.budget = S.flames = S.type === 'M' ? Math.max(3, Math.ceil(S.par * 1.6)) : 3; S.refills = 0; S.chimeN = 0; S.outT = 0;
-    if (S.type === 'M') retrace(true); else { S.tr = { hits: [], branches: [] }; S.br = []; S.total = 0; S.reveal = 0; if (S.type === 'P') startPath(); else if (S.type === 'C') startCourt(); else if (S.type === 'W') startWindow(); else startRace(); }
+    S.budget = S.flames = S.type === 'M' ? Math.max(3, Math.ceil(S.par * 1.6)) : G2[S.type] && G2[S.type].budget ? G2[S.type].budget() : 3; S.refills = 0; S.chimeN = 0; S.outT = 0;
+    if (S.type === 'M') retrace(true); else { S.tr = { hits: [], branches: [] }; S.br = []; S.total = 0; S.reveal = 0; if (G2[S.type]) G2[S.type].start(); else if (S.type === 'P') startPath(); else if (S.type === 'C') startCourt(); else if (S.type === 'W') startWindow(); else startRace(); }
     var newT = !(ME && ME.tut && ME.tut[S.type]), fm = S.warm ? 0 : MIX[S.land % MIX.length].indexOf('M'); // a new kind of game is explained the first time
+    if (G2[S.type] && !S.stepMsg) { G2[S.type].intro(newT); return; }
     say(S.stepMsg ? S.stepMsg : S.type === 'P' ? (newT ? 'New game: the light path! Tap the stone next to me. Light every stone, each one only once.' : 'Light every stone, each one only once.')
       : S.type === 'C' ? (newT ? 'New game: light the courtyard! Tap a tile to put a lamp there. Light every tile.' : 'Light every tile of the courtyard.')
       : S.type === 'W' ? (newT ? 'New game: the window of light! Tap a piece of glass, then tap the place where it fits.' : S.level.decoys ? 'Mend the window. Careful: not every piece belongs to it.' : 'Mend the window. Every piece of glass has its own place.')
@@ -945,6 +947,7 @@
         } else if (S.warm) endWarm(); else { S.newLantern = finishLand(); startMemory(); } }
       return;
     }
+    if (G2[S.type]) { if (inBtn(BTN.hint, x, y)) { if (S.hintsLeft <= 0) { say('No more hints here. You can do it!'); return; } S.hintsLeft--; S.hintsUsed++; G2[S.type].hint(); tone(660, 0, 0.3, 0.1); return; } G2[S.type].tap(x, y); return; }
     if (inBtn(BTN.hint, x, y) && S.type === 'R') { say('Follow the sparks!'); return; }
     if (inBtn(BTN.hint, x, y) && S.type === 'P') { if (S.hintsLeft <= 0) { say('No more hints here. You can do it!'); return; } S.hintsLeft--; S.hintsUsed++; pathHint(); tone(660, 0, 0.3, 0.1); return; }
     if (inBtn(BTN.hint, x, y) && (S.type === 'C' || S.type === 'W')) { if (S.hintsLeft <= 0) { say('No more hints here. You can do it!'); return; } S.hintsLeft--; S.hintsUsed++; if (S.type === 'C') courtHint(); else windowHint(); tone(660, 0, 0.3, 0.1); return; }
@@ -970,8 +973,8 @@
   }
   cv.addEventListener('pointerdown', pointer);
   function evXY(e) { setMode(); var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * VH / r.height - YO]; }
-  cv.addEventListener('pointermove', function (e) { if (S.screen === 'play' && S.type === 'W' && S.wq && S.wq.drag) { var q = evXY(e); windowMove(q[0], q[1]); return; } if (!S.drag || S.screen !== 'map') return; var q1 = evXY(e), x = q1[0], y = q1[1]; camTo(S.drag.cx - (x - S.drag.x) / CAM.z, S.drag.cy - (y - S.drag.y) / CAM.z, CT.z); });
-  window.addEventListener('pointerup', function (e) { S.drag = null; if (S.screen === 'play' && S.type === 'W' && S.wq && S.wq.drag) { var q = evXY(e); windowUp(q[0], q[1]); } });
+  cv.addEventListener('pointermove', function (e) { if (S.screen === 'play' && G2[S.type] && G2[S.type].move) { var q0 = evXY(e); G2[S.type].move(q0[0], q0[1]); return; } if (S.screen === 'play' && S.type === 'W' && S.wq && S.wq.drag) { var q = evXY(e); windowMove(q[0], q[1]); return; } if (!S.drag || S.screen !== 'map') return; var q1 = evXY(e), x = q1[0], y = q1[1]; camTo(S.drag.cx - (x - S.drag.x) / CAM.z, S.drag.cy - (y - S.drag.y) / CAM.z, CT.z); });
+  window.addEventListener('pointerup', function (e) { S.drag = null; if (S.screen === 'play' && G2[S.type] && G2[S.type].up) G2[S.type].up(); if (S.screen === 'play' && S.type === 'W' && S.wq && S.wq.drag) { var q = evXY(e); windowUp(q[0], q[1]); } });
   window.addEventListener('pointercancel', function () { S.drag = null; if (S.wq) S.wq.drag = null; });
 
   // ---------- drawing helpers ----------
@@ -1159,7 +1162,7 @@
   function winNow() {
     S.won = true; S.wonT = S.t; hush();
     if (ME) { var sk = S.L.ep + '-' + S.li + '-' + modeNow(); S.newStars = Math.max(0, starsNow() - (ME.stars[sk] || 0)); ME.stars[sk] = Math.max(ME.stars[sk] || 0, starsNow()); if (!ME.tut) ME.tut = {}; ME.tut[S.type] = 1; savePlayers(); }
-    sfxWin(); speak(S.li + 1 < S.levels.length ? (S.type === 'P' ? 'Every stone is glowing! Well done.' : S.type === 'C' ? 'The whole courtyard is glowing! Well done.' : S.type === 'W' ? 'The window is whole! Look at the colours of the light.' : 'The lantern is lit! Well done.') : S.L.done);
+    sfxWin(); speak(S.li + 1 < S.levels.length ? (G2[S.type] ? G2[S.type].won() : S.type === 'P' ? 'Every stone is glowing! Well done.' : S.type === 'C' ? 'The whole courtyard is glowing! Well done.' : S.type === 'W' ? 'The window is whole! Look at the colours of the light.' : 'The lantern is lit! Well done.') : S.L.done);
     for (var q = 0; q < 5; q++) burst(200 + Math.random() * 880, 200 + Math.random() * 300, 30, q % 2 ? '255,230,150' : '160,230,255', 160);
   }
   function lightLine(pts) { ctx.globalCompositeOperation = 'lighter'; var pulse = 0.9 + 0.1 * Math.sin(S.t * 7);
@@ -1332,6 +1335,447 @@
     if (rc.failT) ribbon(OY - 150, 'So close!', 'We need ' + rc.need + ' sparks. Let us run again.', Math.min(1, (S.t - rc.failT) * 3));
     drawHud(0); if (S.won) drawWin();
   }
+
+  // ---------- five more kinds of game (Preview 41) ----------
+  // The first five games are about sending, placing and following light. These five ask for something else each time:
+  // T join the stars (numbers in order), O measure the oil (pouring and measuring), B clear the way (sliding things aside),
+  // F tile pairs (remembering where things are), D the dark way (keeping a path in mind). G2 tells the rest of the game what each one needs.
+  var G2 = {};
+  function say2(m, parts) { S.msg = m; S.msgT = S.t; speak(parts); } // words on the screen, spoken as several recorded lines
+  function tickle(x, y) { S.llKick = S.t; S.llSpin = S.t; sfxGiggle(); burst(x, y, 16, '255,225,150', 110); }
+  function hintRing(x, y, r) { var pu = 0.5 + 0.5 * Math.sin(S.t * 3.4); ctx.strokeStyle = 'rgba(255,226,140,' + (0.55 + 0.45 * pu) + ')'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(x, y, r + 3 * pu, 0, 6.283); ctx.stroke(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, r * 1.5, '255,214,120', 0.2 + 0.18 * pu); ctx.globalCompositeOperation = 'source-over'; }
+  function winGlow(winE) { if (winE > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,190,90,' + 0.10 * winE + ')'; ctx.fillRect(0, -YO, W, VH); ctx.globalCompositeOperation = 'source-over'; } }
+  function driftMotes(a) { ctx.globalCompositeOperation = 'lighter'; motes.forEach(function (m) { m.x += Math.sin(S.t * 0.3 + m.p) * 0.25 + 0.12 * m.s; m.y += Math.cos(S.t * 0.25 + m.p) * 0.2 - 0.05; if (m.x > W + 5) m.x = -5; if (m.y < -5) m.y = H + 5; glow(ctx, m.x, m.y, 2.2 * m.s + 1, '255,235,190', a + 0.1 * Math.sin(S.t * 2 + m.p)); }); ctx.globalCompositeOperation = 'source-over'; }
+  var LEVELS2 = {}; // a level made once is kept, so "start again" gives the same one
+  function keep2(t, ep, li, d, make) { var k = t + ep + '-' + li + '-' + d; return LEVELS2[k] || (LEVELS2[k] = make()); }
+
+  // ---------- join the stars: tap the numbered stars in order, and a picture appears in the sky (practises counting and number order) ----------
+  // Travellers of the desert found their way by the stars. Younger children count in ones; older ones count in steps, forwards or backwards, past stars that do not belong.
+  var SKY = [
+    { win: 'A lantern in the stars!', closed: true, p: [[0.5, 0.02], [0.68, 0.2], [0.78, 0.55], [0.66, 0.94], [0.34, 0.94], [0.22, 0.55], [0.32, 0.2]] },
+    { win: 'A gate in the stars!', closed: false, p: [[0.14, 0.96], [0.14, 0.46], [0.28, 0.18], [0.5, 0.05], [0.72, 0.18], [0.86, 0.46], [0.86, 0.96]] },
+    { win: 'Mountains in the stars!', closed: false, p: [[0.02, 0.9], [0.2, 0.52], [0.33, 0.7], [0.52, 0.12], [0.7, 0.6], [0.81, 0.44], [0.98, 0.9]] },
+    { win: 'A new moon in the stars!', closed: true, p: [[0.64, 0.03], [0.3, 0.13], [0.12, 0.46], [0.26, 0.82], [0.62, 0.97], [0.43, 0.72], [0.37, 0.46], [0.45, 0.2]] },
+    { win: 'A tent in the stars!', closed: true, p: [[0.5, 0.05], [0.8, 0.52], [0.96, 0.92], [0.64, 0.92], [0.5, 0.6], [0.36, 0.92], [0.04, 0.92], [0.2, 0.52]] },
+    { win: 'A water jug in the stars!', closed: true, p: [[0.38, 0.04], [0.62, 0.04], [0.58, 0.26], [0.82, 0.5], [0.74, 0.86], [0.5, 0.96], [0.26, 0.86], [0.18, 0.5], [0.42, 0.26]] },
+    { win: 'A boat in the stars!', closed: true, p: [[0.44, 0.04], [0.8, 0.5], [0.6, 0.5], [0.6, 0.7], [0.96, 0.7], [0.78, 0.96], [0.22, 0.96], [0.04, 0.7], [0.4, 0.7]] },
+    { win: 'A great star in the stars!', closed: true, p: (function () { var o = []; for (var k = 0; k < 10; k++) { var r = k % 2 ? 0.21 : 0.5, a = -Math.PI / 2 + k * Math.PI / 5; o.push([0.5 + Math.cos(a) * r, 0.53 + Math.sin(a) * r]); } return o; })() },
+    { win: 'A cup in the stars!', closed: true, p: [[0.14, 0.08], [0.86, 0.08], [0.76, 0.5], [0.61, 0.64], [0.61, 0.82], [0.8, 0.96], [0.2, 0.96], [0.39, 0.82], [0.39, 0.64], [0.24, 0.5]] },
+    { win: 'A book in the stars!', closed: true, p: [[0.5, 0.26], [0.72, 0.12], [0.96, 0.2], [0.96, 0.8], [0.72, 0.72], [0.5, 0.88], [0.28, 0.72], [0.04, 0.8], [0.04, 0.2], [0.28, 0.12]] }];
+  var STEPW = ['', 'ones', 'twos', 'threes', 'fours', 'fives', 'sixes', 'sevens', 'eights', 'nines', 'tens'];
+  var TWK = (function () { var R = rnd(77), o = []; for (var i = 0; i < 90; i++) o.push([R() * W, R() * 560, 0.5 + R() * 1.3, R() * 6.28]); return o; })(); // the small far stars
+  function makeStars(ep, li, d) {
+    var R = rnd(8300 + ep * 131 + li * 17 + d * 7), n = [7, 8, 9, 10, 12][d] + (li >= 3 && d >= 2 ? 1 : 0), k, i;
+    var fit = SKY.filter(function (s) { return s.p.length <= n && s.p.length >= n - 3; }), BX = 280, BY = 128, BW = 424, BH = 430, sh = null, pts = null, t0 = Math.floor(R() * fit.length), tr;
+    var spread = function (shp) { var o = shp.p.map(function (q) { return [BX + q[0] * BW, BY + q[1] * BH]; });
+      while (o.length < n) { var bl = -1, bi = 0, m = o.length, segs = shp.closed ? m : m - 1; // one more star in the middle of the longest line
+        for (var z = 0; z < segs; z++) { var a = o[z], b = o[(z + 1) % m], L = Math.hypot(a[0] - b[0], a[1] - b[1]); if (L > bl) { bl = L; bi = z; } }
+        var p0 = o[bi], p1 = o[(bi + 1) % m]; o.splice(bi + 1, 0, [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]); } return o; };
+    var apart = function (o) { var mn = 1e9; o.forEach(function (a, z) { o.forEach(function (b, y) { if (z < y) mn = Math.min(mn, Math.hypot(a[0] - b[0], a[1] - b[1])); }); }); return mn; }, bm = -1;
+    for (tr = 0; tr < fit.length; tr++) { var cand = fit[(t0 + tr) % fit.length], co = spread(cand), ap = apart(co); if (ap >= 74) { sh = cand; pts = co; break; } if (ap > bm) { bm = ap; sh = cand; pts = co; } } // the stars of a picture must not crowd each other
+    if (sh.closed) { k = Math.floor(R() * n); pts = pts.slice(k).concat(pts.slice(0, k)); } if (R() < 0.5) pts.reverse();
+    var rules = [[[1, 1]], [[1, 1], [1, 1], [2, 1]], [[2, 1], [5, 1], [10, 1], [3, 1]], [[3, 1], [4, 1], [6, 1], [2, -1], [1, -1]], [[6, 1], [7, 1], [8, 1], [9, 1], [3, -1], [5, -1]]][d], ru = rules[Math.floor(R() * rules.length)], step = ru[0], dir = ru[1];
+    var first = dir > 0 ? (step === 1 ? 1 + (d >= 1 ? Math.floor(R() * 3) : 0) : step * (1 + Math.floor(R() * 2))) : step * (n + Math.floor(R() * 3));
+    var stars = pts.map(function (q, j) { return { x: q[0], y: q[1], n: first + dir * step * j, seq: j }; });
+    var lo = Math.min(stars[0].n, stars[n - 1].n), hi = Math.max(stars[0].n, stars[n - 1].n), pool = [], want = [0, 0, 2, 3, 4][d];
+    for (k = Math.max(1, lo - step - 1); k <= hi + step + 1; k++) if (k < lo || k > hi || (k - lo) % step) pool.push(k); // numbers that are not in the count
+    for (i = 0; i < want && pool.length; i++) { var num = pool.splice(Math.floor(R() * pool.length), 1)[0], ok = false, x = 0, y = 0, tries = 0;
+      while (!ok && tries++ < 300) { x = 240 + R() * 940; y = 128 + R() * 440; if (x < 240 || (x < 250 && y > 420)) continue; ok = stars.every(function (s) { return Math.hypot(s.x - x, s.y - y) >= 96; }); }
+      if (ok) stars.push({ x: x, y: y, n: num, seq: -1 }); }
+    return { stars: stars, n: n, closed: sh.closed, win: sh.win, rule: dir > 0 ? 'Count in ' + STEPW[step] + '.' : step === 1 ? 'Count backwards.' : 'Count backwards in ' + STEPW[step] + '.' };
+  }
+  function startStars() { S.sq = { at: 0, wrong: 0, shake: -9, shakeK: -1, winAt: 0, hitT: [] }; }
+  function starsHint() { var lv = S.level, sq = S.sq; if (sq.winAt) return; S.hint = sq.at; S.hintT = S.t; say('Try the glowing star.'); }
+  function starsTap(x, y) {
+    var lv = S.level, sq = S.sq, best = -1, bd = 48; if (sq.winAt) return;
+    lv.stars.forEach(function (s, k) { var dd = Math.hypot(s.x - x, s.y - y); if (dd < bd) { bd = dd; best = k; } });
+    if (best < 0) { if (onLL(x, y, 120, 590, 0.9)) tickle(120, 575); return; }
+    var s = lv.stars[best]; if (s.seq >= 0 && s.seq < sq.at) return; S.lastMoveT = S.t;
+    if (s.seq === sq.at) { sq.hitT[sq.at] = S.t; sq.at++; S.moves++; S.hint = -1; S.llKick = S.t; S.llLook = [s.x, s.y]; sfxChime(sq.at - 1); burst(s.x, s.y, 12, '255,236,170', 90); if (sq.at >= lv.n) sq.winAt = S.t + 1.2; return; }
+    if (S.flames <= 0) { showEarn(); return; }
+    S.flames--; sq.wrong++; sq.shake = S.t; sq.shakeK = best; tone(180, 0, 0.16, 0.14, 'triangle'); say2('Not that star. ' + lv.rule, ['Not that star.', lv.rule]);
+  }
+  function frameStars(dt) {
+    var lv = S.level, sq = S.sq, winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.8) : 0, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4), i, k;
+    if (!S.won && sq.winAt && S.t >= sq.winAt) winNow();
+    if (!S.won && !sq.winAt && !S.earnOpen && S.d <= 1 && S.t - S.lastMoveT > 16) { starsHint(); S.lastMoveT = S.t; }
+    drawScene(dt, S.won ? 1 : 0, winE);
+    var sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, 'rgba(5,7,32,' + (0.97 - 0.62 * winE) + ')'); sky.addColorStop(0.72, 'rgba(10,14,52,' + (0.9 - 0.6 * winE) + ')'); sky.addColorStop(1, 'rgba(14,16,50,' + (0.7 - 0.5 * winE) + ')'); ctx.fillStyle = sky; ctx.fillRect(0, -YO, W, VH + YO);
+    ctx.globalCompositeOperation = 'lighter'; TWK.forEach(function (q) { glow(ctx, q[0], q[1], 2.4 * q[2] + 1, '220,230,255', (0.35 + 0.3 * Math.sin(S.t * 1.3 + q[3])) * (1 - 0.6 * winE)); }); ctx.globalCompositeOperation = 'source-over';
+    // the picture of the stars, a little clearer with every star
+    var line = [], m = Math.min(sq.at, lv.n); for (i = 0; i < m; i++) line.push([lv.stars[i].x, lv.stars[i].y]);
+    if (m > 1) { var grow = Math.min(1, (S.t - sq.hitT[m - 1]) / 0.25), a0 = line[m - 2], a1 = line[m - 1]; line[m - 1] = [a0[0] + (a1[0] - a0[0]) * grow, a0[1] + (a1[1] - a0[1]) * grow]; }
+    if (lv.closed && sq.winAt) { var cg = Math.max(0, Math.min(1, (S.t - (sq.winAt - 1.2) - 0.25) / 0.3)); if (cg > 0) { var l0 = lv.stars[lv.n - 1], f0 = lv.stars[0]; line.push([l0.x + (f0.x - l0.x) * cg, l0.y + (f0.y - l0.y) * cg]); } }
+    if (winE > 0 && lv.closed) { ctx.fillStyle = 'rgba(255,214,120,' + 0.13 * winE + ')'; ctx.beginPath(); for (i = 0; i < lv.n; i++) ctx.lineTo(lv.stars[i].x, lv.stars[i].y); ctx.closePath(); ctx.fill(); }
+    ctx.globalCompositeOperation = 'lighter'; strokePath(ctx, line, 18, 'rgba(255,190,90,.10)'); strokePath(ctx, line, 7, 'rgba(255,220,140,.30)'); strokePath(ctx, line, 2.4, 'rgba(255,250,225,.92)'); ctx.globalCompositeOperation = 'source-over';
+    lv.stars.forEach(function (s, j) {
+      var lit = s.seq >= 0 && s.seq < sq.at, sk = S.t - sq.shake < 0.4 && sq.shakeK === j ? Math.sin((S.t - sq.shake) * 40) * 7 * (1 - (S.t - sq.shake) / 0.4) : 0, x = s.x + sk, y = s.y, tw = 0.85 + 0.15 * Math.sin(S.t * 2.2 + j * 1.7), r = 25;
+      ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, lit ? 70 : 52 * tw, lit ? '255,200,100' : '170,200,255', lit ? 0.5 : 0.3);
+      ctx.fillStyle = lit ? 'rgba(255,236,170,.9)' : 'rgba(210,225,255,.75)'; ctx.beginPath(); // the four rays of a star
+      for (k = 0; k < 8; k++) { var rr = k % 2 ? 9 : (lit ? 46 : 38 * tw), an = k * Math.PI / 4 + 0.2 * Math.sin(S.t * 0.6 + j); ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = lit ? '#ffd66e' : 'rgba(14,20,62,.94)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = lit ? '#fff3c4' : 'rgba(196,214,255,.9)'; ctx.lineWidth = 2.4; ctx.stroke();
+      plain(String(s.n), x, y + 1.5, s.n > 99 ? 19 : 24, lit ? '#3a2405' : '#f6f8ff');
+      if (!S.won && ((s.seq === 0 && sq.at === 0) || (S.hint === s.seq && s.seq === sq.at && S.t - S.hintT < 7))) hintRing(x, y, r + 7); });
+    drawParts(dt);
+    ctx.globalCompositeOperation = 'lighter'; glow(ctx, 120, 560, 200, '255,170,70', 0.16); ctx.globalCompositeOperation = 'source-over';
+    llAt(120, 590, 0.9, S.won ? 'cheer' : '');
+    winGlow(winE); drawHud(0); if (S.won) drawWin();
+  }
+  G2.T = { name: 'Join the stars', low: true, side: true, make: makeStars, start: startStars, tap: starsTap, frame: frameStars, hint: starsHint,
+    intro: function (nw) { var r = S.level.rule; if (nw) say2('New game: join the stars! Start at the glowing star. ' + r, ['New game: join the stars! Tap the stars in order. Start at the glowing star.', r]); else say2('Join the stars in order. ' + r, ['Join the stars in order.', r]); },
+    won: function () { return S.level.win; }, title: function () { return S.level.win; },
+    stat: function () { return S.sq.wrong + (S.sq.wrong === 1 ? ' wrong star' : ' wrong stars'); },
+    stars: function (d) { return S.refills > 0 ? 1 : S.sq.wrong <= (d <= 1 ? 1 : 0) ? 3 : 2; },
+    hud: function () { var n = S.level.n, st = Math.min(24, 360 / n), x0 = W / 2 - (n - 1) * st / 2; for (var i = 0; i < n; i++) { var on = i < S.sq.at; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x0 + i * st, 38, 13, '255,190,80', 0.6); ctx.globalCompositeOperation = 'source-over'; } ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.6)'; star8(x0 + i * st, 38, 8); } } };
+  function star8(x, y, r) { ctx.beginPath(); for (var k = 0; k < 8; k++) { var rr = k % 2 ? r * 0.42 : r, an = k * Math.PI / 4 - Math.PI / 2; ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.closePath(); ctx.fill(); }
+
+  // ---------- measure the oil: pour between three jars until one of them holds exactly what the lamp needs (practises measuring and planning) ----------
+  // The oil pours until the jar it comes from is empty, or the jar it goes to is full. All the oil starts in the largest jar, so any pour can be put back.
+  var NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], OILS = null;
+  function oilKey(s) { return s[0] * 169 + s[1] * 13 + s[2]; }
+  function oilPlan(caps, from, goal) { // the fewest pours from here until one jar holds the goal: [the first pour, how many pours]
+    var seen = {}, q = [from], i = 0, best = null; seen[oilKey(from)] = { d: 0, p: null, mv: null, s: from };
+    while (i < q.length && !best) { var s = q[i++], e = seen[oilKey(s)]; if (s.indexOf(goal) >= 0) { best = e; break; }
+      for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) if (a !== b) { var amt = Math.min(s[a], caps[b] - s[b]); if (!amt) continue; var t = s.slice(); t[a] -= amt; t[b] += amt; var k = oilKey(t); if (!seen[k]) { seen[k] = { d: e.d + 1, p: e, mv: [a, b], s: t }; q.push(t); } } }
+    if (!best) return null; var n = best.d; while (best.p && best.p.p) best = best.p; return [best.mv, n]; }
+  function makeOil(ep, li, d) {
+    var R = rnd(6400 + ep * 131 + li * 17 + d * 7), a, b, c, g;
+    if (!OILS) { OILS = []; for (a = 4; a <= 12; a++) for (b = 2; b < a; b++) for (c = 1; c < b; c++) for (g = 1; g < a; g++) { var pl = oilPlan([a, b, c], [a, 0, 0], g); if (pl && pl[1] >= 1) OILS.push({ caps: [a, b, c], goal: g, par: pl[1] }); } }
+    var late = li >= 2, lo = [late ? 2 : 1, late ? 3 : 2, late ? 4 : 3, late ? 6 : 5, late ? 7 : 6][d], hi = [late ? 2 : 1, late ? 3 : 2, late ? 4 : 3, late ? 6 : 5, late ? 9 : 7][d], mx = [7, 8, 10, 12, 12][d], mn = [4, 5, 6, 7, 8][d];
+    var fit = OILS.filter(function (o) { return o.par >= lo && o.par <= hi && o.caps[0] <= mx && o.caps[0] >= mn; }); if (!fit.length) fit = OILS.filter(function (o) { return o.par === lo; });
+    var o = fit[Math.floor(R() * fit.length)]; return { caps: o.caps, goal: o.goal, opar: o.par };
+  }
+  function startOil() { var lv = S.level; S.oq = { amt: [lv.caps[0], 0, 0], show: [lv.caps[0], 0, 0], sel: -1, pours: 0, pour: null, winAt: 0, winJar: -1, tip: !(ME && ME.tut && ME.tut.O), mv: null }; }
+  var JARX = [300, 560, 820], LAMPX = 1090;
+  function oilGeo() { var u = Math.min(30, 232 / S.level.caps[0]); return { u: u, by: Math.min(650, OY + S.L.SH * 0.8), w: 128 }; }
+  function oilHint() { var lv = S.level, oq = S.oq; if (oq.winAt || oq.pour) return; var pl = oilPlan(lv.caps, oq.amt, lv.goal); if (!pl || !pl[0]) return; oq.mv = pl[0]; oq.sel = -1; S.hintT = S.t; say('Follow the arrow. Pour one jar into the other.'); }
+  function oilTap(x, y) {
+    var lv = S.level, oq = S.oq, g = oilGeo(), j = -1, i; if (oq.winAt || oq.pour) return;
+    for (i = 0; i < 3; i++) if (Math.abs(x - JARX[i]) < g.w / 2 + 14 && y > g.by - lv.caps[i] * g.u - 50 && y < g.by + 60) j = i;
+    if (j < 0) { var lp = cellXY(-0.9, 1); if (onLL(x, y, lp[0] + 6, lp[1], llSize())) tickle(lp[0], lp[1]); oq.sel = -1; return; }
+    S.lastMoveT = S.t;
+    if (oq.sel < 0) { if (!oq.amt[j]) { say('That jar is empty.'); tone(200, 0, 0.12, 0.1, 'triangle'); return; } oq.sel = j; sfxLit(1); return; }
+    if (oq.sel === j) { oq.sel = -1; return; }
+    var a = oq.sel, amt = Math.min(oq.amt[a], lv.caps[j] - oq.amt[j]);
+    if (!amt) { say('That jar is full.'); tone(200, 0, 0.12, 0.1, 'triangle'); return; }
+    if (S.flames <= 0) { showEarn(); return; }
+    S.flames--; oq.pours++; S.moves++; oq.pour = { a: a, b: j, amt: amt, t0: S.t, fa: oq.amt[a], fb: oq.amt[j] }; oq.amt[a] -= amt; oq.amt[j] += amt; oq.sel = -1; oq.mv = null; S.llKick = S.t; S.llLook = [JARX[j], g.by - 120];
+    if (audio()) { tone(520, 0, 0.5, 0.06, 'sine', 300); tone(780, 0.1, 0.4, 0.04, 'sine', 420); }
+  }
+  function drawJar(x, by, cap, amt, u, w, lift, hot, sel, win) {
+    var h = cap * u, top = by - h - lift, y0 = by - lift, rim = top - 26, g;
+    shadow(x + 4, by + 4, w * 0.56, 11, 0.5);
+    if (win > 0) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y0 - h / 2, h * 0.9 + 90, '255,200,100', 0.4 * win); ctx.globalCompositeOperation = 'source-over'; }
+    var body = function (pad) { ctx.beginPath(); ctx.moveTo(x - w * 0.3 - pad, rim); ctx.lineTo(x - w * 0.3 - pad, top - 8); ctx.quadraticCurveTo(x - w / 2 - pad, top - 4, x - w / 2 - pad, top + 12); ctx.lineTo(x - w / 2 - pad, y0 - 14); ctx.quadraticCurveTo(x - w / 2 - pad, y0 + pad, x - w / 2 + 16, y0 + pad); ctx.lineTo(x + w / 2 - 16, y0 + pad); ctx.quadraticCurveTo(x + w / 2 + pad, y0 + pad, x + w / 2 + pad, y0 - 14); ctx.lineTo(x + w / 2 + pad, top + 12); ctx.quadraticCurveTo(x + w / 2 + pad, top - 4, x + w * 0.3 + pad, top - 8); ctx.lineTo(x + w * 0.3 + pad, rim); ctx.closePath(); };
+    body(0); ctx.fillStyle = 'rgba(150,196,214,.20)'; ctx.fill();
+    ctx.save(); body(0); ctx.clip(); // the oil inside
+    var lvl = y0 - amt * u; if (amt > 0.01) { g = ctx.createLinearGradient(0, lvl, 0, y0); g.addColorStop(0, '#ffd978'); g.addColorStop(1, '#d98a12'); ctx.fillStyle = g; ctx.fillRect(x - w, lvl, w * 2, y0 - lvl + 4); ctx.fillStyle = 'rgba(255,246,200,.85)'; ctx.fillRect(x - w, lvl, w * 2, 3); ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, (lvl + y0) / 2, w * 0.9, '255,190,80', 0.25); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x - w / 2 + 10, top - 20, 12, h + 14); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,248,230,.55)'; ctx.lineWidth = 2; for (var k = 1; k <= cap; k++) { var ty = y0 - k * u; ctx.beginPath(); ctx.moveTo(x + w / 2 - (k % 5 ? 16 : 26), ty); ctx.lineTo(x + w / 2 - 3, ty); ctx.stroke(); } // one small line for every cup
+    body(0); ctx.strokeStyle = sel ? '#fff3c4' : 'rgba(214,236,246,.9)'; ctx.lineWidth = sel ? 4 : 3; ctx.stroke();
+    g = ctx.createLinearGradient(x - w * 0.36, 0, x + w * 0.36, 0); g.addColorStop(0, '#6b4310'); g.addColorStop(0.45, '#f0c160'); g.addColorStop(1, '#7c5216'); ctx.fillStyle = g; roundRect(x - w * 0.36, rim - 8, w * 0.72, 12, 5); ctx.fill(); ctx.strokeStyle = 'rgba(46,26,4,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+    if (hot) hintRing(x, y0 - h / 2, Math.max(w * 0.62, h * 0.5));
+    // how much is inside, and how much the jar holds
+    var py = by + 30; ctx.fillStyle = 'rgba(3,40,38,.5)'; roundRect(x - 52, py - 19, 104, 42, 21); ctx.fill(); ctx.fillStyle = win > 0 ? '#ffe9a8' : '#fcefd7'; roundRect(x - 52, py - 22, 104, 42, 21); ctx.fill(); ctx.strokeStyle = '#05625e'; ctx.lineWidth = 2.5; ctx.stroke();
+    label(String(Math.round(amt)), x - 18, py, 27, '#05403d', 800); label('of ' + cap, x + 20, py + 1, 17, '#3b6b66', 600);
+  }
+  function frameOil(dt) {
+    var lv = S.level, oq = S.oq, g = oilGeo(), winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.6) : 0, i, lp = cellXY(-0.9, 1), pr = oq.pour, f = 0;
+    if (pr) { f = Math.min(1, (S.t - pr.t0) / 0.6); oq.show[pr.a] = pr.fa - pr.amt * f; oq.show[pr.b] = pr.fb + pr.amt * f;
+      if (f >= 1) { oq.pour = null; pr = null; oq.show = oq.amt.slice(); sfxChime(oq.pours % 6); var wj = oq.amt.indexOf(lv.goal);
+        if (wj >= 0) { oq.winJar = wj; oq.winAt = S.t + 0.8; burst(JARX[wj], g.by - lv.caps[wj] * g.u / 2, 22, '255,225,150', 120); }
+        else if (oq.tip) { oq.tip = false; say('The oil pours until one jar is empty, or the other is full.'); } } }
+    if (!S.won && oq.winAt && S.t >= oq.winAt) winNow();
+    if (!S.won && !oq.winAt && !S.earnOpen && !pr && S.d <= 1 && S.t - S.lastMoveT > 18) { oilHint(); S.lastMoveT = S.t; }
+    var full = oq.winJar >= 0 ? 1 : 0;
+    drawScene(dt, S.won ? 1 : 0.12, winE);
+    nightOver(0.6 * (1 - winE), function () { for (var q = 0; q < 3; q++) glow(dctx, JARX[q], g.by - 90, 200, '0,0,0', 0.75); glow(dctx, LAMPX, g.by - 110, 190 + 160 * full, '0,0,0', 0.6 + 0.35 * full); glow(dctx, lp[0], lp[1] - 10, 180, '0,0,0', 0.92); });
+    S.level.poles.forEach(function (c, q) { drawPoleFx(q); });
+    // the lamp that waits for its oil, with the number of cups it needs
+    var lx = LAMPX, fy = g.by, hh = 200, lt = fy - hh * 0.6, bw = hh * 0.2, gg = ctx.createLinearGradient(lx - bw, 0, lx + bw, 0); gg.addColorStop(0, '#6b4310'); gg.addColorStop(0.45, '#f0c160'); gg.addColorStop(1, '#7c5216');
+    if (full) drawStand(lx, fy, hh, 3); else { shadow(lx + 3, fy + 2, hh * 0.24, 6, 0.5); ctx.fillStyle = gg; ctx.strokeStyle = 'rgba(46,26,4,.9)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(lx, fy - 2, hh * 0.19, hh * 0.055, 0, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.rect(lx - hh * 0.028, lt + 2, hh * 0.056, fy - lt - 6); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(lx - bw, lt - hh * 0.05); ctx.quadraticCurveTo(lx - bw * 0.9, lt + hh * 0.06, lx, lt + hh * 0.07); ctx.quadraticCurveTo(lx + bw * 0.9, lt + hh * 0.06, lx + bw, lt - hh * 0.05); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#3a2a10'; ctx.beginPath(); ctx.ellipse(lx, lt - hh * 0.05, bw, hh * 0.028, 0, 0, 6.283); ctx.fill(); ctx.stroke(); }
+    var sy = lt - 112; ctx.fillStyle = 'rgba(3,40,38,.5)'; roundRect(lx - 66, sy - 25, 132, 58, 18); ctx.fill(); ctx.fillStyle = full ? '#ffe9a8' : '#fcefd7'; roundRect(lx - 66, sy - 29, 132, 58, 18); ctx.fill(); ctx.strokeStyle = '#05625e'; ctx.lineWidth = 3; ctx.stroke();
+    label(String(lv.goal), lx - 30, sy, 36, '#05403d', 800); label(lv.goal === 1 ? 'cup' : 'cups', lx + 22, sy + 2, 21, '#3b6b66', 700);
+    for (i = 0; i < 3; i++) drawJar(JARX[i], g.by, lv.caps[i], oq.show[i], g.u, g.w, oq.sel === i || (pr && pr.a === i) ? 16 : 0, oq.mv && oq.mv[0] === i && S.t - S.hintT < 8, oq.sel === i, oq.winJar === i ? 1 : 0);
+    // the oil on its way from one jar to the other
+    if (pr) { var xa = JARX[pr.a], xb = JARX[pr.b], ya = g.by - lv.caps[pr.a] * g.u - 50, yb = g.by - lv.caps[pr.b] * g.u - 30, pts = []; for (i = 0; i <= 14; i++) { var t = i / 14; pts.push([xa + (xb - xa) * t, ya + (yb - ya) * t - Math.sin(t * Math.PI) * 70]); }
+      var a0 = Math.max(0, f * 1.6 - 0.6) * 14, a1 = Math.min(1, f * 1.6) * 14, part = pts.slice(Math.floor(a0), Math.ceil(a1) + 1); ctx.globalCompositeOperation = 'lighter'; strokePath(ctx, part, 16, 'rgba(255,180,70,.18)'); ctx.globalCompositeOperation = 'source-over'; strokePath(ctx, part, 7, '#f0a92a'); strokePath(ctx, part, 2.5, '#fff0b8'); }
+    if (oq.mv && S.t - S.hintT < 8 && !pr) { var ha = JARX[oq.mv[0]], hb = JARX[oq.mv[1]], hy = g.by - lv.caps[0] * g.u - 74, pu = 0.5 + 0.5 * Math.sin(S.t * 3.4), dr = hb > ha ? 1 : -1; // the arrow of a hint
+      ctx.strokeStyle = 'rgba(255,226,140,' + (0.6 + 0.4 * pu) + ')'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ha, hy); ctx.quadraticCurveTo((ha + hb) / 2, hy - 56, hb, hy); ctx.stroke(); ctx.beginPath(); ctx.moveTo(hb - dr * 20, hy - 22); ctx.lineTo(hb, hy); ctx.lineTo(hb - dr * 26, hy + 6); ctx.stroke(); }
+    driftMotes(0.12 + 0.25 * winE); drawParts(dt);
+    llAt(lp[0] + 6, lp[1] - 2, llSize(), S.won ? 'cheer' : '');
+    winGlow(winE); drawHud(0); if (S.won) drawWin();
+  }
+  G2.O = { name: 'Measure the oil', make: makeOil, start: startOil, tap: oilTap, frame: frameOil, hint: oilHint,
+    budget: function () { return Math.max(4, Math.ceil(S.level.opar * 1.7) + 1); },
+    intro: function (nw) { var n = S.level.goal, need = 'The lamp needs exactly ' + NUMW[n] + (n === 1 ? ' cup' : ' cups') + ' of oil.'; if (nw) say2('New game: measure the oil! Tap a jar, then another jar to pour. ' + need, ['New game: measure the oil! Tap a jar, then tap another jar to pour.', need]); else say(need); },
+    won: function () { return 'The lamp has its oil! Well done.'; }, title: function () { return 'The lamp has its oil!'; },
+    stat: function () { return S.oq.pours + (S.oq.pours === 1 ? ' pour' : ' pours'); },
+    stars: function (d) { return S.refills > 0 ? 1 : S.oq.pours <= S.level.opar + (d <= 1 ? 1 : 0) ? 3 : 2; },
+    hud: function () { var n = S.level.goal; text('Fill one jar with exactly ' + n + (n === 1 ? ' cup' : ' cups'), W / 2, 40, 21, S.oq.winJar >= 0 ? '#ffd66e' : '#fff3d6', 'center', true); } };
+
+  // ---------- clear the way: slide the crates and the rolled carpets aside until the path to the lantern is open (practises planning several steps ahead) ----------
+  // A crate slides up and down, a carpet slides left and right, a rock stays where it is. Every move can be taken back, so the way can always be opened.
+  function slideGrid(lv, pos) { var g = [], i, q; for (i = 0; i < lv.cols * lv.rows; i++) g.push(-1); lv.rock.forEach(function (k) { g[k] = -2; }); g[lv.kr * lv.cols] = -3;
+    for (i = 0; i < lv.pcs.length; i++) { var p = lv.pcs[i]; for (q = 0; q < p.len; q++) g[(p.v ? pos[i] + q : p.y) * lv.cols + (p.v ? p.x : pos[i] + q)] = i; } return g; }
+  function slideOpen(lv, g) { for (var x = 1; x < lv.cols; x++) if (g[lv.kr * lv.cols + x] !== -1) return false; return true; }
+  function slideRange(lv, pos, g, i) { var p = lv.pcs[i], lo = pos[i], hi = pos[i], lim = p.v ? lv.rows : lv.cols, at = function (q) { return p.v ? g[q * lv.cols + p.x] : g[p.y * lv.cols + q]; };
+    while (lo > 0 && at(lo - 1) === -1) lo--; while (hi + p.len < lim && at(hi + p.len) === -1) hi++; return [lo, hi]; }
+  function slideSolve(lv, pos, cap) { // the fewest slides that open the way: { n, first: [piece, where to] }, or null
+    var seen = {}, q = [{ pos: pos, d: 0, first: null }], i = 0; seen[pos.join(',')] = 1;
+    while (i < q.length && i < (cap || 20000)) { var e = q[i++], g = slideGrid(lv, e.pos); if (slideOpen(lv, g)) return { n: e.d, first: e.first };
+      for (var k = 0; k < lv.pcs.length; k++) { var r = slideRange(lv, e.pos, g, k); for (var np = r[0]; np <= r[1]; np++) if (np !== e.pos[k]) { var t = e.pos.slice(); t[k] = np; var key = t.join(','); if (!seen[key]) { seen[key] = 1; q.push({ pos: t, d: e.d + 1, first: e.first || [k, np] }); } } } }
+    return null; }
+  function slideAll(lv, pos, cap) { // every place the pieces of this board can reach, and how many slides each is away from an open way
+    var ids = {}, list = [pos], adj = [], i = 0, k, np, j; ids[pos.join(',')] = 0;
+    while (i < list.length && i < cap) { var e = list[i], g = slideGrid(lv, e), nb = [];
+      for (k = 0; k < lv.pcs.length; k++) { var r = slideRange(lv, e, g, k); for (np = r[0]; np <= r[1]; np++) if (np !== e[k]) { var t = e.slice(); t[k] = np; var key = t.join(','), id = ids[key]; if (id === undefined) { id = list.length; ids[key] = id; list.push(t); } nb.push(id); } }
+      adj.push(nb); i++; }
+    var dist = [], q = []; for (j = 0; j < list.length; j++) dist.push(-1);
+    for (j = 0; j < list.length; j++) if (slideOpen(lv, slideGrid(lv, list[j]))) { dist[j] = 0; q.push(j); }
+    for (i = 0; i < q.length; i++) { var a = adj[q[i]]; if (a) for (k = 0; k < a.length; k++) if (dist[a[k]] < 0) { dist[a[k]] = dist[q[i]] + 1; q.push(a[k]); } }
+    return { list: list, dist: dist, full: adj.length >= list.length }; }
+  function makeSlide(ep, li, d) {
+    var R = rnd(9100 + ep * 131 + li * 17 + d * 7), rows = d >= 2 ? 4 : 3, cols = [5, 6, 6, 7, 8][d], want = [2, 3, 5, 7, 9][d] + (li >= 3 ? 1 : 0), best = null, bs = 1e9, a, k, tries;
+    for (a = 0; a < (d >= 3 ? 9 : 7) && bs > 0.4; a++) {
+      // the board is laid out with the way open, so it can always be opened again; then the pieces are slid to a start that is as far from open as the level asks
+      var kr = R() < 0.5 ? 0 : rows - 1, lo = kr === 0 ? 1 : 0, hi = kr === 0 ? rows - 1 : rows - 2, span = hi - lo + 1, lv = { rows: rows, cols: cols, kr: kr, pcs: [], rock: [] }, g = [], pos = [];
+      for (k = 0; k < rows * cols; k++) g.push(-1); g[kr * cols] = -3;
+      var put = function (v, x, y, len) { var q; if (v ? y + len > hi + 1 : x + len > cols) return false; for (q = 0; q < len; q++) if (g[(v ? y + q : y) * cols + (v ? x : x + q)] !== -1) return false;
+        for (q = 0; q < len; q++) g[(v ? y + q : y) * cols + (v ? x : x + q)] = lv.pcs.length; lv.pcs.push({ v: v, x: x, y: y, len: len }); pos.push(v ? y : x); return true; };
+      var nv = [2, 2, 3, 3, 4][d] + Math.floor(R() * 2), nh = [1, 2, 3, 4, 6][d] + Math.floor(R() * 2), cnt = 0;
+      for (tries = 0; tries < 40 && cnt < nv; tries++) { var len = span >= 3 && R() < 0.3 ? 3 : 2; if (put(true, 1 + Math.floor(R() * (cols - 1)), lo + Math.floor(R() * (span - len + 1)), len)) cnt++; } // crates: they can slide across the path
+      for (tries = 0, cnt = 0; tries < 60 && cnt < nh; tries++) { if (put(false, Math.floor(R() * cols), lo + Math.floor(R() * span), R() < (cols >= 6 ? 0.4 : 0.15) ? 3 : 2)) cnt++; } // carpets: they hold the crates in
+      if (d >= 2) for (tries = 0; tries < 6 && lv.rock.length < (d >= 4 ? 2 : 1); tries++) { k = Math.floor(R() * rows * cols); if (g[k] === -1 && Math.floor(k / cols) !== kr) { g[k] = -2; lv.rock.push(k); } }
+      var all = slideAll(lv, pos, 12000), pick = -1, pd = 1e9; for (k = 0; k < all.dist.length; k++) if (all.dist[k] >= 1) { var df = Math.abs(all.dist[k] - want) + R() * 0.45; if (df < pd) { pd = df; pick = k; } }
+      if (pick < 0) continue; var sol = all.full ? { n: all.dist[pick] } : slideSolve(lv, all.list[pick], 30000); if (!sol || sol.n < 1) continue;
+      var sc = Math.abs(sol.n - want) + R() * 0.3; if (sc < bs) { bs = sc; lv.spar = sol.n; lv.pos0 = all.list[pick]; best = lv; } }
+    if (!best) best = { rows: rows, cols: cols, kr: 0, pcs: [{ v: true, x: 2, y: 0, len: 2 }], rock: [], spar: 1, pos0: [0] }; // never happens in practice: one crate to slide
+    best.x0 = Math.floor((COLS - cols) / 2); return best;
+  }
+  function startSlide() { var lv = S.level; S.bq = { pos: lv.pos0.slice(), sel: -1, drag: null, slides: 0, anim: null, run: 0, winAt: 0, mv: null, tip: !(ME && ME.tut && ME.tut.B) }; }
+  function slideCell(x, y) { var lv = S.level, cx = Math.floor((x - OX) / CELL) - lv.x0, cy = Math.floor((y - OY) / CH); return cx < 0 || cy < 0 || cx >= lv.cols || cy >= lv.rows ? null : [cx, cy]; }
+  function slideHint() { var lv = S.level, bq = S.bq; if (bq.run) return; var sol = slideSolve(lv, bq.pos, 30000); if (!sol || !sol.first) return; bq.mv = sol.first; bq.sel = sol.first[0]; S.hint = sol.first[0]; S.hintT = S.t; say('Try sliding the glowing one.'); }
+  function slideDo(i, np) { var lv = S.level, bq = S.bq; if (np === bq.pos[i]) return;
+    if (S.flames <= 0) { showEarn(); return; }
+    S.flames--; bq.slides++; S.moves++; S.lastMoveT = S.t; bq.anim = { i: i, from: bq.pos[i] + (bq.drag && bq.drag.i === i ? bq.drag.off : 0), t0: S.t }; bq.pos[i] = np; bq.mv = null; S.hint = -1; sfxTurn(); S.llKick = S.t;
+    if (slideOpen(lv, slideGrid(lv, bq.pos))) { bq.run = S.t + 0.3; bq.sel = -1; sfxLit(2); }
+    else if (bq.tip) { bq.tip = false; say('Crates slide up and down. Carpets slide left and right.'); } }
+  function slideDown(x, y) {
+    var lv = S.level, bq = S.bq, c = slideCell(x, y); if (bq.run) return;
+    if (!c) { bq.sel = -1; return; }
+    var g = slideGrid(lv, bq.pos), w = g[c[1] * lv.cols + c[0]];
+    if (w === -3) { var kp = cellXY(lv.x0, lv.kr); tickle(kp[0], kp[1]); return; }
+    if (w === -2) { say('The rock stays where it is.'); tone(140, 0, 0.12, 0.2, 'square'); return; }
+    if (w >= 0) { var r = slideRange(lv, bq.pos, g, w); bq.drag = { i: w, x0: x, y0: y, off: 0, lo: r[0] - bq.pos[w], hi: r[1] - bq.pos[w], moved: false }; bq.sel = w; S.lastMoveT = S.t; if (audio()) tone(520, 0, 0.07, 0.07, 'sine'); return; }
+    if (bq.sel >= 0) { var p = lv.pcs[bq.sel], ps = bq.pos[bq.sel], q = p.v ? c[1] : c[0]; // a tap on an empty place in the line of the chosen piece: it slides there
+      if (p.v ? c[0] !== p.x : c[1] !== p.y) { bq.sel = -1; return; }
+      var r2 = slideRange(lv, bq.pos, g, bq.sel), np = Math.max(r2[0], Math.min(r2[1], q > ps ? q - p.len + 1 : q));
+      if (np === ps) { say('It cannot go that way.'); tone(180, 0, 0.12, 0.12, 'triangle'); return; } slideDo(bq.sel, np); } }
+  function slideMove(x, y) { var dg = S.bq && S.bq.drag; if (!dg) return; var p = S.level.pcs[dg.i], dl = p.v ? (y - dg.y0) / CH : (x - dg.x0) / CELL; if (Math.abs(p.v ? y - dg.y0 : x - dg.x0) > 14) dg.moved = true; dg.off = Math.max(dg.lo, Math.min(dg.hi, dl)); }
+  function slideUp() { var bq = S.bq, dg = bq && bq.drag; if (!dg) return; if (!S.won && !bq.run && !S.earnOpen && dg.moved) { var np = bq.pos[dg.i] + Math.round(dg.off); if (np !== bq.pos[dg.i]) slideDo(dg.i, np); else if (dg.lo === 0 && dg.hi === 0) { say('It cannot go that way.'); tone(180, 0, 0.12, 0.12, 'triangle'); } } bq.drag = null; }
+  var CARPET = [['#a83232', '#f0c160'], ['#1f6f8c', '#f4e3b0'], ['#5b3f9c', '#f0c160'], ['#2f7d52', '#f4e3b0']];
+  function drawSlidePiece(p, i, at, sel, hot) {
+    var lv = S.level, a = cellXY(lv.x0 + (p.v ? p.x : at), p.v ? at : p.y), x = a[0] - CELL / 2 + 6, y = a[1] - CH / 2 + 7, w = (p.v ? 1 : p.len) * CELL - 12, h = (p.v ? p.len : 1) * CH - 10, k, g;
+    shadow(x + w / 2 + 5, y + h + 3, w * 0.5, 8, 0.45);
+    if (p.v) { // a wooden crate with brass bands
+      ctx.fillStyle = '#3a2412'; roundRect(x, y + 8, w, h, 9); ctx.fill(); g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#8a5a2a'); g.addColorStop(0.5, '#b98244'); g.addColorStop(1, '#7a4c20'); ctx.fillStyle = g; roundRect(x, y, w, h, 9); ctx.fill(); ctx.strokeStyle = 'rgba(40,22,6,.9)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(50,28,8,.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (k = 1; k < 4; k++) { ctx.moveTo(x + w * k / 4, y + 5); ctx.lineTo(x + w * k / 4, y + h - 5); } ctx.stroke();
+      ctx.fillStyle = '#d9ad52'; ctx.strokeStyle = 'rgba(60,36,6,.8)'; [0.16, 0.84].forEach(function (f) { ctx.fillRect(x + 2, y + h * f - 5, w - 4, 10); ctx.strokeRect(x + 2, y + h * f - 5, w - 4, 10); });
+    } else { // a rolled carpet
+      var c = CARPET[i % CARPET.length]; ctx.fillStyle = 'rgba(20,10,10,.7)'; roundRect(x, y + 8, w, h, h / 2); ctx.fill(); g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, c[0]); g.addColorStop(0.45, c[0]); g.addColorStop(1, 'rgba(20,10,20,.9)'); ctx.fillStyle = c[0]; roundRect(x, y, w, h, h / 2); ctx.fill(); ctx.fillStyle = g; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(30,14,10,.9)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); roundRect(x, y, w, h, h / 2); ctx.clip(); ctx.fillStyle = c[1]; for (k = 0; k < p.len * 2; k++) { var sx = x + w * (k + 0.5) / (p.len * 2); ctx.fillRect(sx - 4, y, 8, h); ctx.beginPath(); ctx.moveTo(sx + 14, y + h / 2 - 9); ctx.lineTo(sx + 23, y + h / 2); ctx.lineTo(sx + 14, y + h / 2 + 9); ctx.lineTo(sx + 5, y + h / 2); ctx.closePath(); ctx.fill(); } ctx.restore();
+      ctx.fillStyle = 'rgba(255,240,210,.9)'; ctx.strokeStyle = 'rgba(30,14,10,.9)'; ctx.beginPath(); ctx.ellipse(x + w - 9, y + h / 2, 7, h / 2 - 3, 0, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(x + w - 9, y + h / 2, 3, 0, 6.283); ctx.stroke(); }
+    // two small arrows say which way it slides
+    var cx = x + w / 2, cy = y + h / 2; ctx.fillStyle = sel ? '#fff7d6' : 'rgba(255,247,214,.8)'; ctx.strokeStyle = 'rgba(30,16,4,.8)'; ctx.lineWidth = 1.5;
+    [-1, 1].forEach(function (s) { ctx.beginPath(); if (p.v) { ctx.moveTo(cx, cy + s * 24); ctx.lineTo(cx - 10, cy + s * 11); ctx.lineTo(cx + 10, cy + s * 11); } else { ctx.moveTo(cx + s * 26, cy); ctx.lineTo(cx + s * 13, cy - 10); ctx.lineTo(cx + s * 13, cy + 10); } ctx.closePath(); ctx.fill(); ctx.stroke(); });
+    if (sel || hot) { var pu = 0.5 + 0.5 * Math.sin(S.t * 3.4); ctx.strokeStyle = 'rgba(255,226,140,' + (0.6 + 0.4 * pu) + ')'; ctx.lineWidth = hot ? 5 : 3.5; roundRect(x - 3, y - 3, w + 6, h + 6, 12); ctx.stroke(); if (hot) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, cx, cy, Math.max(w, h) * 0.8, '255,214,120', 0.2 + 0.2 * pu); ctx.globalCompositeOperation = 'source-over'; } }
+  }
+  function frameSlide(dt) {
+    var lv = S.level, bq = S.bq, winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.6) : 0, k, i, tw = CELL - 8, th = CH - 6, kp = cellXY(lv.x0, lv.kr), ex = cellXY(lv.x0 + lv.cols, lv.kr), run = bq.run ? Math.max(0, Math.min(1, (S.t - bq.run) / 1.2)) : 0;
+    if (!S.won && bq.run && run >= 1) winNow();
+    if (!S.won && !bq.run && !S.earnOpen && !bq.drag && S.d <= 1 && S.t - S.lastMoveT > 18) { slideHint(); S.lastMoveT = S.t; }
+    var llx = kp[0] + (ex[0] - 34 - kp[0]) * run * run * (3 - 2 * run);
+    drawScene(dt, S.won ? 1 : 0.15 + 0.2 * run, winE);
+    nightOver(0.6 * (1 - winE) * (1 - 0.4 * run), function () { for (var q = 0; q < lv.cols; q++) { var p = cellXY(lv.x0 + q, lv.kr); glow(dctx, p[0], p[1], 110, '0,0,0', 0.5 + 0.4 * run); } glow(dctx, llx, kp[1] - 10, 190, '0,0,0', 0.92); glow(dctx, ex[0], ex[1] - 50, 150 + 150 * run, '0,0,0', 0.7); });
+    S.level.poles.forEach(function (c, q) { drawPoleFx(q); });
+    for (k = 0; k < lv.cols * lv.rows; k++) { var p = cellXY(lv.x0 + k % lv.cols, Math.floor(k / lv.cols)), x = p[0] - tw / 2, y = p[1] - th / 2 + 4, path = Math.floor(k / lv.cols) === lv.kr; // the ground, with the path of Little Light a little brighter
+      ctx.fillStyle = path ? 'rgba(' + Math.round(150 + 70 * run) + ',' + Math.round(118 + 56 * run) + ',70,' + (0.5 + 0.2 * run) + ')' : 'rgba(40,48,86,.62)'; roundRect(x, y, tw, th, 9); ctx.fill(); ctx.strokeStyle = path ? 'rgba(255,236,170,.75)' : 'rgba(190,202,240,.4)'; ctx.lineWidth = 1.6; ctx.stroke();
+      if (path && k % lv.cols) { var ph = (S.t * 1.4 + (k % lv.cols) * 0.3) % 1; ctx.strokeStyle = 'rgba(255,244,200,' + (0.25 + 0.5 * Math.abs(Math.sin(ph * Math.PI))) + ')'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p[0] - 10, p[1] - 8); ctx.lineTo(p[0] + 2, p[1] + 4); ctx.lineTo(p[0] - 10, p[1] + 16); ctx.stroke(); } }
+    // the lantern at the end of the path
+    var im = S.won || run >= 1 ? IMG.lanOn : IMG.lanOff, lh = Math.min(150, CH * 1.7), lw = im.ok ? lh * im.naturalWidth / im.naturalHeight : lh * 0.5; shadow(ex[0], ex[1] + CH * 0.32, 34, 8, 0.5);
+    if (run > 0) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, ex[0], ex[1] - lh * 0.3, 150 * run + 40, '255,190,80', 0.5 * run); ctx.globalCompositeOperation = 'source-over'; }
+    if (im.ok) ctx.drawImage(im, ex[0] - lw / 2, ex[1] + CH * 0.3 - lh, lw, lh);
+    lv.rock.forEach(function (rk) { drawRock([lv.x0 + rk % lv.cols, Math.floor(rk / lv.cols)]); });
+    var list = lv.pcs.map(function (p, j) { var at = bq.pos[j]; if (bq.drag && bq.drag.i === j && bq.drag.moved) at += bq.drag.off; else if (bq.anim && bq.anim.i === j) { var f = Math.min(1, (S.t - bq.anim.t0) / 0.16); at = bq.anim.from + (at - bq.anim.from) * f * (2 - f); } return [p, j, at]; });
+    list.sort(function (a, b) { return (a[0].v ? a[2] : a[0].y) - (b[0].v ? b[2] : b[0].y); });
+    list.forEach(function (e) { drawSlidePiece(e[0], e[1], e[2], bq.sel === e[1] && !bq.run, S.hint === e[1] && S.t - S.hintT < 7 && !bq.run); });
+    if (bq.mv && S.t - S.hintT < 7 && !bq.run) { var hp = lv.pcs[bq.mv[0]], ha = cellXY(lv.x0 + (hp.v ? hp.x : bq.mv[1]), hp.v ? bq.mv[1] : hp.y), pu = 0.5 + 0.5 * Math.sin(S.t * 3.4); // where the glowing piece should go
+      ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(255,236,170,' + (0.5 + 0.5 * pu) + ')'; ctx.lineWidth = 3.5; roundRect(ha[0] - CELL / 2 + 6, ha[1] - CH / 2 + 7, (hp.v ? 1 : hp.len) * CELL - 12, (hp.v ? hp.len : 1) * CH - 10, 12); ctx.stroke(); ctx.setLineDash([]); }
+    driftMotes(0.12 + 0.25 * winE); drawParts(dt);
+    llAt(llx, kp[1] - 2, llSize() * 0.86, S.won ? 'cheer' : '');
+    winGlow(winE); drawHud(0); if (S.won) drawWin();
+  }
+  G2.B = { name: 'Clear the way', make: makeSlide, start: startSlide, tap: slideDown, move: slideMove, up: slideUp, frame: frameSlide, hint: slideHint,
+    budget: function () { return Math.max(4, Math.ceil(S.level.spar * 1.7) + 1); },
+    intro: function (nw) { say(nw ? 'New game: clear the way! Slide the crates and the carpets aside, and open my path to the lantern.' : 'Clear the way to the lantern.'); },
+    won: function () { return 'The way is open! Well done.'; }, title: function () { return 'The way is open!'; },
+    stat: function () { return S.bq.slides + (S.bq.slides === 1 ? ' slide' : ' slides'); },
+    stars: function (d) { return S.refills > 0 ? 1 : S.bq.slides <= S.level.spar + (d <= 1 ? 2 : 1) ? 3 : 2; },
+    hud: function () { text('Open the path to the lantern', W / 2, 40, 21, S.bq.run ? '#ffd66e' : '#fff3d6', 'center', true); } };
+
+  // ---------- tile pairs: turn two tiles and find the two that are the same (practises remembering where things are) ----------
+  var TILEC = ['#c8402e', '#2c6fc0', '#2f9a63', '#d0901a', '#7b48b4', '#14837c'], TILEN = 12;
+  function tileSign(m, x, y, r) { // twelve plain signs from the world of the stories: none of them is a person or a sacred thing
+    var k, a; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
+    if (m === 0) { for (k = 0; k < 16; k++) { a = k * Math.PI / 8 - Math.PI / 2; var rr = k % 2 ? r * 0.56 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); } // an eight-pointed star
+    else if (m === 1) { ctx.arc(x, y, r * 0.92, 0.9, 5.4); ctx.arc(x + r * 0.34, y, r * 0.66, 4.95, 1.33, true); ctx.closePath(); ctx.fill(); } // a new moon
+    else if (m === 2) { ctx.moveTo(x - r * 0.42, y - r * 0.5); ctx.lineTo(x + r * 0.42, y - r * 0.5); ctx.lineTo(x + r * 0.56, y + r * 0.62); ctx.lineTo(x - r * 0.56, y + r * 0.62); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.arc(x, y - r * 0.62, r * 0.26, Math.PI, 0); ctx.lineWidth = r * 0.16; ctx.stroke(); ctx.fillRect(x - r * 0.68, y + r * 0.66, r * 1.36, r * 0.2); } // a lantern
+    else if (m === 3) { ctx.moveTo(x - r * 0.26, y - r * 0.9); ctx.lineTo(x + r * 0.26, y - r * 0.9); ctx.lineTo(x + r * 0.2, y - r * 0.44); ctx.quadraticCurveTo(x + r * 0.92, y + r * 0.1, x + r * 0.5, y + r * 0.9); ctx.lineTo(x - r * 0.5, y + r * 0.9); ctx.quadraticCurveTo(x - r * 0.92, y + r * 0.1, x - r * 0.2, y - r * 0.44); ctx.closePath(); ctx.fill(); } // a water jug
+    else if (m === 4) { ctx.moveTo(x, y - r * 0.9); ctx.lineTo(x + r, y + r * 0.8); ctx.lineTo(x + r * 0.26, y + r * 0.8); ctx.lineTo(x, y + r * 0.1); ctx.lineTo(x - r * 0.26, y + r * 0.8); ctx.lineTo(x - r, y + r * 0.8); ctx.closePath(); ctx.fill(); } // a tent
+    else if (m === 5) { ctx.moveTo(x, y - r); ctx.bezierCurveTo(x + r * 0.9, y - r * 0.1, x + r * 0.7, y + r * 0.95, x, y + r * 0.95); ctx.bezierCurveTo(x - r * 0.7, y + r * 0.95, x - r * 0.9, y - r * 0.1, x, y - r); ctx.fill(); } // a drop of water
+    else if (m === 6) { ctx.arc(x - r * 0.45, y - r * 0.3, r * 0.42, 0, 6.283); ctx.lineWidth = r * 0.2; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - r * 0.12, y + r * 0.02); ctx.lineTo(x + r * 0.8, y + r * 0.8); ctx.moveTo(x + r * 0.42, y + r * 0.48); ctx.lineTo(x + r * 0.7, y + r * 0.22); ctx.stroke(); } // a key
+    else if (m === 7) { ctx.moveTo(x - r, y + r * 0.2); ctx.lineTo(x + r, y + r * 0.2); ctx.lineTo(x + r * 0.6, y + r * 0.85); ctx.lineTo(x - r * 0.6, y + r * 0.85); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + r * 0.05, y - r * 0.95); ctx.lineTo(x + r * 0.75, y + r * 0.02); ctx.lineTo(x + r * 0.05, y + r * 0.02); ctx.closePath(); ctx.fill(); } // a boat
+    else if (m === 8) { ctx.moveTo(x, y - r * 0.9); ctx.lineTo(x + r * 0.9, y); ctx.lineTo(x, y + r * 0.9); ctx.lineTo(x - r * 0.9, y); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.5); ctx.lineTo(x + r * 0.5, y); ctx.lineTo(x, y + r * 0.5); ctx.lineTo(x - r * 0.5, y); ctx.closePath(); ctx.fill(); } // a gem
+    else if (m === 9) { ctx.moveTo(x, y - r * 0.55); ctx.quadraticCurveTo(x + r * 0.5, y - r * 0.95, x + r, y - r * 0.6); ctx.lineTo(x + r, y + r * 0.6); ctx.quadraticCurveTo(x + r * 0.5, y + r * 0.3, x, y + r * 0.7); ctx.quadraticCurveTo(x - r * 0.5, y + r * 0.3, x - r, y + r * 0.6); ctx.lineTo(x - r, y - r * 0.6); ctx.quadraticCurveTo(x - r * 0.5, y - r * 0.95, x, y - r * 0.55); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = r * 0.1; ctx.beginPath(); ctx.moveTo(x, y - r * 0.5); ctx.lineTo(x, y + r * 0.62); ctx.stroke(); } // an open book
+    else if (m === 10) { ctx.moveTo(x - r, y + r * 0.8); ctx.lineTo(x - r * 0.3, y - r * 0.5); ctx.lineTo(x + r * 0.05, y + r * 0.05); ctx.lineTo(x + r * 0.4, y - r * 0.85); ctx.lineTo(x + r, y + r * 0.8); ctx.closePath(); ctx.fill(); } // mountains
+    else { ctx.fillRect(x - r * 0.1, y - r * 0.1, r * 0.2, r); for (k = 0; k < 5; k++) { a = -Math.PI / 2 + (k - 2) * 0.62; ctx.beginPath(); ctx.moveTo(x, y - r * 0.05); ctx.quadraticCurveTo(x + Math.cos(a) * r * 0.7, y - r * 0.05 + Math.sin(a) * r * 0.9, x + Math.cos(a) * r * 1.02, y - r * 0.05 + Math.sin(a) * r * 0.5); ctx.lineWidth = r * 0.2; ctx.stroke(); } } // a palm tree
+  }
+  function makePairs(ep, li, d) {
+    var R = rnd(4700 + ep * 131 + li * 17 + d * 7), gc = [4, 4, 5, 6, 7][d], gr = [2, 3, 4, 4, 4][d], pairs = gc * gr / 2, ms = [], faces = [], k, i;
+    for (k = 0; k < TILEN; k++) ms.push(k); for (k = TILEN - 1; k > 0; k--) { i = Math.floor(R() * (k + 1)); var t = ms[k]; ms[k] = ms[i]; ms[i] = t; }
+    var base = d >= 3 ? 8 : pairs; for (k = 0; k < pairs; k++) { var m = ms[k % base], c = k < base ? m % 6 : (m + 3) % 6; faces.push(m + c * 16, m + c * 16); } // on the harder levels some signs come twice, in two colours
+    for (k = faces.length - 1; k > 0; k--) { i = Math.floor(R() * (k + 1)); t = faces[k]; faces[k] = faces[i]; faces[i] = t; }
+    var s = Math.min(138, Math.floor(496 / gr) - 12, Math.floor(1040 / gc) - 12); return { gc: gc, gr: gr, faces: faces, pairs: pairs, s: s, peek: [2.8, 1.8, 0, 0, 0][d] };
+  }
+  function startPairs() { var lv = S.level, z = function () { return false; }; S.fq = { up: lv.faces.map(z), done: lv.faces.map(z), flipT: lv.faces.map(function () { return -9; }), open: [], backAt: 0, found: 0, miss: 0, peekEnd: lv.peek ? S.t + 0.8 + lv.peek : 0, winAt: 0, hA: -1, hB: -1 }; }
+  function pairXY(k) { var lv = S.level, st = lv.s + 12; return [W / 2 + (k % lv.gc - (lv.gc - 1) / 2) * st, 372 + (Math.floor(k / lv.gc) - (lv.gr - 1) / 2) * st]; }
+  function pairsClose() { var fq = S.fq; fq.open.forEach(function (k) { fq.up[k] = false; fq.flipT[k] = S.t; }); fq.open = []; fq.backAt = 0; }
+  function pairsHint() { var lv = S.level, fq = S.fq, a = -1, b = -1, k; if (fq.winAt || S.t < fq.peekEnd) return; if (fq.backAt) pairsClose();
+    if (fq.open.length === 1) a = fq.open[0]; else for (k = 0; k < lv.faces.length && a < 0; k++) if (!fq.done[k]) a = k;
+    for (k = 0; k < lv.faces.length; k++) if (k !== a && !fq.done[k] && lv.faces[k] === lv.faces[a]) b = k;
+    fq.hA = a; fq.hB = b; S.hintT = S.t; say('Look! These two are the same.'); }
+  function pairsTap(x, y) {
+    var lv = S.level, fq = S.fq, k, best = -1; if (fq.winAt || S.t < fq.peekEnd) return;
+    for (k = 0; k < lv.faces.length; k++) { var p = pairXY(k); if (Math.abs(x - p[0]) <= lv.s / 2 + 5 && Math.abs(y - p[1]) <= lv.s / 2 + 5) best = k; }
+    if (best < 0) { if (onLL(x, y, 76, 610, 0.8)) tickle(76, 600); return; }
+    if (fq.backAt) pairsClose(); // no need to wait: the next tap turns the two tiles back
+    if (fq.done[best] || fq.up[best]) return;
+    if (S.flames <= 0) { showEarn(); return; }
+    fq.up[best] = true; fq.flipT[best] = S.t; fq.open.push(best); S.lastMoveT = S.t; fq.hA = fq.hB = -1; if (audio()) tone(620, 0, 0.09, 0.08, 'sine', 880);
+    if (fq.open.length < 2) return;
+    var a = fq.open[0], b = fq.open[1]; S.moves++;
+    if (lv.faces[a] === lv.faces[b]) { fq.done[a] = fq.done[b] = true; fq.open = []; fq.found++; S.llKick = S.t; sfxChime(fq.found - 1); [a, b].forEach(function (q) { var p2 = pairXY(q); burst(p2[0], p2[1], 12, '255,230,160', 90); }); if (fq.found >= lv.pairs) fq.winAt = S.t + 1; }
+    else { fq.miss++; S.flames--; fq.backAt = S.t + 1.1; if (audio()) tone(200, 0.2, 0.14, 0.09, 'triangle'); }
+  }
+  function framePairs(dt) {
+    var lv = S.level, fq = S.fq, winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.8) : 0, s = lv.s, k, peek = S.t < fq.peekEnd, hint = S.t - S.hintT < 1.6;
+    if (!S.won && fq.winAt && S.t >= fq.winAt) winNow();
+    if (fq.backAt && S.t >= fq.backAt) pairsClose();
+    if (!S.won && !fq.winAt && !S.earnOpen && !peek && S.d <= 1 && S.t - S.lastMoveT > 20) { pairsHint(); S.lastMoveT = S.t; }
+    if (fq.peekEnd && !fq.peekDone && !peek) { fq.peekDone = true; lv.faces.forEach(function (f, q) { fq.flipT[q] = S.t; }); S.lastMoveT = S.t; }
+    drawScene(dt, S.won ? 1 : 0.1 + 0.3 * fq.found / lv.pairs, winE);
+    ctx.fillStyle = 'rgba(8,9,34,' + 0.74 * (1 - winE) + ')'; ctx.fillRect(0, -YO, W, VH);
+    var bw = lv.gc * (s + 12) + 28, bh = lv.gr * (s + 12) + 28; ctx.globalAlpha = 1 - 0.75 * winE; ctx.fillStyle = 'rgba(5,50,48,.7)'; roundRect(W / 2 - bw / 2, 372 - bh / 2, bw, bh, 26); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,120,.75)'; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+    for (k = 0; k < lv.faces.length; k++) {
+      var p = pairXY(k), f = Math.min(1, (S.t - fq.flipT[k]) / 0.24), want = fq.up[k] || fq.done[k] || (hint && (k === fq.hA || k === fq.hB)), shown = peek ? S.t - (fq.peekEnd - lv.peek) > 0 : want;
+      var face = peek || (hint && (k === fq.hA || k === fq.hB)) ? shown : (f < 0.5 ? !want : want), sx = peek || hint ? 1 : Math.max(0.06, Math.abs(Math.cos(f * Math.PI))), m = lv.faces[k] % 16, c = TILEC[Math.floor(lv.faces[k] / 16)], x = p[0], y = p[1], w = s * sx, lift = fq.done[k] ? 0 : want ? 3 : 0;
+      ctx.globalAlpha = fq.done[k] ? Math.max(0.25, (0.82 - 0.5 * winE)) : 1;
+      ctx.fillStyle = 'rgba(4,6,20,.5)'; roundRect(x - w / 2 + 3, y - s / 2 + 6, w, s, 14); ctx.fill();
+      if (face) { ctx.fillStyle = fq.done[k] ? '#fff2cf' : '#fcefd7'; roundRect(x - w / 2, y - s / 2 - lift, w, s, 14); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 5; ctx.stroke(); ctx.save(); ctx.translate(x, y - lift); ctx.scale(sx, 1); ctx.fillStyle = c; ctx.strokeStyle = c; tileSign(m, 0, 0, s * 0.3); ctx.restore();
+        if (fq.done[k]) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, s * 0.8, '255,200,100', 0.22); ctx.globalCompositeOperation = 'source-over'; } }
+      else { var g = ctx.createLinearGradient(x - w / 2, y - s / 2, x + w / 2, y + s / 2); g.addColorStop(0, '#0d7a74'); g.addColorStop(1, '#05504c'); ctx.fillStyle = g; roundRect(x - w / 2, y - s / 2, w, s, 14); ctx.fill(); ctx.strokeStyle = '#f0c160'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.save(); ctx.translate(x, y); ctx.scale(sx, 1); ctx.strokeStyle = 'rgba(240,193,96,.85)'; ctx.lineWidth = 2.5; ctx.strokeRect(-s * 0.2, -s * 0.2, s * 0.4, s * 0.4); ctx.rotate(Math.PI / 4); ctx.strokeRect(-s * 0.2, -s * 0.2, s * 0.4, s * 0.4); ctx.restore(); } // the back of a tile: two squares that make a star
+      ctx.globalAlpha = 1; }
+    drawParts(dt);
+    llAt(76, 610, 0.8, S.won ? 'cheer' : '');
+    winGlow(winE); drawHud(0); if (S.won) drawWin();
+  }
+  G2.F = { name: 'Tile pairs', low: true, make: makePairs, start: startPairs, tap: pairsTap, frame: framePairs, hint: pairsHint,
+    budget: function () { return Math.ceil(S.level.pairs * 1.5) + 2; },
+    intro: function (nw) { var pk = S.level.peek ? ' Look closely first!' : ''; if (nw) say2('New game: tile pairs! Turn two tiles. Find the two that are the same.' + pk, ['New game: tile pairs! Turn two tiles, and find the two that are the same.'].concat(pk ? ['Look closely first!'] : [])); else say2('Find the tiles that are the same.' + pk, ['Find the tiles that are the same.'].concat(pk ? ['Look closely first!'] : [])); },
+    won: function () { return 'You found every pair! Well done.'; }, title: function () { return 'Every pair is found!'; },
+    stat: function () { return S.fq.miss + (S.fq.miss === 1 ? ' miss' : ' misses'); },
+    stars: function (d) { return S.refills > 0 ? 1 : S.fq.miss <= Math.ceil(S.level.pairs * (d <= 1 ? 1.3 : 1)) ? 3 : 2; },
+    hud: function () { var n = S.level.pairs, st = Math.min(26, 360 / n), x0 = W / 2 - (n - 1) * st / 2; for (var i = 0; i < n; i++) { var on = i < S.fq.found; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x0 + i * st, 38, 13, '255,190,80', 0.6); ctx.globalCompositeOperation = 'source-over'; } ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.6)'; roundRect(x0 + i * st - 8, 30, 16, 16, 4); ctx.fill(); } } };
+
+  // ---------- the dark way: look at the paths while they are lit, then lead Little Light to the lanterns in the dark (practises keeping a path in mind) ----------
+  // Little Light only lights what is near. The paths walked stay a little brighter for younger children. There is no way to lose: every step can be walked back.
+  function mazeOpen(lv, k, dr) { var x = k % lv.gc, y = (k - x) / lv.gc; return dr === 0 ? x < lv.gc - 1 && !lv.wr[k] : dr === 1 ? x > 0 && !lv.wr[k - 1] : dr === 2 ? y < lv.gr - 1 && !lv.wd[k] : y > 0 && !lv.wd[k - lv.gc]; }
+  function mazeStep(lv, k, dr) { return k + [1, -1, lv.gc, -lv.gc][dr]; }
+  function mazeDist(lv, from) { var n = lv.gc * lv.gr, dist = [], q = [from], i = 0, dr; for (dr = 0; dr < n; dr++) dist.push(-1); dist[from] = 0;
+    while (i < q.length) { var k = q[i++]; for (dr = 0; dr < 4; dr++) if (mazeOpen(lv, k, dr)) { var t = mazeStep(lv, k, dr); if (dist[t] < 0) { dist[t] = dist[k] + 1; q.push(t); } } } return dist; }
+  function makeDark(ep, li, d) {
+    var R = rnd(3900 + ep * 131 + li * 17 + d * 7), gc = [7, 8, 10, 11, 13][d], gr = [4, 5, 5, 6, 7][d], n = gc * gr, lv = { gc: gc, gr: gr, wr: [], wd: [] }, k, dr, seen = [], stack = [], i;
+    for (k = 0; k < n; k++) { lv.wr.push(true); lv.wd.push(true); seen.push(false); }
+    var start = gc * Math.floor(gr / 2); stack.push(start); seen[start] = true;
+    while (stack.length) { k = stack[stack.length - 1]; var x = k % gc, y = (k - x) / gc, opts = []; // a walk that carves one winding path to every place
+      if (x < gc - 1 && !seen[k + 1]) opts.push(0); if (x > 0 && !seen[k - 1]) opts.push(1); if (y < gr - 1 && !seen[k + gc]) opts.push(2); if (y > 0 && !seen[k - gc]) opts.push(3);
+      if (!opts.length) { stack.pop(); continue; } dr = opts[Math.floor(R() * opts.length)]; var t = mazeStep(lv, k, dr);
+      if (dr === 0) lv.wr[k] = false; else if (dr === 1) lv.wr[k - 1] = false; else if (dr === 2) lv.wd[k] = false; else lv.wd[k - gc] = false; seen[t] = true; stack.push(t); }
+    var extra = Math.round(n * [0.16, 0.12, 0.09, 0.06, 0.04][d]); for (i = 0; i < extra * 6 && extra > 0; i++) { k = Math.floor(R() * n); if (R() < 0.5) { if (k % gc < gc - 1 && lv.wr[k]) { lv.wr[k] = false; extra--; } } else if (k < n - gc && lv.wd[k]) { lv.wd[k] = false; extra--; } } // a few more openings: more than one way round
+    var nl = [1, 2, 2, 3, 3][d], lan = [], ds = [mazeDist(lv, start)];
+    while (lan.length < nl) { var bk = 0, bv = -1; for (k = 0; k < n; k++) { var v = 1e9; ds.forEach(function (q) { v = Math.min(v, q[k]); }); if (v > bv) { bv = v; bk = k; } } lan.push(bk); ds.push(mazeDist(lv, bk)); } // the lanterns stand far from the start and far from each other
+    var best = 1e9, perm = function (left, at, len) { if (!left.length) { best = Math.min(best, len); return; } left.forEach(function (q, j) { perm(left.filter(function (z, zi) { return zi !== j; }), q, len + mazeDist(lv, at)[q]); }); }; perm(lan, start, 0);
+    lv.start = start; lv.lan = lan; lv.opt = best; lv.peek = [4.5, 4, 3.5, 3, 2.5][d] + (nl - 1) * 0.5; lv.rad = [2.3, 2.1, 1.9, 1.7, 1.6][d]; lv.trail = d <= 2;
+    lv.cs = Math.min(100, Math.floor(1060 / gc), Math.floor(500 / gr)); lv.x0 = W / 2 - gc * lv.cs / 2; lv.y0 = 122 + (500 - gr * lv.cs) / 2; return lv;
+  }
+  function darkXY(k) { var lv = S.level, x = k % lv.gc; return [lv.x0 + (x + 0.5) * lv.cs, lv.y0 + ((k - x) / lv.gc + 0.5) * lv.cs]; }
+  function startDark() { var lv = S.level; S.dq = { at: lv.start, from: lv.start, mt: -9, path: [], steps: 0, got: lv.lan.map(function () { return false; }), seen: lv.wr.map(function () { return 0; }), t0: S.t, winAt: 0, route: null, bump: -9, bumpD: 0 }; S.dq.seen[lv.start] = 1; }
+  function darkLeft() { var lv = S.level, dq = S.dq, ds = mazeDist(lv, dq.path.length ? dq.path[dq.path.length - 1] : dq.at), best = -1; lv.lan.forEach(function (c, j) { if (!dq.got[j] && (best < 0 || ds[c] < ds[lv.lan[best]])) best = j; }); return best; }
+  function darkRoute() { // the steps from Little Light to the nearest lantern that is still dark
+    var lv = S.level, dq = S.dq, j = darkLeft(); if (j < 0) return null; var ds = mazeDist(lv, lv.lan[j]), k = dq.path.length ? dq.path[dq.path.length - 1] : dq.at, out = [];
+    while (ds[k] > 0) { for (var dr = 0; dr < 4; dr++) if (mazeOpen(lv, k, dr) && ds[mazeStep(lv, k, dr)] === ds[k] - 1) { k = mazeStep(lv, k, dr); out.push(k); break; } } return out; }
+  function darkHint() { var dq = S.dq; if (dq.winAt) return; var r = darkRoute(); if (!r) return; dq.route = r.slice(0, 5); S.hintT = S.t; say('Follow the glowing steps.'); }
+  function darkGo(dr, n, fresh) { var lv = S.level, dq = S.dq, k, i, went = 0; if (dq.winAt || S.won) return; if (fresh) dq.path = []; k = dq.path.length ? dq.path[dq.path.length - 1] : dq.at;
+    for (i = 0; i < n; i++) { if (!mazeOpen(lv, k, dr)) break; k = mazeStep(lv, k, dr); dq.path.push(k); went++; }
+    S.lastMoveT = S.t; if (!went && !dq.path.length) { dq.bump = S.t; dq.bumpD = dr; tone(150, 0, 0.1, 0.14, 'triangle'); } }
+  function darkTap(x, y) { var lv = S.level, dq = S.dq, p = darkXY(dq.at), dx = x - p[0], dy = y - p[1]; if (dq.winAt) return;
+    if (Math.hypot(dx, dy) < lv.cs * 0.42) { tickle(p[0], p[1]); return; }
+    if (Math.abs(dx) >= Math.abs(dy)) darkGo(dx > 0 ? 0 : 1, Math.max(1, Math.round(Math.abs(dx) / lv.cs)), true); else darkGo(dy > 0 ? 2 : 3, Math.max(1, Math.round(Math.abs(dy) / lv.cs)), true); }
+  window.addEventListener('keydown', function (e) { if (S.screen !== 'play' || S.type !== 'D' || S.won || !S.dq || S.pauseOpen) return; var dr = { ArrowRight: 0, ArrowLeft: 1, ArrowDown: 2, ArrowUp: 3, d: 0, a: 1, s: 2, w: 3 }[e.key]; if (dr === undefined) return; darkGo(dr, 1, false); e.preventDefault(); });
+  function frameDark(dt) {
+    var lv = S.level, dq = S.dq, cs = lv.cs, winE = S.won ? Math.min(1, (S.t - S.wonT) / 1.8) : 0, n = lv.gc * lv.gr, k, x, y, STEP = 0.15;
+    if (!S.won && dq.winAt && S.t >= dq.winAt) winNow();
+    if (S.t - dq.mt >= STEP && dq.path.length && !dq.winAt) { // one more step along the way
+      dq.from = dq.at; dq.at = dq.path.shift(); dq.mt = S.t; dq.steps++; S.moves++; dq.seen[dq.at] = 1; if (audio()) tone(300 + (dq.steps % 4) * 30, 0, 0.05, 0.035, 'sine');
+      var j = lv.lan.indexOf(dq.at); if (j >= 0 && !dq.got[j]) { dq.got[j] = true; dq.path = []; dq.route = null; var lp2 = darkXY(dq.at); burst(lp2[0], lp2[1], 30, '255,215,120', 150); sfxLit(dq.got.filter(Boolean).length); S.llKick = S.t;
+        if (dq.got.every(Boolean)) dq.winAt = S.t + 0.9; else say('One lantern is lit! Find the next one.'); } }
+    if (!S.won && !dq.winAt && S.d <= 1 && S.t - S.lastMoveT > 22 && S.t - dq.t0 > lv.peek + 6) { darkHint(); S.lastMoveT = S.t; }
+    var f = Math.min(1, (S.t - dq.mt) / STEP), a = darkXY(dq.from), b = darkXY(dq.at), px = a[0] + (b[0] - a[0]) * f, py = a[1] + (b[1] - a[1]) * f, bt = S.t - dq.bump;
+    if (bt < 0.2) { var bo = Math.sin(bt / 0.2 * Math.PI) * cs * 0.16; px += [bo, -bo, 0, 0][dq.bumpD]; py += [0, 0, bo, -bo][dq.bumpD]; }
+    var peek = Math.max(0, Math.min(1, (dq.t0 + 0.6 + lv.peek - S.t) / 0.9)), found = dq.got.filter(Boolean).length;
+    drawScene(dt, S.won ? 1 : 0.1 + 0.3 * found / lv.lan.length, winE);
+    // the ground and the low walls between the paths
+    ctx.globalAlpha = 1 - 0.7 * winE; ctx.fillStyle = 'rgba(30,24,52,.66)'; roundRect(lv.x0 - 12, lv.y0 - 12, lv.gc * cs + 24, lv.gr * cs + 24, 18); ctx.fill();
+    for (k = 0; k < n; k++) { x = lv.x0 + (k % lv.gc) * cs; y = lv.y0 + Math.floor(k / lv.gc) * cs; ctx.fillStyle = dq.seen[k] ? 'rgba(214,180,120,.26)' : 'rgba(170,160,190,.12)'; roundRect(x + 4, y + 4, cs - 8, cs - 8, 8); ctx.fill(); }
+    var walls = []; for (k = 0; k < n; k++) { x = lv.x0 + (k % lv.gc) * cs; y = lv.y0 + Math.floor(k / lv.gc) * cs; if (lv.wr[k] && k % lv.gc < lv.gc - 1) walls.push([[x + cs, y], [x + cs, y + cs]]); if (lv.wd[k] && k < n - lv.gc) walls.push([[x, y + cs], [x + cs, y + cs]]); }
+    walls.push([[lv.x0, lv.y0], [lv.x0 + lv.gc * cs, lv.y0], [lv.x0 + lv.gc * cs, lv.y0 + lv.gr * cs], [lv.x0, lv.y0 + lv.gr * cs], [lv.x0, lv.y0]]);
+    strokeAll(ctx, walls, 11, 'rgba(34,22,12,.95)'); strokeAll(ctx, walls, 6.5, '#c29a5b'); strokeAll(ctx, walls.map(function (w) { return w.map(function (q) { return [q[0], q[1] - 1.5]; }); }), 2, 'rgba(255,236,190,.55)'); ctx.globalAlpha = 1;
+    if (dq.route && S.t - S.hintT < 5) dq.route.forEach(function (c, i) { var q = darkXY(c), pu = 0.5 + 0.5 * Math.sin(S.t * 5 - i * 0.8); ctx.globalCompositeOperation = 'lighter'; glow(ctx, q[0], q[1], cs * 0.34, '255,214,120', 0.35 + 0.4 * pu); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(255,240,190,' + (0.5 + 0.5 * pu) + ')'; ctx.beginPath(); ctx.arc(q[0], q[1], cs * 0.09, 0, 6.283); ctx.fill(); });
+    // the lanterns that wait in the dark
+    lv.lan.forEach(function (c, j2) { var q = darkXY(c), im = dq.got[j2] ? IMG.lanOn : IMG.lanOff, lh = cs * 0.84, lw = im.ok ? lh * im.naturalWidth / im.naturalHeight : lh * 0.5; if (dq.got[j2]) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, q[0], q[1], cs * 1.5, '255,190,80', 0.4 + 0.06 * Math.sin(S.t * 5 + j2)); ctx.globalCompositeOperation = 'source-over'; } if (im.ok) ctx.drawImage(im, q[0] - lw / 2, q[1] - lh / 2, lw, lh); });
+    llAt(px, py + cs * 0.11, cs / 190, S.won ? 'cheer' : '');
+    // the night: only what is near a light can be seen
+    var dk = 0.975 * (1 - winE) * (1 - peek);
+    if (dk > 0.01) { dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H); dctx.fillStyle = 'rgba(7,9,34,' + dk + ')'; dctx.fillRect(0, 0, W, H); dctx.globalCompositeOperation = 'destination-out';
+      glow(dctx, px, py, lv.rad * cs * 1.25, '0,0,0', 1); glow(dctx, px, py, lv.rad * cs * 0.7, '0,0,0', 0.9);
+      lv.lan.forEach(function (c, j3) { if (dq.got[j3]) { var q = darkXY(c); glow(dctx, q[0], q[1], cs * 2.7, '0,0,0', 0.96); glow(dctx, q[0], q[1], cs * 1.4, '0,0,0', 0.9); } });
+      if (lv.trail) for (k = 0; k < n; k++) if (dq.seen[k]) { var q2 = darkXY(k); glow(dctx, q2[0], q2[1], cs * 0.95, '0,0,0', 0.34); }
+      dctx.globalCompositeOperation = 'source-over'; ctx.drawImage(dark, 0, 0, W, H, 0, 0, W, H); }
+    if (peek > 0 && !S.won) { var left = Math.max(0, dq.t0 + 0.6 + lv.peek - S.t), bwid = 360; ctx.fillStyle = 'rgba(3,40,38,.7)'; roundRect(W / 2 - bwid / 2, 104, bwid, 14, 7); ctx.fill(); ctx.fillStyle = '#ffd66e'; roundRect(W / 2 - bwid / 2, 104, Math.max(14, bwid * Math.min(1, left / lv.peek)), 14, 7); ctx.fill(); } // how long the paths stay lit
+    drawParts(dt); winGlow(winE); drawHud(0); if (S.won) drawWin();
+  }
+  G2.D = { name: 'The dark way', low: true, noFlames: true, make: makeDark, start: startDark, tap: darkTap, frame: frameDark, hint: darkHint,
+    intro: function (nw) { var one = S.level.lan.length === 1, goal = one ? 'Look at the paths. Soon it is dark. Then lead me to the lantern.' : 'Look at the paths. Soon it is dark. Then lead me to every lantern.'; if (nw) say2('New game: the dark way! ' + goal, ['New game: the dark way! Tap where I should walk.', goal]); else say(goal); },
+    won: function () { return S.level.lan.length === 1 ? 'You found the lantern in the dark! Well done.' : 'You found every lantern in the dark! Well done.'; }, title: function () { return S.level.lan.length === 1 ? 'The lantern is found!' : 'Every lantern is found!'; },
+    stat: function () { return S.dq.steps + ' steps'; },
+    stars: function (d) { return S.dq.steps <= Math.ceil(S.level.opt * [2.4, 2.1, 1.8, 1.6, 1.5][d]) + 2 && !S.hintsUsed ? 3 : 2; },
+    hud: function () { var n = S.level.lan.length, x0 = W / 2 - (n - 1) * 22 - 40; for (var i = 0; i < n; i++) { var on = S.dq.got[i], x = x0 + i * 44; if (on) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, 36, 26, '255,190,80', 0.6); ctx.globalCompositeOperation = 'source-over'; }
+        ctx.fillStyle = on ? '#ffd66e' : 'rgba(120,130,170,.55)'; ctx.beginPath(); ctx.moveTo(x - 9, 24); ctx.lineTo(x + 9, 24); ctx.lineTo(x + 7, 50); ctx.lineTo(x - 7, 50); ctx.closePath(); ctx.fill(); ctx.strokeStyle = on ? '#fff3c4' : 'rgba(200,205,230,.5)'; ctx.lineWidth = 2; ctx.stroke(); }
+      text(S.dq.steps + ' steps', x0 + n * 44 + 6, 38, 20, '#fff3d6', 'left', true); } };
 
   // ---------- frame ----------
   var last = performance.now();
@@ -1629,6 +2073,7 @@
     if (S.screen === 'finale') { drawFinale(dt); return; }
     if (S.screen === 'story') { drawStory(); return; }
     if (S.screen === 'memory') { drawMemory(dt); return; }
+    if (G2[S.type]) { G2[S.type].frame(dt); return; }
     if (S.type === 'P') { framePath(dt); return; }
     if (S.type === 'C') { frameCourt(dt); return; }
     if (S.type === 'W') { frameWindow(dt); return; }
@@ -1743,10 +2188,11 @@
     ctx.save(); ctx.translate(W / 2, top + (F - gk) * 20); ctx.scale(gk, gk); ctx.translate(-W / 2, 0); // the counters in the middle are drawn as before, only larger on a tablet
     // flames: one for each turn the child may still make
     var fx0 = W / 2 - (fn - 1) * fsp / 2, fsc = Math.min(1.35, Math.max(0.9, fsp / 25));
-    if (S.type !== 'R') for (var fi = 0; fi < fn; fi++) drawFlame(fx0 + fi * fsp, 84, fi < S.flames, fi, fsc);
-    if (S.flames <= 2 && !S.won && S.type !== 'R') text(S.flames === 0 ? 'No flames left' : S.flames === 1 ? '1 flame left' : '', W / 2 + fn * fsp / 2 + 16, 82, 16, '#ffb38a', 'left');
+    var noFl = S.type === 'R' || (G2[S.type] && G2[S.type].noFlames); if (!noFl) for (var fi = 0; fi < fn; fi++) drawFlame(fx0 + fi * fsp, 84, fi < S.flames, fi, fsc);
+    if (S.flames <= 2 && !S.won && !noFl) text(S.flames === 0 ? 'No flames left' : S.flames === 1 ? '1 flame left' : '', W / 2 + fn * fsp / 2 + 16, 82, 16, '#ffb38a', 'left');
     var ng = S.gemAt.length; if (ng) { var gotN = S.gemAt.filter(Boolean).length; text('\u25c6 ' + gotN + ' / ' + ng, W / 2 + 70 + (S.level.poles.length - 1) * 22, 37, 20, gotN === ng ? '#ffd66e' : '#9fd8ff', 'left', true); }
-    if (S.type === 'P') { // one dot for every stone
+    if (G2[S.type]) G2[S.type].hud();
+    else if (S.type === 'P') { // one dot for every stone
       var pn = S.pp.n, stp = Math.min(24, 360 / pn), px0 = W / 2 - (pn - 1) * stp / 2;
       for (var pi = 0; pi < pn; pi++) { var pon = pi < S.pp.trail.length; if (pon) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, px0 + pi * stp, 38, 13, '255,190,80', 0.6); ctx.globalCompositeOperation = 'source-over'; } ctx.fillStyle = pon ? '#ffd66e' : 'rgba(120,130,170,.6)'; ctx.beginPath(); ctx.ellipse(px0 + pi * stp, 38, 7.5, 5.5, 0, 0, 6.283); ctx.fill(); }
     } else if (S.type === 'C') { // one small lamp for every lamp the child may place
@@ -1772,21 +2218,21 @@
     button(BTN.say, 'say'); button(BTN.hint, 'hint'); button(BTN.restart, 'restart'); button(BTN.sound, 'sound', S.sound);
     // Little Light's tip: on a tablet it has its own place under the painting, and stays there to be read again
     var age = S.t - S.msgT, keep = band ? 0.62 : 0; if (S.msg && (age < 6 || band) && !S.won) { var a = Math.max(keep, Math.min(1, age * 3) * Math.min(1, (6 - age) * 2)), fs2 = band ? 26 : fz(20), ph = band ? 56 : 42; ctx.globalAlpha = a; ctx.font = fs2 + 'px ' + FONT; var w = ctx.measureText(S.msg).width + 52;
-      var my = band ? 720 + (YO - ph) / 2 : S.type === 'W' ? 646 : top + 104 * F; ctx.fillStyle = 'rgba(3,40,38,.45)'; roundRect(W / 2 - w / 2, my + 4, w, ph, ph / 2); ctx.fill(); ctx.fillStyle = '#fcefd7'; roundRect(W / 2 - w / 2, my, w, ph, ph / 2); ctx.fill(); ctx.strokeStyle = '#05625e'; ctx.lineWidth = 2.5; ctx.stroke(); label(S.msg, W / 2, my + ph / 2 + 1.5, fs2, '#12403d', 600); ctx.globalAlpha = 1; }
+      var my = band ? 720 + (YO - ph) / 2 : S.type === 'W' || (G2[S.type] && G2[S.type].low) ? 646 : top + 104 * F; ctx.fillStyle = 'rgba(3,40,38,.45)'; roundRect(W / 2 - w / 2, my + 4, w, ph, ph / 2); ctx.fill(); ctx.fillStyle = '#fcefd7'; roundRect(W / 2 - w / 2, my, w, ph, ph / 2); ctx.fill(); ctx.strokeStyle = '#05625e'; ctx.lineWidth = 2.5; ctx.stroke(); label(S.msg, W / 2, my + ph / 2 + 1.5, fs2, '#12403d', 600); ctx.globalAlpha = 1; }
   }
   function pill(b, label, big) { ctx.fillStyle = 'rgba(5,56,54,.92)'; roundRect(b[0], b[1], b[2], b[3], Math.min(28, b[3] / 2)); ctx.fill(); ctx.strokeStyle = 'rgba(250,184,44,.95)'; ctx.lineWidth = 2.5; ctx.stroke(); var ts = TS; if (b === UI.back) TS = 1; text(label, b[0] + b[2] / 2, b[1] + b[3] / 2 + 2, big ? 26 : b === UI.back ? 20 * F : 20, '#fcefd7', 'center', true); TS = ts; }
   function label(s, x, y, size, col, weight, align, maxW) { ctx.font = (weight || 700) + ' ' + size + 'px ' + FONT; if (maxW) { var w = ctx.measureText(s).width; if (w > maxW) ctx.font = (weight || 700) + ' ' + size * maxW / w + 'px ' + FONT; } ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); } // words on a cream card: crisp, no shadow
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function drawWin() {
-    var a = Math.min(1, (S.t - S.wonT - 1.2) * 2.2); if (a <= 0) return; ctx.globalAlpha = a; ctx.save(); var tx = S.type === 'W' ? 350 : 0, ty = S.type === 'W' ? 0 : 196; ctx.translate(tx, ty);
+    var a = Math.min(1, (S.t - S.wonT - 1.2) * 2.2); if (a <= 0) return; ctx.globalAlpha = a; ctx.save(); var side = S.type === 'W' || (G2[S.type] && G2[S.type].side), tx = side ? 350 : 0, ty = side ? 0 : 196; ctx.translate(tx, ty);
     ctx.fillStyle = 'rgba(3,40,38,.55)'; roundRect(W / 2 - 260, 250, 520, 262, 28); ctx.fill();
     ctx.fillStyle = '#fcefd7'; roundRect(W / 2 - 260, 242, 520, 262, 28); ctx.fill(); ctx.strokeStyle = '#05625e'; ctx.lineWidth = 5; ctx.stroke();
-    label(S.li + 1 < S.levels.length ? (S.type === 'P' ? 'Every stone is glowing!' : S.type === 'C' ? 'The courtyard is glowing!' : S.type === 'W' ? 'The window is whole!' : S.type === 'R' ? 'You reached the lantern!' : S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : S.L.done, W / 2, 286, 33, '#05625e', 800, 'center', 470);
+    label(S.li + 1 < S.levels.length ? (G2[S.type] ? G2[S.type].title() : S.type === 'P' ? 'Every stone is glowing!' : S.type === 'C' ? 'The courtyard is glowing!' : S.type === 'W' ? 'The window is whole!' : S.type === 'R' ? 'You reached the lantern!' : S.level.poles.length > 1 ? 'Every lantern is lit!' : 'The lantern is lit!') : S.L.done, W / 2, 286, 33, '#05625e', 800, 'center', 470);
     var stars = starsNow();
     for (var i = 0; i < 3; i++) { var x = W / 2 - 70 + i * 70, on = i < stars, pop = Math.max(0, Math.min(1, (S.t - S.wonT - 1.5 - i * 0.22) * 5)), sc = on ? (0.4 + 0.6 * pop) * (1 + 0.08 * Math.sin(S.t * 5 + i)) : 1;
       ctx.fillStyle = on ? '#fab82c' : '#e3d6b8'; ctx.strokeStyle = on ? '#a86400' : '#c9bb9c'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); for (var k = 0; k < 10; k++) { var r = (k % 2 ? 11.5 : 25) * sc, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * r, 344 + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
     var ngw = S.gemAt.length, gw = S.gemAt.filter(Boolean).length, fl = S.flames + (S.flames === 1 ? ' flame left' : ' flames left');
-    label((S.warm ? '' : MODES[modeNow()] + '   \u00b7   ') + (S.type === 'P' ? S.pp.backs + (S.pp.backs === 1 ? ' step back' : ' steps back') + '   ' + fl : S.type === 'C' ? S.cq.lifts + (S.cq.lifts === 1 ? ' lamp lifted' : ' lamps lifted') + '   ' + fl : S.type === 'W' ? S.wq.wrong + (S.wq.wrong === 1 ? ' wrong try' : ' wrong tries') + '   ' + fl : S.type === 'R' ? '✦ ' + S.rc.got + ' of ' + S.level.sp.length + ' sparks   ' + S.rc.bumps + (S.rc.bumps === 1 ? ' bump' : ' bumps') : S.moves + (S.moves === 1 ? ' turn' : ' turns') + '   ' + fl + (ngw ? '   ◆ ' + gw + ' of ' + ngw + ' gems' : '')), W / 2, 392, 19, '#12403d', 600, 'center', 480);
+    label((S.warm ? '' : MODES[modeNow()] + '   \u00b7   ') + (G2[S.type] ? G2[S.type].stat() + (G2[S.type].noFlames ? '' : '   ' + fl) : S.type === 'P' ? S.pp.backs + (S.pp.backs === 1 ? ' step back' : ' steps back') + '   ' + fl : S.type === 'C' ? S.cq.lifts + (S.cq.lifts === 1 ? ' lamp lifted' : ' lamps lifted') + '   ' + fl : S.type === 'W' ? S.wq.wrong + (S.wq.wrong === 1 ? ' wrong try' : ' wrong tries') + '   ' + fl : S.type === 'R' ? '✦ ' + S.rc.got + ' of ' + S.level.sp.length + ' sparks   ' + S.rc.bumps + (S.rc.bumps === 1 ? ' bump' : ' bumps') : S.moves + (S.moves === 1 ? ' turn' : ' turns') + '   ' + fl + (ngw ? '   ◆ ' + gw + ' of ' + ngw + ' gems' : '')), W / 2, 392, 19, '#12403d', 600, 'center', 480);
     // two buttons: the next game, or the same game one level harder (Hard has nothing harder; the first hello game has no levels)
     S.winBtn = null;
     if (S.t - S.wonT > 1.7) { var last = S.li + 1 >= S.levels.length, harder = !S.warm && modeNow() < 2, nb = harder ? [W / 2 - 240, 420, 252, 64] : [W / 2 - 150, 420, 300, 64], hb = harder ? [W / 2 + 24, 420, 216, 64] : null, pu = 0.5 + 0.5 * Math.sin(S.t * 3);
@@ -1801,6 +2247,7 @@
     for (var k = 0; k < n; k++) { ctx.rotate(6.283 / n); var L = len * (0.75 + 0.25 * Math.sin(S.t * 1.3 + k * 2.1)); var g = ctx.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,236,170,' + a + ')'); g.addColorStop(1, 'rgba(255,220,140,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, -L * 0.035); ctx.lineTo(L, L * 0.035); ctx.closePath(); ctx.fill(); } ctx.restore(); }
   function starsNow() { var d = S.d, gemsAll = S.gemAt.every(Boolean), slack = d <= 1 ? 2 : d >= 3 ? 0 : 1;
+    if (G2[S.type]) return G2[S.type].stars(d);
     if (S.type === 'P') return S.refills > 0 ? 1 : S.pp.backs <= ((d <= 1 || S.level.field) ? 1 : 0) ? 3 : 2;
     if (S.type === 'C') return S.refills > 0 ? 1 : S.cq.lifts <= (d <= 1 ? 2 : 1) ? 3 : 2;
     if (S.type === 'W') return S.refills > 0 ? 1 : S.wq.wrong <= (d <= 1 ? 1 : 0) ? 3 : 2;
@@ -1842,6 +2289,11 @@
     else if (t === 'P') { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 9, y + 7); ctx.lineTo(x, y + 7); ctx.lineTo(x, y - 6); ctx.lineTo(x + 9, y - 6); ctx.stroke(); [[-9, 7], [0, 7], [0, -6], [9, -6]].forEach(function (q) { ctx.beginPath(); ctx.arc(x + q[0], y + q[1], 3.6, 0, 6.283); ctx.fill(); }); }
     else if (t === 'C') { ctx.lineWidth = 1.8; ctx.strokeRect(x - 11, y - 11, 22, 22); ctx.beginPath(); ctx.moveTo(x - 11, y - 3.5); ctx.lineTo(x + 11, y - 3.5); ctx.moveTo(x - 11, y + 4); ctx.lineTo(x + 11, y + 4); ctx.moveTo(x - 3.5, y - 11); ctx.lineTo(x - 3.5, y + 11); ctx.moveTo(x + 4, y - 11); ctx.lineTo(x + 4, y + 11); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 4.2, 0, 6.283); ctx.fill(); }
     else if (t === 'W') { ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 9, y + 12); ctx.lineTo(x - 9, y - 3); ctx.quadraticCurveTo(x - 9, y - 13, x, y - 13); ctx.quadraticCurveTo(x + 9, y - 13, x + 9, y - 3); ctx.lineTo(x + 9, y + 12); ctx.closePath(); ctx.stroke(); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - 13); ctx.lineTo(x, y + 12); ctx.moveTo(x - 9, y - 2); ctx.lineTo(x + 9, y - 2); ctx.moveTo(x - 9, y + 5); ctx.lineTo(x + 9, y + 5); ctx.stroke(); }
+    else if (t === 'T') { star8(x - 3, y + 2, 9); ctx.beginPath(); ctx.arc(x + 9, y - 8, 2.6, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(x - 11, y - 9, 1.9, 0, 6.283); ctx.fill(); }
+    else if (t === 'O') { ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x - 5, y - 12); ctx.lineTo(x + 5, y - 12); ctx.lineTo(x + 4, y - 6); ctx.quadraticCurveTo(x + 12, y, x + 8, y + 12); ctx.lineTo(x - 8, y + 12); ctx.quadraticCurveTo(x - 12, y, x - 4, y - 6); ctx.closePath(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 8.5, y + 3); ctx.lineTo(x + 8.5, y + 3); ctx.lineTo(x + 7, y + 11); ctx.lineTo(x - 7, y + 11); ctx.closePath(); ctx.fill(); }
+    else if (t === 'B') { ctx.lineWidth = 2; roundRect(x - 12, y - 11, 9, 16, 2.5); ctx.fill(); roundRect(x - 1, y + 3, 14, 8, 2.5); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 1, y - 6); ctx.lineTo(x + 11, y - 6); ctx.moveTo(x + 7, y - 10); ctx.lineTo(x + 11, y - 6); ctx.lineTo(x + 7, y - 2); ctx.stroke(); }
+    else if (t === 'F') { ctx.lineWidth = 2; roundRect(x - 13, y - 8, 12, 16, 3); ctx.fill(); roundRect(x + 1, y - 8, 12, 16, 3); ctx.fill(); }
+    else if (t === 'D') { ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - 12, y + 10); ctx.lineTo(x - 12, y - 3); ctx.lineTo(x - 2, y - 3); ctx.lineTo(x - 2, y + 6); ctx.lineTo(x + 8, y + 6); ctx.lineTo(x + 8, y - 6); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 8, y - 10, 3.6, 0, 6.283); ctx.fill(); }
     else if (t === 'S') { ctx.lineWidth = 2.2; roundRect(x - 13, y - 10, 26, 20, 5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 3.5, y - 5); ctx.lineTo(x + 5.5, y); ctx.lineTo(x - 3.5, y + 5); ctx.closePath(); ctx.fill(); } // the story: a small screen with a play sign
     else if (t === 'Q') { ctx.font = '800 27px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', x, y + 2); }
     else { ctx.beginPath(); ctx.moveTo(x + 4, y - 11); ctx.bezierCurveTo(x + 11, y - 3, x + 10, y + 8, x + 4, y + 8); ctx.bezierCurveTo(x - 2, y + 8, x - 3, y - 3, x + 4, y - 11); ctx.fill(); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 12, y - 3); ctx.lineTo(x - 5, y - 3); ctx.moveTo(x - 13, y + 4); ctx.lineTo(x - 6, y + 4); ctx.stroke(); }
@@ -2259,7 +2711,7 @@
     if (S.screen === 'who') return; // a card is open: the page waits quietly behind it
     goldButton(BEGIN, 'Play', 0.5 + 0.5 * Math.sin(S.t * 3), true);
     text('Light the lanterns. Hear the stories. Follow the Light.', W / 2, BEGIN[1] + BEGIN[3] + 36 * f, 22, '#fcefd7', 'center');
-    if (PREVIEW) text('Preview 40', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
+    if (PREVIEW) text('Preview 41', W - 18, H - 16, 13, 'rgba(255,255,255,.5)', 'right'); // only the preview address says which preview it is
     text('For tablets and computers.' + (window.JOL && window.JOL.saved ? '  ✓ Puzzles are saved on this device. Stories need the internet.' : ''), 20, H - 16, 14, 'rgba(252,239,215,.78)', 'left');
   }
   // test hooks
@@ -2268,6 +2720,14 @@
     courtNext: function () { var pl = courtPlan(); if (!pl) return null; var q = courtXY(pl[1]); return [pl[0], q[0], q[1]]; }, courtSolve: courtSolve, makeCourt: makeCourt, makeWindow: makeWindow, winFits: winFits, pieceCells: pieceCells,
     winNext: function () { var pl = windowPlan(); if (!pl) return null; var s = traySlot(pl[0]), hc = S.level.holes[pl[1]], cs = WG / S.level.n; return { piece: pl[0], hole: pl[1], turns: pl[2], sel: S.wq.sel === pl[0], px: s[0], py: s[1], hx: WGX + (hc[0] % S.level.n + 0.5) * cs, hy: WGY + (Math.floor(hc[0] / S.level.n) + 0.5) * cs }; },
     holeXY: function (h) { var hc = S.level.holes[h], cs = WG / S.level.n; return [WGX + (hc[0] % S.level.n + 0.5) * cs, WGY + (Math.floor(hc[0] / S.level.n) + 0.5) * cs]; },
+    kinds: function () { return Object.keys(KIND); }, make2: function (t, ep, li, d) { return G2[t].make(ep, li, d, 0); }, oilPlan: oilPlan, slideSolve: slideSolve, slideGrid: slideGrid, slideOpen: slideOpen, mazeDist: mazeDist,
+    next2: function () { var lv = S.level, t = S.type, q, k; // the next good tap in one of the five newer games: [x, y] or [[x, y], [x, y]]
+      if (t === 'T') { if (S.sq.winAt) return null; q = lv.stars[S.sq.at]; return [q.x, q.y]; }
+      if (t === 'O') { var oq = S.oq; if (oq.winAt || oq.pour) return null; var pl = oilPlan(lv.caps, oq.amt, lv.goal), g = oilGeo(); if (!pl || !pl[0]) return null; return [[JARX[pl[0][0]], g.by - 40], [JARX[pl[0][1]], g.by - 40]]; }
+      if (t === 'B') { var bq = S.bq; if (bq.run) return null; var sol = slideSolve(lv, bq.pos, 30000); if (!sol || !sol.first) return null; var p = lv.pcs[sol.first[0]], ps = bq.pos[sol.first[0]], np = sol.first[1], far = np > ps ? np + p.len - 1 : np, a = cellXY(lv.x0 + (p.v ? p.x : ps), p.v ? ps : p.y), b = cellXY(lv.x0 + (p.v ? p.x : far), p.v ? far : p.y); return [a, b]; }
+      if (t === 'F') { var fq = S.fq; if (fq.winAt || S.t < fq.peekEnd) return null; if (fq.open.length === 1) { for (k = 0; k < lv.faces.length; k++) if (k !== fq.open[0] && !fq.done[k] && lv.faces[k] === lv.faces[fq.open[0]]) return pairXY(k); } for (k = 0; k < lv.faces.length; k++) if (!fq.done[k] && !fq.up[k]) return pairXY(k); return null; }
+      if (t === 'D') { var dq = S.dq; if (dq.winAt || dq.path.length) return null; var r = darkRoute(); return r && r.length ? darkXY(r[0]) : null; }
+      return null; },
     pathNext: function () { var j = pathSolve(); if (j < 0) return null; var c = S.level.cells[j]; return cellXY(c[0], c[1]); },
     raceY: function () { var c = Math.max(0, Math.min(S.level.len, Math.ceil(S.rc.pos - 0.42))); return OY + (S.level.path[c] + 0.5) * CH; },
     partsSeen: partsSeen, group: group, mathQ: mathQ, showEarn: showEarn, MEMX: MEMX, MEMY: MEMY, ready: ready, watched: watched, quizDone: quizDone, diff: diff, UI: UI, S: S, badges: badges, loadLevel: loadLevel, cellXY: cellXY, LAND: LAND, showRewards: showRewards, showCert: showCert, showArrival: showArrival, showJourney: showJourney, showQuiz: showQuiz, grownUps: listRemove, KEY: KEY, cardOpen: function () { return !!(S.arrOpen || S.jrnOpen || S.cele || S.pauseOpen || who.style.display === 'block' || vid.style.display === 'flex' || cert.style.display === 'block'); } };

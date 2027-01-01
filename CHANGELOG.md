@@ -3,6 +3,19 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 41 · 2027-01-01 · Five new kinds of game: ten in all (at /next/ only)
+- The owner's request of 1 January 2027: the games felt too alike, so five more kinds join the five there were, each tied to the world of the stories and each asking the child to do something different
+- Join the stars: the night sky over the story's place. Tap the numbered stars in order and a picture appears (a lantern, a tent, a water jug, a boat, a book and more). Younger children count in ones; older ones count in twos, fives, sevens, or backwards, past stars that do not belong. Practises counting and number order
+- Measure the oil: three jars and a lamp that needs an exact number of cups. Tap a jar, then another, to pour; the oil runs until one jar is empty or the other is full. Practises measuring and planning
+- Clear the way: crates slide up and down, rolled carpets slide left and right, rocks stay. Slide them (with a finger, or by tapping) until Little Light's path to the lantern is open. Practises planning several steps ahead
+- Tile pairs: turn two tiles and find the two that are the same. Twelve plain signs from the stories' world (star, new moon, lantern, jug, tent, drop, key, boat, gem, book, mountains, palm); on harder levels some signs come twice in two colours. Practises remembering where things are
+- The dark way: the paths are lit for a few seconds, then it is dark and Little Light lights only what is near. Lead Little Light to every lantern (tap, or the arrow keys). No flames and no way to lose. Practises keeping a path in mind
+- Every story still has five games, now each of another kind, and two stories in a row show all ten. The last game of a story is race the dawn or the dark way. Stars already earned stay with their story and game number
+- Each new game has five levels of difficulty (age group plus Easy, Medium, Hard), hints, "Try it harder", its own counter at the top, its own sign on the story card and its own line on the win card. Levels are made in the game and kept for the session, so "start again" gives the same one
+- Nothing religious was added: no sacred name, verse or holy place stands in any of the new games, and no people or animals are drawn
+- 62 new spoken lines are NOT recorded yet: until they are, the device's own voice reads them (as the game already does for any line without a recording). Recording needs the owner's Google voice, which this session could not reach
+- Test: tests/next/kinds41.mjs (part of ci.mjs): 3,625 levels made and checked (725 of each kind), each kind won at ages 6, 9 and 12
+
 ## Preview 40 · 2027-01-01 · The questions of stories 24 to 32 are approved; their hints are now the book's own sentences (at /next/ only)
 - The owner approved the 30 questions of stories 24 to 27 and 29 to 32 on 1 January 2027, on the condition that they follow his rules. Every question and answer was checked again against the book text: all 30 agree with the story, no sacred name stands in a spoken question or on an answer a child taps, and the passages not meant for children are not used
 - One rule was not met and is now: the hint shown after a wrong answer ("Listen again to the story: ...") was written in simple words for these stories. All 30 hints are now sentences from the book, word for word, as in stories 1 to 22
