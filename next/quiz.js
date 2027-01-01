@@ -1,4 +1,4 @@
-// Story questions for the published episodes, copied from the live game where the owner approved them. Stories 24 to 32 are drafts in Claude's own simple words (hint lines too), waiting for the owner's approval. The first answer is the right one; "src" is the line from the book.
+// Story questions for the published episodes, copied from the live game where the owner approved them. The questions of stories 24 to 32 are in Claude's own simple words; the owner approved them on 1 January 2027 on the condition that they follow his rules, and their "src" lines were then set to the book's own sentences, word for word. The first answer is the right one; "src" is the line from the book.
 var QUIZ = {
  "1": [
   {
@@ -1217,11 +1217,11 @@ var QUIZ = {
     "He played outside"
    ],
    "pic": [
-    "👂",
+    "🌙",
     "💤",
-    "🏃"
+    "⚽"
    ],
-   "src": "He did not sleep that night. He watched and listened while his mother prayed."
+   "src": "He didn’t sleep that night. His eyes were fixed on his mother, Fatima (pbuh), as she continued praying."
   },
   {
    "q": "Who did his mother pray for all night?",
@@ -1231,11 +1231,11 @@ var QUIZ = {
     "Nobody"
    ],
    "pic": [
-    "🤲",
-    "🙋",
+    "👥",
+    "1️⃣",
     "🚫"
    ],
-   "src": "All night long she asked for good things for other people, and she said their names."
+   "src": "She begged the Almighty for the sake of many Muslim men and women who she mentioned by name."
   },
   {
    "q": "What did she say when he asked her why?",
@@ -1249,7 +1249,7 @@ var QUIZ = {
     "🏠",
     "👪"
    ],
-   "src": "In the morning she told him that we pray for our neighbours first, and then for ourselves."
+   "src": "His kind-hearted mother responded, “My dear son, first we pray for our neighbours, and then for ourselves.”"
   }
  ],
  "25": [
@@ -1265,7 +1265,7 @@ var QUIZ = {
     "👑",
     "👂"
    ],
-   "src": "In a fair court the two sides stand side by side, and both are treated the same."
+   "src": "As per Islamic tradition, both parties in a dispute must sit side by side and uphold a sense of equality before the law."
   },
   {
    "q": "How did the judge call the two men?",
@@ -1279,7 +1279,7 @@ var QUIZ = {
     "👑",
     "🤐"
    ],
-   "src": "The judge used a name of honour for one man and only the plain name for the other."
+   "src": "You addressed me with respect, using my honorary name, Abu al-Hasan, but referred to the other man by his first name."
   },
   {
    "q": "Why was the honoured man upset?",
@@ -1290,10 +1290,10 @@ var QUIZ = {
    ],
    "pic": [
     "⚖️",
-    "🧍",
-    "😴"
+    "↔️",
+    "💤"
    ],
-   "src": "He was not upset about standing next to the other man. He was upset that the two of them were not treated equally."
+   "src": "Imam Ali responded, “My displeasure is not because I must stand next to my accuser. Rather, my concern is that you have not upheld absolute fairness.”"
   }
  ],
  "26": [
@@ -1309,7 +1309,7 @@ var QUIZ = {
     "🌴",
     "🍎"
    ],
-   "src": "They sat down to rest for a little while and ate sweet grapes."
+   "src": "Among them, was Imam al-Sadiq (pbuh) who, together with his companions, found a spot to rest for a little while and ate the sweet grapes that were laid before them."
   },
   {
    "q": "What did the first man say when he was offered grapes?",
@@ -1323,7 +1323,7 @@ var QUIZ = {
     "🙏",
     "💧"
    ],
-   "src": "The first man did not want the grapes. He asked for money, and in the end he got nothing."
+   "src": "However, the beggar rejected the grapes and demanded, “Give me money instead”."
   },
   {
    "q": "What happened each time the second man gave thanks?",
@@ -1337,7 +1337,7 @@ var QUIZ = {
     "👋",
     "🚫"
    ],
-   "src": "Each time he was given something, he praised God, and each time he was given more."
+   "src": "Hearing this, Imam al-Sadiq urged the beggar to wait, then scooped up two more handfuls of grapes and gave them to the beggar."
   },
   {
    "q": "When did the giving stop?",
@@ -1351,7 +1351,7 @@ var QUIZ = {
     "🍇",
     "🌙"
    ],
-   "src": "The giving went on while he praised God. It stopped when he turned his thanks to the one who gave."
+   "src": "But when he shifted his words of thanks from God to you, the help came to an end!"
   }
  ],
  "27": [
@@ -1367,7 +1367,7 @@ var QUIZ = {
     "🏃",
     "🌴"
    ],
-   "src": "They were testing their strength. Each one tried to lift a huge stone."
+   "src": "They were competing to move a massive boulder."
   },
   {
    "q": "What did they want to find out?",
@@ -1381,7 +1381,7 @@ var QUIZ = {
     "📏",
     "⚡"
    ],
-   "src": "They wanted to see who among them was the strongest."
+   "src": "“We are testing our strength”, they replied, “We want to see who among us is the strongest and the most formidable”."
   },
   {
    "q": "Who is truly the strongest?",
@@ -1395,7 +1395,7 @@ var QUIZ = {
     "🪨",
     "📢"
    ],
-   "src": "The strongest is the one who stays fair when he likes something, stays in control when he is angry, and takes no more than his share when he has power."
+   "src": "The mightiest and most powerful among you is the one who, if he takes a liking to something, does not let that affection steer him away from justice and humanity, nor tarnish him with inappropriate behaviour."
   },
   {
    "q": "What does the truly strong one do when he is angry?",
@@ -1409,7 +1409,7 @@ var QUIZ = {
     "📢",
     "💥"
    ],
-   "src": "When anger rises in him, he stays master of himself. He says only what is true, with no lies and no insults."
+   "src": "If he becomes agitated and anger swells within him, he remains master of himself, speaking only the truth and never resorting to lies or insults."
   }
  ],
  "29": [
@@ -1425,7 +1425,7 @@ var QUIZ = {
     "⚖️",
     "📚"
    ],
-   "src": "He had to choose one of three things. He thought the lunch was the easiest one."
+   "src": "Sharik pondered briefly and replied, “Given that I have no choice but to choose, I find the third option to be the most agreeable.”"
   },
   {
    "q": "Why had he said no to the ruler’s jobs before?",
@@ -1439,7 +1439,7 @@ var QUIZ = {
     "⏰",
     "📚"
    ],
-   "src": "He did not want to be part of an unjust rule. He was content with his simple life."
+   "src": "The Abbasid caliph, Mahdi ibn al-Mansur, was eager to appoint him as the chief justice, but Sharik declined, wanting to distance himself from the oppressive regime."
   },
   {
    "q": "What happened not long after the rich lunch?",
@@ -1453,7 +1453,7 @@ var QUIZ = {
     "🏡",
     "🧳"
    ],
-   "src": "Not long after the lunch he was the chief judge and the teacher of the ruler’s sons, and he was paid from the treasury."
+   "src": "As it turned out, not long after this episode, Sharik accepted both the position of chief justice and the tutorship of the caliph’s sons. He was even allotted a salary from the state treasury."
   },
   {
    "q": "What did he say he had traded away?",
@@ -1467,7 +1467,7 @@ var QUIZ = {
     "🏠",
     "📚"
    ],
-   "src": "He said he had given up something far more precious than food: his faith."
+   "src": "Sharik responded, “I have given up something far more precious than food! I have traded my faith!”"
   }
  ],
  "30": [
@@ -1483,7 +1483,7 @@ var QUIZ = {
     "🏠",
     "🧭"
    ],
-   "src": "A man said that his neighbour was making his life miserable and disturbing his peace."
+   "src": "He said, “My neighbour is making my life miserable and disturbing my peace.”"
   },
   {
    "q": "What was he told the first two times?",
@@ -1497,7 +1497,7 @@ var QUIZ = {
     "🧳",
     "📢"
    ],
-   "src": "He was told to be patient and not to stir up trouble, because the neighbour might change his ways."
+   "src": "The wise Prophet replied, “Be patient. Don’t stir up trouble with your neighbour; he might change his ways.”"
   },
   {
    "q": "What was he told to do the third time?",
@@ -1511,7 +1511,7 @@ var QUIZ = {
     "🧱",
     "🔒"
    ],
-   "src": "On Friday he put his belongings outside his house. When people asked why, he told them about his neighbour."
+   "src": "On Friday take all your belongings and place them outside your house where people walk by."
   },
   {
    "q": "What did the neighbour do in the end?",
@@ -1525,7 +1525,7 @@ var QUIZ = {
     "😄",
     "🧳"
    ],
-   "src": "The neighbour begged for forgiveness and promised never to trouble him or his family again."
+   "src": "He begged for forgiveness and earnestly requested the man to take his belongings back inside. He vowed never again to be a source of distress for his neighbour or his family."
   }
  ],
  "31": [
@@ -1541,7 +1541,7 @@ var QUIZ = {
     "🛒",
     "⛰️"
    ],
-   "src": "He owned one date palm tree in a garden that belonged to another man, whose family lived right there."
+   "src": "Samara ibn Jundab owned a solitary date palm tree in a garden that belonged to one of the Ansar."
   },
   {
    "q": "What did the family ask him to do?",
@@ -1555,7 +1555,7 @@ var QUIZ = {
     "🧺",
     "🪓"
    ],
-   "src": "The owner asked him not to come in suddenly and without notice, so that the family could have some privacy."
+   "src": "The owner of the house asked whether he would mind not entering so abruptly and without notice."
   },
   {
    "q": "What was he offered for his tree?",
@@ -1569,7 +1569,7 @@ var QUIZ = {
     "🐪",
     "🏠"
    ],
-   "src": "He was offered a price for the tree, then a higher one, and even a tree in paradise. Each time he said no."
+   "src": "The Holy Prophet even offered to raise the selling price, not once, but twice, but Samara refused."
   },
   {
    "q": "What happened to the tree in the end?",
@@ -1583,7 +1583,7 @@ var QUIZ = {
     "🏡",
     "💰"
    ],
-   "src": "The tree was pulled up and laid in front of him, and he was told to plant it wherever he liked. Nobody may cause harm to others."
+   "src": "He then turned to the Ansari man and instructed him, “Go, uproot the date palm and lay it before Samara” and he did as the Holy Prophet directed."
   }
  ],
  "32": [
@@ -1599,7 +1599,7 @@ var QUIZ = {
     "🌅",
     "☀️"
    ],
-   "src": "It was midnight when she woke up and saw that he was not asleep."
+   "src": "It was midnight when Umm Salama stirred awake and noticed the Prophet was not asleep."
   },
   {
    "q": "What was he doing in the quiet corner?",
@@ -1609,11 +1609,11 @@ var QUIZ = {
     "Mending his cloak"
    ],
    "pic": [
-    "🤲",
+    "📿",
     "📜",
     "🧵"
    ],
-   "src": "He stood in a dim corner with his hands raised and tears on his face, praying."
+   "src": "In a dimly lit corner she found the Prophet standing. His hands were lifted high towards the heavens and tears streamed down his face as he whispered, “Oh Almighty! Do not remove the blessings you have bestowed upon me.”"
   },
   {
    "q": "What did he ask for in his prayer?",
@@ -1627,7 +1627,7 @@ var QUIZ = {
     "🏠",
     "🐪"
    ],
-   "src": "He asked God never to leave him to himself, not even for the blink of an eye."
+   "src": "Continue to keep me from the misdeeds you’ve saved me from and never leave me to my own devices, not even for the blink of an eye!"
   },
   {
    "q": "Why did she begin to cry?",
@@ -1638,10 +1638,10 @@ var QUIZ = {
    ],
    "pic": [
     "💭",
-    "🥶",
+    "❄️",
     "🔍"
    ],
-   "src": "She said: you are held so high, and still you ask like this. What hope is there for someone like me?"
+   "src": "You implore Him not to leave you on your own for even the briefest of moments. Oh what hope is there for someone like me then?"
   }
  ]
 };

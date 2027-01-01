@@ -3,6 +3,12 @@
 Each version is a commit in this repository, so any of them can be restored.
 Copies of each index.html are also kept in the project files under versions/.
 
+## Preview 40 · 2027-01-01 · The questions of stories 24 to 32 are approved; their hints are now the book's own sentences (at /next/ only)
+- The owner approved the 30 questions of stories 24 to 27 and 29 to 32 on 1 January 2027, on the condition that they follow his rules. Every question and answer was checked again against the book text: all 30 agree with the story, no sacred name stands in a spoken question or on an answer a child taps, and the passages not meant for children are not used
+- One rule was not met and is now: the hint shown after a wrong answer ("Listen again to the story: ...") was written in simple words for these stories. All 30 hints are now sentences from the book, word for word, as in stories 1 to 22
+- Five answer pictures changed so that no picture of a hand, a face or a person stands for the Prophet or a member of his family: story 24 questions 1 and 2, story 25 question 3, story 32 questions 2 and 4
+- Questions and answers themselves did not change, so no voice line was recorded again
+
 ## Preview 39 · 2026-12-30 · Three new stories from the channel: 30, 31 and 32 (at /next/ only)
 - The owner's request of 30 December ("there is more story updated in the YouTube channel"): stories 30 "Not Again! | The Troublesome Neighbour", 31 "My Tree! | The Date Palm Tree" and 32 "Where Is He? | At Umm Salama's Home" join at the end, in channel order, as journey stories 27, 28 and 29. All three are under six minutes. The road to Samarra now holds 7 of its 11 stories; nothing earlier moved
 - Three new scenes painted in the owner's Gemini, dark and lit: The Busy Street, The Palm Garden and a quiet night courtyard. Story 32 is set in a holy home, so its games are set in an ordinary courtyard and the picture of Medina stands on the story card only. No people, no animals, no writing in any scene
